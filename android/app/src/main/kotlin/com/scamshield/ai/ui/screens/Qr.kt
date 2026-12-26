@@ -56,7 +56,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import javax.inject.Inject
 
-data class QrState(val payload: String? = null, val kind: String = "", val busy: Boolean = false, val error: Int? = null)
+data class QrState(val payload: String? = null, val kind: String = "", val busy: Boolean = false, val error: Int? = null, val done: String? = null)
 
 @HiltViewModel
 class QrViewModel @Inject constructor(private val repo: ScanRepository, @ApplicationContext private val ctx: Context) : ViewModel() {
@@ -68,13 +68,14 @@ class QrViewModel @Inject constructor(private val repo: ScanRepository, @Applica
         val v = try { scanner.process(InputImage.fromFilePath(ctx, uri)).await().firstOrNull()?.rawValue } catch (_: IOException) { null } catch (_: com.google.mlkit.common.MlKitException) { null }
         if (v != null) found(v) else _s.update { it.copy(error = R.string.err_noqr) }
     }
-    fun check(done: (String) -> Unit) = viewModelScope.launch { val p = _s.value.payload ?: return@launch; _s.update { it.copy(busy = true) }; done(repo.analyze(ScanType.QR, p).id); reset() }
+    fun check() = viewModelScope.launch { val p = _s.value.payload ?: return@launch; if (_s.value.busy) return@launch; _s.update { it.copy(busy = true) }; val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } }
     override fun onCleared() = scanner.close()
 }
 
 @Composable
 fun QrScreen(onBack: () -> Unit, vm: QrViewModel = hiltViewModel(), onDone: (String) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current
+    LaunchedEffect(s.done) { s.done?.let { vm.reset(); onDone(it) } }
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var denied by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; denied = !it }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::image) }
@@ -84,7 +85,7 @@ fun QrScreen(onBack: () -> Unit, vm: QrViewModel = hiltViewModel(), onDone: (Str
         if (payload != null) {
             Text(stringResource(R.string.qr_found), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(when (s.kind) { "url" -> R.string.qr_is_url; "payment" -> R.string.qr_is_payment; "phone" -> R.string.qr_is_phone; "wifi" -> R.string.qr_is_wifi; else -> R.string.qr_is_text }), Modifier.padding(vertical = 8.dp))
             Evidence(payload, emptyList(), shield.high, mono = true, maxChars = 400); Spacer(Modifier.height(20.dp))
-            BigButton(stringResource(R.string.qr_check), { vm.check(onDone) }, Modifier.testTag("qr_check"), Icons.Rounded.Search, busy = s.busy); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.qr_again), vm::reset, Modifier.fillMaxWidth())
+            BigButton(stringResource(R.string.qr_check), { vm.check() }, Modifier.testTag("qr_check"), Icons.Rounded.Search, busy = s.busy); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.qr_again), vm::reset, Modifier.fillMaxWidth())
         } else if (granted) {
             Soft(stringResource(R.string.qr_hint)); Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().aspectRatio(.8f).clip(MaterialTheme.shapes.extraLarge), Alignment.Center) { Camera(vm); Box(Modifier.fillMaxWidth(.68f).aspectRatio(1f).border(3.dp, shield.cyan, MaterialTheme.shapes.large)) }

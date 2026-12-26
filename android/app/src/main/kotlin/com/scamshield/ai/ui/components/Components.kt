@@ -234,3 +234,7 @@ fun ShieldMark(size: Dp, animate: Boolean = false) {
 @Composable
 fun Confirm(title: String, body: String, yes: String, onYes: () -> Unit, onNo: () -> Unit, danger: Boolean = true) = AlertDialog(onNo, { TextButton({ onYes(); onNo() }) { Text(yes, color = if (danger) shield.critical else shield.cyan, style = MaterialTheme.typography.labelLarge) } }, dismissButton = { TextButton(onNo) { Text(stringResource(R.string.cancel), color = shield.text, style = MaterialTheme.typography.labelLarge) } },
     title = { Text(title, style = MaterialTheme.typography.titleLarge) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) }, containerColor = shield.panel)
+
+/** "Just now" for the first minute, then the phone's own wording. */
+@Composable
+fun ago(t: Long): String = if (System.currentTimeMillis() - t < 60_000) stringResource(R.string.just_now) else android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()

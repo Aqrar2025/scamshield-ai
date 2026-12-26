@@ -61,8 +61,16 @@ fun dial(ctx: Context, n: String) { try { ctx.startActivity(Intent(Intent.ACTION
 @Composable
 fun signalName(k: String) = stringResource(when (k) { "language" -> R.string.sig_language; "rules" -> R.string.sig_rules; "link" -> R.string.sig_link; else -> R.string.sig_number })
 
+/** Whole points per part that always add up to the score shown, giving spare points to the largest remainders. */
+fun wholePoints(parts: List<Double>, score: Int): List<Int> {
+    val sum = parts.sum(); if (sum <= 0) return parts.map { 0 }
+    val exact = parts.map { it / sum * score }; val out = exact.map { it.toInt() }.toMutableList()
+    exact.indices.sortedByDescending { exact[it] - out[it] }.take(score - out.sum()).forEach { out[it]++ }
+    return out
+}
+
 @Composable
-fun Legend(parts: List<Pair<String, Double>>) { val t = segmentTints(); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { parts.forEachIndexed { i, (k, v) -> if (v >= .5) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(14.dp).clip(MaterialTheme.shapes.extraSmall).background(t[i % t.size])); Text(signalName(k), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); Text("+${Math.round(v)}", style = MaterialTheme.typography.titleSmall) } } } }
+fun Legend(parts: List<Pair<String, Double>>, score: Int) { val t = segmentTints(); val points = wholePoints(parts.map { it.second }, score); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { parts.forEachIndexed { i, (k, _) -> if (points[i] > 0) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(14.dp).clip(MaterialTheme.shapes.extraSmall).background(t[i % t.size])); Text(signalName(k), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); Text("+${points[i]}", style = MaterialTheme.typography.titleSmall) } } } }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -77,7 +85,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         if (a.category != "none") Text(d.categories[a.category]?.show().orEmpty(), style = MaterialTheme.typography.titleLarge)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) { Text("${a.score}", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 9.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
         ScoreBar(a.score, parts, d.thresholds, stringResource(R.string.score_desc, a.score, levelName)); Spacer(Modifier.height(8.dp))
-        if (parts.size > 1) Legend(parts)
+        if (parts.size > 1) Legend(parts, a.score)
         Text(stringResource(if (a.basis == "confirmed") R.string.basis_confirmed else if (a.level == "low") R.string.basis_low else R.string.basis_model), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
         if (a.details["language"] == "unsupported") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Translate)
         if (r.origin == Origin.DEVICE_FALLBACK || r.origin == Origin.CLOUD_FALLBACK) Notice(stringResource(if (r.origin == Origin.DEVICE_FALLBACK) R.string.fell_back else R.string.fell_cloud), shield.cyan, Icons.Rounded.CloudOff, Modifier.padding(top = 12.dp))
@@ -109,7 +117,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         Text(stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
 
         if (opening) Confirm(stringResource(R.string.open_title), stringResource(if (a.level == "low") R.string.open_low else R.string.open_high, a.details["host"].orEmpty()), stringResource(R.string.open_anyway), { open(ctx, if ("://" in r.content) r.content.trim() else "https://${r.content.trim()}") }, { opening = false })
-        if (reporting) ModalBottomSheet({ reporting = false }, containerColor = shield.panel) { ReportSheet(vm, a.category) { sent = it; reporting = false } }
+        if (reporting) ModalBottomSheet({ reporting = false }, containerColor = shield.panel, contentColor = shield.text) { ReportSheet(vm, a.category) { sent = it; reporting = false } }
     }
 }
 

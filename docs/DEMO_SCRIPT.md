@@ -36,6 +36,6 @@
 
 **How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
 
-**Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. Bank Negara does, and we use it.
+**Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. We do use Bank Negara's published alert list, through a daily copy from OpenSanctions.
 
 **What if scammers copy "never share your TAC"?** That sentence cancels only the OTP sign inside the same sentence. Links, payment requests and threats still count.

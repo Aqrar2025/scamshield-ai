@@ -78,6 +78,18 @@ def test_official_list_gives_a_confirmed_match(client, db):
     assert client.post(A + "url", json={"content": "https://facebook.com/example.scheme"}).json()["result"]["basis"] == "confirmed"
 
 
+def test_falls_back_to_the_republished_copy(monkeypatch):
+    line = '{"id":"x","caption":"Example Gold","properties":{"website":["https://gold.example.net"]}}'
+    calls = []
+
+    class R:
+        def __init__(self, code, text): self.status_code, self.text = code, text
+        def json(self): return json.loads(self.text)
+        def raise_for_status(self): assert self.status_code == 200
+    monkeypatch.setattr(intel.httpx, "get", lambda u, **k: calls.append(u) or (R(404, "{}") if "bnm.gov.my" in u else R(200, line + "\nnot json\n")))
+    assert intel.BNM.fetch() == [{"name": "Example Gold", "websites": ["https://gold.example.net"], "added_date": ""}] and len(calls) == 2
+
+
 def test_empty_download_keeps_the_old_list(db):
     before = db.scalar(select(func.count()).select_from(intel.ThreatIntelligence))
     try:

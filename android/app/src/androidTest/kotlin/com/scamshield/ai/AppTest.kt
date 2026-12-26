@@ -17,7 +17,11 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class AppTest {
-    @get:Rule val c = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    /** On failure, keeps a picture and the element tree so the cause can be seen. */
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_${d.methodName}") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
     private val ins = InstrumentationRegistry.getInstrumentation()
     private fun s(id: Int) = c.activity.getString(id)
     private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }

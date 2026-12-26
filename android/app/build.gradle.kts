@@ -44,6 +44,8 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     androidResources { localeFilters += listOf("en", "ms") }
     packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
+    // The engine tests also run on a device, because Android uses a different regular expression engine from the JVM.
+    sourceSets.getByName("androidTest") { java.srcDir("../engine/src/test/kotlin"); resources.srcDir("../../shared") }
     testOptions { unitTests.isReturnDefaultValues = true; animationsDisabled = true }
     lint { warningsAsErrors = false; abortOnError = true; disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
 }

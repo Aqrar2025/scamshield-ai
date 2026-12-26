@@ -84,7 +84,7 @@ def test_llm_cannot_change_the_score_and_never_sees_the_message(client, monkeypa
 
 def test_status_is_honest_about_official_services(client):
     a = {x["id"]: x for x in client.get("/api/v1/system/status").json()["adapters"]}
-    assert all(a[k]["access"] == "manual_only" for k in ("semak_mule", "nsrc", "cyber999")) and a["bnm_fca"]["access"] == "open_api"
+    assert all(a[k]["access"] == "manual_only" for k in ("semak_mule", "nsrc", "cyber999")) and a["bnm_fca"]["access"] == "open_data"
     e = client.get("/api/v1/guidance/emergency").json(); assert e["hotline"]["number"] == "997" and e["verified_on"]
 
 

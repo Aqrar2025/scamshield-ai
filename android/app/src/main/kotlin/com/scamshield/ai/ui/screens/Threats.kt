@@ -67,7 +67,7 @@ fun ThreatsScreen(vm: ThreatsViewModel = hiltViewModel(), onServer: () -> Unit) 
         Heading(stringResource(R.string.official)); Panel(border = shield.cyan.copy(alpha = .5f)) {
             Text(stringResource(R.string.bnm_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.bnm_body), Modifier.padding(vertical = 6.dp))
             val last = s.last
-            if (last == null) Text(stringResource(R.string.bnm_none), style = MaterialTheme.typography.bodyMedium) else Text(stringResource(R.string.bnm_have, s.count, DateUtils.getRelativeTimeSpanString(last).toString()), Modifier.testTag("bnm_count"), style = MaterialTheme.typography.titleSmall)
+            if (last == null) Text(stringResource(R.string.bnm_none), style = MaterialTheme.typography.bodyMedium) else Text(stringResource(R.string.bnm_have, s.count, ago(last)), Modifier.testTag("bnm_count"), style = MaterialTheme.typography.titleSmall)
             if (s.syncError) Notice(stringResource(R.string.bnm_error), icon = Icons.Rounded.CloudOff, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(12.dp)); BigButton(stringResource(if (last == null) R.string.bnm_get else R.string.bnm_update), { vm.sync() }, Modifier.testTag("bnm_sync"), Icons.Rounded.Download, busy = s.syncing)
             if (last != null) { Spacer(Modifier.height(14.dp)); Field(s.q, vm::search, stringResource(R.string.bnm_search)); s.hits?.let { h ->

@@ -3,6 +3,7 @@
 Only sources with permitted access are queried. Where an authority has no public API, the adapter says so and
 points to the official page for a manual check. Nothing here invents an endpoint or scrapes a portal.
 """
+import json
 import logging
 import re
 import uuid
@@ -23,6 +24,7 @@ from ..models import CommunityReport, ThreatIntelligence
 from ..security import keyed_hash
 
 log = logging.getLogger("scamshield.intel")
+COPY_URL = "https://data.opensanctions.org/datasets/latest/my_consumer_alert_list/targets.nested.json"
 SHARED = {"facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee"}
 
 
@@ -41,7 +43,7 @@ def site_key(url: str) -> str:
 class Status:
     id: str
     name: str
-    access: str   # open_api | licensed_feed | manual_only | internal
+    access: str   # open_data | licensed_feed | manual_only | internal
     status: str   # active | empty | disabled | manual
     records: int = 0
     note: str = ""
@@ -52,13 +54,36 @@ class Adapter(Protocol):
 
 
 class BnmConsumerAlert:
-    """Bank Negara Malaysia Open API: Financial Consumer Alert list. Public, no key."""
+    """Bank Negara Malaysia's Financial Consumer Alert list.
+
+    Bank Negara's own Open API address is tried first. It answered 404 when checked in December 2026, so the copy that
+    OpenSanctions republishes daily is used instead (CC BY-NC 4.0: attribution, non-commercial use)."""
     id, name = "bnm_fca", "Bank Negara Malaysia"
 
     def fetch(self) -> list[dict]:
-        r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
+        try:
+            r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
+            if r.status_code == 200 and (rows := r.json().get("data")):
+                return rows
+        except (httpx.HTTPError, ValueError, AttributeError):
+            pass
+        r = httpx.get(COPY_URL, timeout=60)
         r.raise_for_status()
-        return r.json()["data"]
+        return self.parse(r.text)
+
+    @staticmethod
+    def parse(text: str) -> list[dict]:
+        """One JSON object per line; unreadable lines are skipped."""
+        out = []
+        for line in text.splitlines():
+            try:
+                o = json.loads(line)
+                p = o.get("properties") or {}
+                if name := o.get("caption") or next(iter(p.get("name") or []), None):
+                    out.append({"name": name, "websites": p.get("website") or [], "added_date": next(iter(p.get("createdAt") or []), "")})
+            except (ValueError, AttributeError, TypeError):
+                continue
+        return out
 
     def store(self, db: Session, rows: list[dict]) -> int:
         if not rows:
@@ -82,7 +107,7 @@ class BnmConsumerAlert:
 
     def status(self, db):
         n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source == self.name)) if db else 0
-        return Status(self.id, "Bank Negara Malaysia Financial Consumer Alert", "open_api", "disabled" if not settings().bnm_enabled else "active" if n else "empty", n or 0, "Public Open API")
+        return Status(self.id, "Bank Negara Malaysia Financial Consumer Alert", "open_data", "disabled" if not settings().bnm_enabled else "active" if n else "empty", n or 0, "Official list, copy republished daily by OpenSanctions (CC BY-NC 4.0)")
 
 
 class PhishingFeeds:

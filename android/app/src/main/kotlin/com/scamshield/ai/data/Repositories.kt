@@ -93,7 +93,7 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
 }
 
 @Singleton
-class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val scans: ScanRepository, private val store: SettingsStore) {
+class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val feed: AlertFeed, private val scans: ScanRepository, private val store: SettingsStore) {
     val count = alerts.count()
     val lastFetch = alerts.lastFetch()
     suspend fun search(q: String) = alerts.search(q.trim())
@@ -101,10 +101,10 @@ class IntelRepository @Inject constructor(private val alerts: AlertDao, private 
     /** Downloads Bank Negara's public list. Nothing about the user or their scans is sent. Returns the number of entries. */
     suspend fun syncBnm(): Int = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        val list = api.bnm.alerts("public/consumer-alert").data
+        val list = feed.download()
         if (list.isEmpty()) throw IOException("empty list")
         val rows = list.filter { it.name.isNotBlank() }.flatMap { a ->
-            (a.websites.orEmpty().filter { it.isNotBlank() }.ifEmpty { listOf("") }).map { w -> AlertEntity("$BNM|${a.name}|$w", a.name.trim(), w.trim(), scans.siteKey(w), BNM, a.added, now) }
+            a.websites.filter { it.isNotBlank() }.ifEmpty { listOf("") }.map { w -> AlertEntity("$BNM|${a.name}|$w", a.name.trim(), w.trim(), scans.siteKey(w), BNM, a.addedOn, now) }
         }
         alerts.replace(BNM, rows)
         list.size

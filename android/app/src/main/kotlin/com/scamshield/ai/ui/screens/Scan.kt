@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -37,7 +38,7 @@ import kotlinx.coroutines.tasks.await
 import java.io.IOException
 import javax.inject.Inject
 
-data class ScanState(val text: String = "", val language: String = "auto", val busy: Boolean = false, val reading: Boolean = false, val error: Int? = null, val mode: ScanMode = ScanMode.DEVICE)
+data class ScanState(val text: String = "", val language: String = "auto", val busy: Boolean = false, val reading: Boolean = false, val error: Int? = null, val mode: ScanMode = ScanMode.DEVICE, val done: String? = null)
 
 /** Reads text from a picture on the phone. The picture is not stored or uploaded. */
 class ImageText @Inject constructor(@ApplicationContext private val ctx: Context) {
@@ -55,7 +56,9 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
         val t = try { ocr.read(uri) } catch (_: IOException) { "" } catch (_: com.google.mlkit.common.MlKitException) { "" }
         _s.update { it.copy(reading = false, text = t.take(MAX).ifBlank { it.text }, error = if (t.isBlank()) R.string.err_ocr else null) }
     }
-    fun run(type: ScanType, done: (String) -> Unit) {
+    /** The result id goes into the state, not a callback, so a rotation or language change while checking cannot lose it. */
+    fun opened() = _s.update { it.copy(done = null) }
+    fun run(type: ScanType) {
         val t = _s.value.text.trim()
         if (t.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
         if (_s.value.busy) return
@@ -63,7 +66,7 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
             _s.update { it.copy(busy = true, error = null) }
             val real = if (type == ScanType.MESSAGE) detect(t) else type
             val r = repo.analyze(real, t, _s.value.language)
-            _s.update { it.copy(busy = false) }; done(r.id)
+            _s.update { it.copy(busy = false, done = r.id) }
         }
     }
     companion object {
@@ -80,7 +83,8 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -> Unit, vm: ScanViewModel = hiltViewModel(), onDone: (String) -> Unit) {
-    val s by vm.state.collectAsStateWithLifecycle(); val clip = LocalClipboardManager.current
+    val s by vm.state.collectAsStateWithLifecycle(); val clip = LocalClipboardManager.current; val focus = LocalFocusManager.current
+    LaunchedEffect(s.done) { s.done?.let { vm.opened(); onDone(it) } }
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { it?.let(vm::image) }
     LaunchedEffect(shared) { if (shared != null) { shared.text?.let(vm::text); shared.image?.let(vm::image); consumed() } }
     val (st, title, label, hint) = when (type) {
@@ -106,7 +110,7 @@ fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -
             if (s.language == "other") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 10.dp), icon = Icons.Rounded.Translate)
         }
         Spacer(Modifier.height(24.dp))
-        BigButton(stringResource(if (s.busy) R.string.checking else R.string.check), { vm.run(st, onDone) }, Modifier.testTag("check"), Icons.Rounded.Search, busy = s.busy)
+        BigButton(stringResource(if (s.busy) R.string.checking else R.string.check), { focus.clearFocus(); vm.run(st) }, Modifier.testTag("check"), Icons.Rounded.Search, busy = s.busy)
         Row(Modifier.padding(top = 14.dp)) { Icon(if (s.mode == ScanMode.DEVICE) Icons.Rounded.PhoneAndroid else Icons.Rounded.CloudUpload, null, Modifier.size(20.dp), shield.soft); Soft(stringResource(when (s.mode) { ScanMode.DEVICE -> R.string.stays_here; ScanMode.EDGE -> R.string.goes_edge; ScanMode.CLOUD -> R.string.goes_cloud }), Modifier.padding(start = 10.dp)) }
     }
 }

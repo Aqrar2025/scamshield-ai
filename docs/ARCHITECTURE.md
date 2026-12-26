@@ -15,7 +15,7 @@ flowchart LR
     API --> PG[("PostgreSQL")]
     API --> Adapters["Intelligence adapters"]
   end
-  Alerts -. "daily, if switched on" .-> BNM["Bank Negara Malaysia<br/>Open API"]
+  Alerts -. "daily, if switched on" .-> BNM["Bank Negara alert list<br/>copy by OpenSanctions"]
   Adapters --> BNM
   Adapters --> RDAP["Domain registry (RDAP)"]
   Shared["shared/detection.json + model.json"] --> Engine

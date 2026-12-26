@@ -4,12 +4,16 @@ Checked on 27 December 2026.
 
 | Source | Public API | What ScamShield does |
 |---|---|---|
-| Bank Negara Malaysia, Financial Consumer Alert | Yes, BNM Open API `consumer-alert`, no key | Downloads the list on the phone (if switched on) and on the server, and matches websites |
+| Bank Negara Malaysia, Financial Consumer Alert | Announced in 2019 as part of the BNM Open API, but `api.bnm.gov.my/public/consumer-alert` answered 404 on 27 December 2026 | Tries that address first, then the copy OpenSanctions republishes daily. Matches websites on the phone and the server |
 | PDRM Semak Mule | None found | Links to semakmule.rmp.gov.my for a manual check |
 | National Scam Response Centre | None, phone service | Shows and dials 997 |
 | Cyber999, CyberSecurity Malaysia | None found | Links to mycert.org.my |
 | Phishing and malware feeds | Depends on the provider | `FEED_URLS` accepts plain-text lists you are licensed to use. Empty by default |
 | Domain registry (RDAP) | Yes | Server looks up registration date. Many .my names return nothing |
+
+## Licence of the alert list
+
+The OpenSanctions copy is CC BY-NC 4.0. It needs attribution, which the app shows, and allows **non-commercial use only**. Before any commercial release, get permission from Bank Negara Malaysia (openapi@bnm.gov.my is its published Open API contact) or buy an OpenSanctions data licence.
 
 ## Matching rules
 

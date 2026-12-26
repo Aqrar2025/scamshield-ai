@@ -103,7 +103,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onAccount: () -> Uni
         "all" -> Confirm(stringResource(R.string.every_title), stringResource(R.string.every_body), stringResource(R.string.delete_all), { vm.deleteEverything() }, { dialog = null })
         "account" -> { var pw by remember { mutableStateOf("") }; var err by remember { mutableStateOf<Int?>(null) }
             AlertDialog({ dialog = null }, { TextButton({ vm.deleteAccount(pw) { r -> if (r is AuthResult.Error) err = authError(r.kind) else dialog = null } }) { Text(stringResource(R.string.delete), color = shield.critical) } }, dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.cancel), color = shield.text) } }, title = { Text(stringResource(R.string.del_account)) },
-                text = { Column { Text(stringResource(R.string.del_account_long)); Spacer(Modifier.height(12.dp)); Field(pw, { pw = it }, stringResource(R.string.password), error = err?.let { stringResource(it) }, visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)) } }, containerColor = shield.panel) }
+                text = { Column { Text(stringResource(R.string.del_account_long)); Spacer(Modifier.height(12.dp)); Field(pw, { pw = it }, stringResource(R.string.password), Modifier.testTag("del_pw"), error = err?.let { stringResource(it) }, visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)) } }, containerColor = shield.panel) }
     }
 }
 
@@ -134,6 +134,6 @@ fun ReportsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     Page(stringResource(R.string.my_reports), onBack) {
         if (st.reports.isEmpty()) Empty(Icons.Rounded.Campaign, stringResource(R.string.rep_empty), stringResource(R.string.rep_empty_b))
-        st.reports.forEach { r -> Row2(Icons.Rounded.Campaign, vm.engine.d.categories[r.category]?.show() ?: r.category, DateUtils.getRelativeTimeSpanString(r.createdAt).toString() + "\n" + stringResource(when (r.state) { "SENT" -> R.string.rs_sent; "QUEUED" -> R.string.rs_queued; "REJECTED" -> R.string.rs_rejected; else -> R.string.rs_local })) }
+        st.reports.forEach { r -> Row2(Icons.Rounded.Campaign, vm.engine.d.categories[r.category]?.show() ?: r.category, ago(r.createdAt) + "\n" + stringResource(when (r.state) { "SENT" -> R.string.rs_sent; "QUEUED" -> R.string.rs_queued; "REJECTED" -> R.string.rs_rejected; else -> R.string.rs_local })) }
     }
 }

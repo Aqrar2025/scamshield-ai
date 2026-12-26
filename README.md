@@ -17,4 +17,4 @@ An independent research prototype for the Global Innovation Hackathon Malaysia 2
 
 **What it cannot do:** it misses new kinds of scams and sometimes flags honest messages. The [research report](docs/RESEARCH_REPORT.md) has the measured numbers, good and bad.
 
-Fonts: Atkinson Hyperlegible Next (SIL OFL 1.1). Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0), Financial Consumer Alert list by Bank Negara Malaysia.
+Fonts: Atkinson Hyperlegible Next (SIL OFL 1.1). Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0), Financial Consumer Alert list by Bank Negara Malaysia, copy by OpenSanctions (CC BY-NC 4.0).

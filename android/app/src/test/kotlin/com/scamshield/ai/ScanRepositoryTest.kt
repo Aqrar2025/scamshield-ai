@@ -32,6 +32,13 @@ class ScanRepositoryTest {
         val a = repo(alerts = alerts).first.analyze(ScanType.URL, "https://example.com/x").analysis; assertEquals("confirmed", a.basis); assertTrue(a.score >= 90); assertEquals("confirmed", a.indicators.first().status)
     }
     @Test fun listedFacebookPageDoesNotCondemnFacebook() { val r = repo().first; assertEquals("", r.siteKey("https://www.facebook.com/")); assertNotEquals(r.siteKey("https://facebook.com/some.scheme"), r.siteKey("https://facebook.com/other")) }
+    @Test fun shownPointsAlwaysAddUpToTheScore() {
+        for ((p, n) in listOf(listOf(22.7, 56.6, 20.7) to 100, listOf(33.3, 33.3, 33.4) to 99, listOf(.2, 45.5) to 46, listOf(.0, .0) to 0)) assertEquals(n, com.scamshield.ai.ui.screens.wholePoints(p, n).sum())
+    }
+    @Test fun alertFeedIsParsedAndBadLinesAreSkipped() {
+        val l = sequenceOf("""{"id":"x","caption":"Example Gold","schema":"LegalEntity","properties":{"name":["Example Gold"],"website":["https://gold.example.net/join","https://t.me/example"],"topics":["reg.warn"]},"target":true}""", "", "not json", """{"id":"y","caption":"No Site","properties":{}}""", "[1]")
+        val r = com.scamshield.ai.data.remote.AlertFeed.parse(l); assertEquals(listOf("Example Gold", "No Site"), r.map { it.name }); assertEquals(2, r[0].websites.size); assertTrue(r[1].websites.isEmpty())
+    }
     @Test fun otherLanguagesGetLowConfidence() = runTest { val s = repo().first.analyze(ScanType.MESSAGE, "恭喜您中奖了，请立即付款"); assertEquals("low", s.analysis.confidence); assertEquals("unsupported", s.analysis.details["language"]) }
     @Test fun historyFilters() = runTest { val r = repo(Settings(autoSave = true)).first; r.analyze(ScanType.MESSAGE, scam); r.analyze(ScanType.URL, "https://example.com"); val all = r.history().first(); assertEquals(1, ScanRepository.filter(all, "tahniah", null, null).size); assertEquals(1, ScanRepository.filter(all, "", "url", null).size); assertEquals(1, ScanRepository.filter(all, "", null, "low").size) }
 }

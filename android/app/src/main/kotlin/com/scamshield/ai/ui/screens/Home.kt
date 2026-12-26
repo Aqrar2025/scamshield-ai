@@ -74,7 +74,7 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), onScan: (String) -> Unit, on
 @Composable
 private fun Status(s: HomeState, onSettings: () -> Unit) {
     val where = stringResource(when (s.settings.mode) { ScanMode.DEVICE -> R.string.status_device; ScanMode.EDGE -> R.string.status_edge; ScanMode.CLOUD -> R.string.status_cloud })
-    val list = s.lastFetch?.let { stringResource(R.string.status_list, s.alerts, DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()) } ?: stringResource(R.string.status_nolist)
+    val list = s.lastFetch?.let { stringResource(R.string.status_list, s.alerts, ago(it)) } ?: stringResource(R.string.status_nolist)
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onSettings).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.VerifiedUser, null, Modifier.size(20.dp), shield.cyan); Text("$where $list", Modifier.padding(start = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium) }
 }
 
@@ -88,6 +88,6 @@ fun ScanRow(s: Scan, engine: Analyzer, onClick: () -> Unit) = Row(Modifier.fillM
     Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(shield.level(s.analysis.level).copy(alpha = .18f)), Alignment.Center) { Text("${s.analysis.score}", color = shield.level(s.analysis.level), style = MaterialTheme.typography.titleMedium) }
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         Text(s.content.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-        Text("${engine.d.levels[s.analysis.level]?.show()}, ${DateUtils.getRelativeTimeSpanString(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
+        Text("${engine.d.levels[s.analysis.level]?.show()}, ${ago(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
     }
 }
