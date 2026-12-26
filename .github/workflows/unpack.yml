@@ -1,7 +1,7 @@
 name: Import source
 # Source files arrive as readable text on the "inbox" branch. This expands them into a normal commit on main,
 # rebuilds generated files (rules, model, reports, fonts, wrapper) when their inputs changed, then starts the builds.
-on: { push: { branches: [inbox] } }
+on: { push: { branches: [inbox], paths: [inbox/list.txt] } }
 permissions: { contents: write, actions: write }
 jobs:
   import:
@@ -18,13 +18,14 @@ jobs:
           import os, subprocess as sp
           show = lambda p: sp.run(['git', 'show', 'src:inbox/' + p], capture_output=True, check=True).stdout.decode('utf-8')
           for n in show('list.txt').split():
-              if n == 'deleted.txt':
+              if n.startswith('#'): continue
+              if n.startswith('deleted'):
                   for f in show(n).split('\n'):
                       if f and os.path.exists(f): os.remove(f)
                   continue
               for part in ('\n' + show(n)).split('\n=====FILE ')[1:]:
                   path, _, body = part.partition('\n')
-                  noeol = body.endswith('\n=====NOEOL') or body.endswith('\n=====NOEOL\n')
+                  noeol = body.removesuffix('\n').endswith('\n=====NOEOL')
                   body = body.removesuffix('\n').removesuffix('\n=====NOEOL') if noeol else body.removesuffix('\n') + '\n'
                   path = os.path.normpath(path); assert not path.startswith(('/', '..')), path
                   os.makedirs(os.path.dirname(path) or '.', exist_ok=True); open(path, 'w', encoding='utf-8', newline='').write(body)
