@@ -1,0 +1,753 @@
+=====FILE .github/bootstrap.sh
+#!/usr/bin/env bash
+# Rebuilds everything that is generated: rules, dataset, model, evaluation, parity vectors, UI strings, fonts, Gradle wrapper.
+set -euo pipefail
+pip install -q "scikit-learn==1.9.1" "lightgbm==4.7.0" "numpy" "scipy" phonenumbers fonttools brotli
+python shared/build_shared.py
+python ml/prepare_data.py
+python ml/train.py
+python ml/evaluate.py | tee ml/reports/evaluation.txt
+python ml/export_parity.py > /dev/null
+python android/tools/build_strings.py
+F=android/app/src/main/res/font; mkdir -p $F docs/licences
+if [ ! -f $F/atkinson_mono.ttf ]; then
+  T=$(mktemp -d); (cd "$T" && npm pack --silent @expo-google-fonts/atkinson-hyperlegible-next@0.4.1 @expo-google-fonts/atkinson-hyperlegible-mono@0.4.1 && for f in *.tgz; do mkdir "${f%.tgz}" && tar xzf "$f" -C "${f%.tgz}"; done)
+  sub() { pyftsubset "$(ls "$T"/$1)" --unicodes="U+0020-024F,U+2010-2027,U+2030-203A,U+20AC,U+2212,U+FEFF" --layout-features='*' --output-file="$F/$2.ttf"; }
+  sub "*next*/package/400Regular/*.ttf" atkinson_regular; sub "*next*/package/500Medium/*.ttf" atkinson_medium; sub "*next*/package/700Bold/*.ttf" atkinson_bold; sub "*next*/package/800ExtraBold/*.ttf" atkinson_extrabold; sub "*mono*/package/500Medium/*.ttf" atkinson_mono
+  cp "$T"/*next*/package/LICENSE_FONT docs/licences/AtkinsonHyperlegible-OFL.txt
+fi
+if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then T=$(mktemp -d); (cd "$T" && touch settings.gradle && gradle wrapper --gradle-version 8.13 --distribution-type bin -q); mkdir -p android/gradle/wrapper; cp "$T"/gradle/wrapper/* android/gradle/wrapper/; cp "$T"/gradlew "$T"/gradlew.bat android/; fi
+chmod +x android/gradlew .github/*.sh
+=====FILE .github/device-test.sh
+#!/usr/bin/env bash
+# Runs on an emulator: UI tests on the debug build, then a launch and scan check on the shrunk release build.
+set -uo pipefail
+mkdir -p shots
+adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb logcat -c
+adb shell am instrument -w -r com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+rc=0; grep -q "^OK (" shots/instrument.txt || rc=1
+adb uninstall com.scamshield.ai.debug >/dev/null
+if adb install -r out/ScamShield-release.apk; then
+  adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
+  adb exec-out screencap -p > shots/release_launch.png
+  adb shell pidof com.scamshield.ai || { echo "release build is not running"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E | tee shots/release_crash.txt | head -40; [ "$(grep -c FATAL shots/release_crash.txt)" = 0 ] || rc=1
+else echo "release APK did not install (unsigned?)"; rc=1; fi
+exit $rc
+=====FILE .gitignore
+ml/data/raw/
+ml/data/dataset.jsonl
+ml/data/external_ms.jsonl
+ml/checkpoints/transformer/
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
+backend/outbox/
+android/app/schemas/
+=====FILE README.md
+# ScamShield AI
+
+Detect. Verify. Protect. A native Android app that explains why a message, link, QR code or phone number looks like a scam, in English and Malay. Detection runs on the phone. A FastAPI server and Raspberry Pi service are optional.
+=====FILE android/app/proguard-rules.pro
+# libphonenumber loads its metadata by resource name
+-keep class com.google.i18n.phonenumbers.** { *; }
+-keepattributes *Annotation*, InnerClasses, Signature
+-dontwarn org.slf4j.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/AppTest.kt
+package com.scamshield.ai
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Runs the real app on an emulator: real Room, Keystore, DataStore and detection model. Also takes the screenshots. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AppTest {
+    @get:Rule val c = createAndroidComposeRule<MainActivity>()
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun home() {
+        c.waitUntil(30_000) { c.onAllNodes(hasTestTag("skip") or hasTestTag("scan_now")).fetchSemanticsNodes().isNotEmpty() }
+        if (c.onAllNodes(hasTestTag("skip")).fetchSemanticsNodes().isNotEmpty()) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now"))
+    }
+    private fun scan(tool: String, text: String) { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")) }
+
+    @Test fun a_onboardingThenHome() {
+        await(hasTestTag("skip"), 30_000); shot("01_onboarding1"); c.onNodeWithTag("next").performClick(); shot("02_onboarding2"); c.onNodeWithTag("next").performClick(); shot("03_onboarding3"); c.onNodeWithTag("next").performClick()
+        await(hasTestTag("scan_now")); shot("04_home_empty")
+    }
+    @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
+        home(); scan("scan_now", "Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("05_result_message")
+        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("06_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("07_result_actions")
+        c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; home(); shot("08_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("09_history")
+        c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
+    }
+    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); scan("scan_now", "Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("10_result_low") }
+    @Test fun d_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("11_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
+    @Test fun e_unknownNumberIsNotAScam() { home(); scan("tool_3", "012-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("12_result_phone") }
+    @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
+        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("13_qr_permission")
+        val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE)) assertFalse(p, p in asked)
+    }
+    @Test fun g_everyTabAndHelpOpens() {
+        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("14_help"); c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; await(hasTestTag("scan_now"))
+        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("bnm_sync")); shot("15_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("16_settings")
+    }
+    @Test fun h_reportWithoutServerStaysLocal() { home(); scan("scan_now", "Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("17_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    @Test fun i_malayAndLightTheme() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("18_settings_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("19_home_malay_light"); scan("scan_now", "Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("20_result_malay_light")
+        c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
+    }
+}
+=====FILE android/app/src/debug/res/xml/network_security_config.xml
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config xmlns:tools="http://schemas.android.com/tools"><base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration"><trust-anchors><certificates src="system" /><certificates src="user" tools:ignore="AcceptsUserCertificates" /></trust-anchors></base-config></network-security-config>
+=====FILE android/app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- Only two sensitive permissions: camera (asked when you open the QR scanner) and notifications (asked in Settings).
+         No SMS, contacts, call log, storage, location or accessibility access. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <queries>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+    </queries>
+
+    <application
+        android:name=".ScamShieldApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
+        android:theme="@style/Theme.ScamShield.Starting">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "Share" from WhatsApp, Telegram, SMS or a browser. The user picks ScamShield; nothing is read silently. -->
+            <intent-filter android:label="@string/share_target">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/share_target">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService" android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/MainActivity.kt
+package com.scamshield.ai
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.*
+import androidx.core.content.IntentCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.ThemeMode
+import com.scamshield.ai.ui.AppRoot
+import com.scamshield.ai.ui.Shared
+import com.scamshield.ai.ui.screens.LockScreen
+import com.scamshield.ai.ui.theme.ScamShieldTheme
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+    @Inject lateinit var store: SettingsStore
+    private val shared = MutableStateFlow<Shared?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        val state = store.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, null as Settings?)
+        splash.setKeepOnScreenCondition { state.value == null }
+        if (savedInstanceState == null) read(intent)
+        setContent {
+            val s by state.collectAsStateWithLifecycle()
+            val settings = s ?: return@setContent
+            val dark = when (settings.theme) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> isSystemInDarkTheme() }
+            LaunchedEffect(dark) { val t = android.graphics.Color.TRANSPARENT; val st = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t); enableEdgeToEdge(st, st) }
+            ScamShieldTheme(settings.theme) {
+                var unlocked by remember { mutableStateOf(!settings.appLock) }
+                if (!unlocked) LockScreen(this) { unlocked = true } else AppRoot(settings, shared)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
+
+    private fun read(i: Intent?) {
+        if (i?.action != Intent.ACTION_SEND) return
+        if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
+        else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ScamShieldApp.kt
+package com.scamshield.ai
+
+import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Provider
+
+@HiltAndroidApp
+class ScamShieldApp : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var analyzer: Provider<Analyzer>
+    @Inject lateinit var scans: Provider<ScanRepository>
+    @Inject lateinit var scheduler: WorkScheduler
+    override val workManagerConfiguration get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            analyzer.get()            // warm the model off the main thread so the first scan is instant
+            scans.get().purgeUnsaved()
+            scheduler.restore()
+        }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Crypto.kt
+package com.scamshield.ai.data
+
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.inject.Inject
+import javax.inject.Singleton
+
+interface CryptoBox {
+    fun seal(plain: String): ByteArray
+    fun open(sealed: ByteArray): String
+}
+
+/** AES-256-GCM with a key that never leaves the Android Keystore. */
+@Singleton
+class KeystoreCryptoBox @Inject constructor() : CryptoBox {
+    private val key: SecretKey by lazy {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(ALIAS, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(
+                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build(),
+            )
+        }.generateKey()
+    }
+
+    override fun seal(plain: String): ByteArray {
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+        return c.iv + c.doFinal(plain.toByteArray())
+    }
+
+    override fun open(sealed: ByteArray): String {
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, sealed, 0, 12)) }
+        return String(c.doFinal(sealed, 12, sealed.size - 12))
+    }
+
+    private companion object { const val ALIAS = "scamshield.local.v1" }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Database.kt
+package com.scamshield.ai.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import kotlinx.coroutines.flow.Flow
+
+/** content and analysis are AES-GCM sealed; only the score and labels needed for lists are readable. */
+@Entity(tableName = "scans", indices = [Index("createdAt"), Index("saved")])
+data class ScanEntity(
+    @PrimaryKey val id: String, val type: String, val level: String, val score: Int, val category: String, val createdAt: Long, val saved: Boolean, val origin: String,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val content: ByteArray, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val analysis: ByteArray,
+) {
+    override fun equals(other: Any?) = other is ScanEntity && other.id == id && other.saved == saved
+    override fun hashCode() = id.hashCode()
+}
+
+/** A row from an official public alert list. */
+@Entity(tableName = "alerts", indices = [Index("siteKey"), Index("name")])
+data class AlertEntity(@PrimaryKey val key: String, val name: String, val website: String, val siteKey: String, val source: String, val addedOn: String, val fetchedAt: Long)
+
+@Entity(tableName = "reports")
+data class ReportEntity(
+    @PrimaryKey val id: String, val kind: String, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val value: ByteArray, val category: String,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val note: ByteArray, val region: String, val createdAt: Long, val state: String,
+) {
+    override fun equals(other: Any?) = other is ReportEntity && other.id == id && other.state == state
+    override fun hashCode() = id.hashCode()
+}
+
+data class LevelCount(val level: String, val n: Int)
+data class CategoryCount(val category: String, val n: Int)
+
+@Dao
+interface ScanDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: ScanEntity)
+    @Query("SELECT * FROM scans WHERE id = :id") suspend fun get(id: String): ScanEntity?
+    @Query("SELECT * FROM scans WHERE saved = 1 ORDER BY createdAt DESC LIMIT :limit") fun saved(limit: Int): Flow<List<ScanEntity>>
+    @Query("UPDATE scans SET saved = :saved WHERE id = :id") suspend fun setSaved(id: String, saved: Boolean)
+    @Query("DELETE FROM scans WHERE id = :id") suspend fun delete(id: String)
+    @Query("DELETE FROM scans") suspend fun deleteAll()
+    @Query("DELETE FROM scans WHERE saved = 0 AND createdAt < :before") suspend fun purge(before: Long)
+    @Query("SELECT level, COUNT(*) AS n FROM scans WHERE saved = 1 GROUP BY level") fun levels(): Flow<List<LevelCount>>
+    @Query("SELECT category, COUNT(*) AS n FROM scans WHERE saved = 1 AND category != 'none' GROUP BY category ORDER BY n DESC") fun categories(): Flow<List<CategoryCount>>
+}
+
+@Dao
+interface AlertDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putAll(e: List<AlertEntity>)
+    @Query("DELETE FROM alerts WHERE source = :source") suspend fun clear(source: String)
+    @Transaction suspend fun replace(source: String, e: List<AlertEntity>) { clear(source); putAll(e) }
+    @Query("SELECT * FROM alerts WHERE siteKey IN (:keys) AND siteKey != ''") suspend fun bySite(keys: List<String>): List<AlertEntity>
+    @Query("SELECT * FROM alerts WHERE name LIKE '%' || :q || '%' OR website LIKE '%' || :q || '%' GROUP BY name ORDER BY name LIMIT 60") suspend fun search(q: String): List<AlertEntity>
+    @Query("SELECT COUNT(DISTINCT name) FROM alerts") fun count(): Flow<Int>
+    @Query("SELECT MAX(fetchedAt) FROM alerts") fun lastFetch(): Flow<Long?>
+}
+
+@Dao
+interface ReportDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: ReportEntity)
+    @Query("SELECT * FROM reports ORDER BY createdAt DESC") fun all(): Flow<List<ReportEntity>>
+    @Query("SELECT * FROM reports WHERE state = 'QUEUED'") suspend fun queued(): List<ReportEntity>
+    @Query("UPDATE reports SET state = :state WHERE id = :id") suspend fun setState(id: String, state: String)
+    @Query("DELETE FROM reports") suspend fun deleteAll()
+}
+
+@Database(entities = [ScanEntity::class, AlertEntity::class, ReportEntity::class], version = 1, exportSchema = true)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun scans(): ScanDao
+    abstract fun alerts(): AlertDao
+    abstract fun reports(): ReportDao
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Repositories.kt
+package com.scamshield.ai.data
+
+import com.scamshield.ai.data.remote.*
+import com.scamshield.engine.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ScanType(val api: String) { MESSAGE("message"), URL("url"), QR("qr"), PHONE("phone") }
+/** Where the result came from, and whether a chosen server could not be reached. */
+enum class Origin { DEVICE, EDGE, CLOUD, DEVICE_FALLBACK, CLOUD_FALLBACK }
+data class Scan(val id: String, val type: String, val content: String, val analysis: Analysis, val createdAt: Long, val saved: Boolean, val origin: Origin)
+
+/** Remote analysis, separated so repositories can be tested without a network. */
+interface RemoteAnalyzer { suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse }
+@Singleton class RetrofitAnalyzer @Inject constructor(private val api: ApiProvider) : RemoteAnalyzer {
+    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest) = api.authed(url).analyze(type.api, req)
+}
+
+@Singleton
+class ScanRepository @Inject constructor(private val dao: ScanDao, private val alerts: AlertDao, private val crypto: CryptoBox, private val store: SettingsStore, private val remote: RemoteAnalyzer, private val engine: Analyzer) {
+    /** Keys used to match an address against alert lists. Shared platforms are matched by full page, never by domain. */
+    fun siteKey(url: String): String {
+        val p = engine.urlAnalyzer.parse(url)
+        if (!p.ok) return ""
+        val shared = p.domain in SHARED || p.domain in engine.d.shorteners || engine.d.brands.any { b -> b.domains.any { p.host == it || p.host.endsWith(".$it") } }
+        return if (shared) (p.host.removePrefix("www.") + p.path.trimEnd('/').lowercase()).takeIf { p.path.trim('/').isNotEmpty() }.orEmpty() else p.domain
+    }
+
+    private suspend fun localIntel(type: ScanType, content: String): Intel {
+        val urls = when (type) { ScanType.PHONE -> emptyList(); ScanType.URL -> listOf(content); else -> TextFeatures.URL.findAll(TextFeatures.clean(content).text).map { it.value }.take(5).toList() }
+        val keys = urls.map(::siteKey).filter { it.isNotEmpty() }
+        val hits = if (keys.isEmpty()) emptyList() else alerts.bySite(keys)
+        return Intel(confirmed = hits.distinctBy { it.name }.take(3).map { ConfirmedMatch(it.source, it.name) })
+    }
+
+    private suspend fun onDevice(type: ScanType, content: String): Analysis = withContext(Dispatchers.Default) {
+        val intel = localIntel(type, content)
+        when (type) { ScanType.MESSAGE -> engine.message(content, intel); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel); ScanType.PHONE -> engine.phone(content, intel) }
+    }
+
+    /** Content only leaves the phone when the user picked a server AND gave consent. Any failure falls back to the phone. */
+    suspend fun analyze(type: ScanType, content: String, language: String = "auto"): Scan {
+        val s = store.settings.first()
+        val local = onDevice(type, content)
+        var origin = Origin.DEVICE; var result = local
+        if (s.mode != ScanMode.DEVICE && s.uploadConsent) {
+            val req = AnalyzeRequest(content, shareAnonymous = s.shareAnonymous)
+            val tries = buildList {
+                if (s.mode == ScanMode.EDGE) { if (s.edgeUrl.isNotBlank()) add(s.edgeUrl to Origin.EDGE); if (s.cloudFallback && s.cloudUrl.isNotBlank()) add(s.cloudUrl to Origin.CLOUD_FALLBACK) }
+                else if (s.cloudUrl.isNotBlank()) add(s.cloudUrl to Origin.CLOUD)
+            }
+            origin = Origin.DEVICE_FALLBACK
+            for ((url, o) in tries) {
+                val r = try { remote.analyze(url, type, req).result } catch (_: IOException) { null } catch (_: HttpException) { null } catch (_: SerializationException) { null } catch (_: IllegalArgumentException) { null }
+                if (r != null) { origin = o; result = if (local.basis == "confirmed" && r.basis != "confirmed") local else r; break }
+            }
+        }
+        if (type == ScanType.MESSAGE && (language == "other" || otherScript(content))) result = result.copy(confidence = "low", details = result.details + ("language" to "unsupported"))
+        val scan = Scan(UUID.randomUUID().toString(), type.api, content, result, System.currentTimeMillis(), s.autoSave, origin)
+        dao.put(seal(scan))
+        return scan
+    }
+
+    private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)))
+    private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, Origin.valueOf(e.origin)) }.getOrNull()
+
+    suspend fun get(id: String): Scan? = withContext(Dispatchers.IO) { dao.get(id)?.let(::open) }
+    fun history(limit: Int = 500): Flow<List<Scan>> = dao.saved(limit).map { l -> withContext(Dispatchers.Default) { l.mapNotNull(::open) } }
+    val levels: Flow<Map<String, Int>> = dao.levels().map { l -> l.associate { it.level to it.n } }
+    val categories: Flow<List<CategoryCount>> = dao.categories()
+    suspend fun setSaved(id: String, saved: Boolean) = dao.setSaved(id, saved)
+    suspend fun delete(id: String) = dao.delete(id)
+    suspend fun deleteAll() = dao.deleteAll()
+    suspend fun purgeUnsaved() = dao.purge(System.currentTimeMillis() - 24 * 3600_000L)
+
+    companion object {
+        /** The model knows English and Malay. Mostly Chinese, Tamil or other scripts means the score deserves little trust. */
+        fun otherScript(t: String): Boolean { val letters = t.filter { it.isLetter() }; return letters.length >= 6 && letters.count { Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN } > letters.length * .4 }
+        fun filter(all: List<Scan>, query: String, type: String?, level: String?) = all.filter {
+            (type == null || it.type == type) && (level == null || it.analysis.level == level) && (query.isBlank() || it.content.contains(query.trim(), true))
+        }
+        val SHARED = setOf("facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee")
+    }
+}
+
+@Singleton
+class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val scans: ScanRepository, private val store: SettingsStore) {
+    val count = alerts.count()
+    val lastFetch = alerts.lastFetch()
+    suspend fun search(q: String) = alerts.search(q.trim())
+
+    /** Downloads Bank Negara's public list. Nothing about the user or their scans is sent. Returns the number of entries. */
+    suspend fun syncBnm(): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val list = api.bnm.alerts("public/consumer-alert").data
+        if (list.isEmpty()) throw IOException("empty list")
+        val rows = list.filter { it.name.isNotBlank() }.flatMap { a ->
+            (a.websites.orEmpty().filter { it.isNotBlank() }.ifEmpty { listOf("") }).map { w -> AlertEntity("$BNM|${a.name}|$w", a.name.trim(), w.trim(), scans.siteKey(w), BNM, a.added, now) }
+        }
+        alerts.replace(BNM, rows)
+        list.size
+    }
+
+    private suspend fun server(): String? = store.settings.first().let { s -> (if (s.mode == ScanMode.EDGE && s.edgeUrl.isNotBlank()) s.edgeUrl else s.cloudUrl).ifBlank { null } }
+    suspend fun overview(): Overview? = server()?.let { api.plain(it).overview() }
+    suspend fun trends(): Trends? = server()?.let { api.plain(it).trends(30) }
+    suspend fun status(url: String): SystemStatus = api.plain(url).status()
+    fun normalise(url: String) = api.normalise(url)
+    companion object { const val BNM = "Bank Negara Malaysia" }
+}
+
+@Singleton
+class ReportRepository @Inject constructor(private val dao: ReportDao, private val crypto: CryptoBox, private val api: ApiProvider, private val store: SettingsStore) {
+    val all = dao.all()
+    /** Returns true when the report will be uploaded, false when it stays on this phone because no server is set up. */
+    suspend fun submit(kind: String, value: String, category: String, note: String, region: String): Boolean {
+        val upload = store.settings.first().cloudUrl.isNotBlank()
+        dao.put(ReportEntity(UUID.randomUUID().toString(), kind, crypto.seal(value), category, crypto.seal(note), region, System.currentTimeMillis(), if (upload) "QUEUED" else "LOCAL"))
+        return upload
+    }
+    /** Returns false if some reports should be retried later. */
+    suspend fun upload(): Boolean {
+        val url = store.settings.first().cloudUrl.ifBlank { return true }
+        var ok = true
+        for (r in dao.queued()) try {
+            api.authed(url).report(ReportRequest(r.kind, crypto.open(r.value), r.category, crypto.open(r.note), r.region)); dao.setState(r.id, "SENT")
+        } catch (e: HttpException) { if (e.code() in 400..499 && e.code() != 429) dao.setState(r.id, "REJECTED") else ok = false } catch (_: IOException) { ok = false }
+        return ok
+    }
+    suspend fun deleteAll() = dao.deleteAll()
+}
+
+sealed interface AuthResult { data object Ok : AuthResult; data class Error(val kind: Kind) : AuthResult; enum class Kind { NO_SERVER, OFFLINE, BAD_LOGIN, INVALID, BAD_CODE, TOO_MANY, SERVER } }
+
+@Singleton
+class AccountRepository @Inject constructor(private val api: ApiProvider, private val store: SettingsStore) {
+    val session = store.session
+    private suspend fun call(f: suspend (ScamShieldApi, String) -> Unit): AuthResult {
+        val url = store.settings.first().cloudUrl.ifBlank { return AuthResult.Error(AuthResult.Kind.NO_SERVER) }
+        return try { f(api.plain(url), url); AuthResult.Ok } catch (e: HttpException) {
+            AuthResult.Error(when (e.code()) { 401 -> AuthResult.Kind.BAD_LOGIN; 400 -> AuthResult.Kind.BAD_CODE; 409, 422 -> AuthResult.Kind.INVALID; 429 -> AuthResult.Kind.TOO_MANY; else -> AuthResult.Kind.SERVER })
+        } catch (_: IOException) { AuthResult.Error(AuthResult.Kind.OFFLINE) } catch (_: SerializationException) { AuthResult.Error(AuthResult.Kind.SERVER) }
+    }
+    suspend fun register(email: String, pw: String, name: String) = call { a, _ -> a.register(RegisterRequest(email.trim(), pw, name.trim())) }
+    suspend fun login(email: String, pw: String) = call { a, _ -> val t = a.login(LoginRequest(email.trim(), pw)); store.setSession(Session(email.trim(), t.name, t.access, t.refresh, t.verified)) }
+    suspend fun verify(email: String, code: String) = call { a, _ -> a.verify(VerifyRequest(email.trim(), code.trim())); store.session.first()?.let { store.setSession(it.copy(verified = true)) } }
+    suspend fun resend(email: String) = call { a, _ -> a.resend(EmailRequest(email.trim())) }
+    suspend fun forgot(email: String) = call { a, _ -> a.forgot(EmailRequest(email.trim())) }
+    suspend fun reset(email: String, code: String, pw: String) = call { a, _ -> a.reset(ResetRequest(email.trim(), code.trim(), pw)) }
+    suspend fun logout() { store.session.first()?.let { s -> call { a, _ -> a.logout(RefreshRequest(s.refresh)) } }; store.setSession(null) }
+    suspend fun deleteAccount(pw: String): AuthResult = call { _, url -> api.authed(url).deleteAccount(PasswordRequest(pw)) }.also { if (it == AuthResult.Ok) store.setSession(null) }
+    suspend fun deleteServerScans(): AuthResult = call { _, url -> api.authed(url).deleteScans() }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Settings.kt
+package com.scamshield.ai.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import android.util.Base64
+import com.scamshield.ai.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
+/** Where analysis happens. DEVICE needs no network at all. */
+enum class ScanMode { DEVICE, EDGE, CLOUD }
+
+data class Settings(
+    val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK, val mode: ScanMode = ScanMode.DEVICE, val edgeUrl: String = "", val cloudUrl: String = BuildConfig.DEFAULT_API_URL,
+    val uploadConsent: Boolean = false, val cloudFallback: Boolean = false, val shareAnonymous: Boolean = false, val autoSave: Boolean = false, val alertSync: Boolean = false,
+    val notifications: Boolean = false, val appLock: Boolean = false,
+)
+data class Session(val email: String, val name: String, val access: String, val refresh: String, val verified: Boolean)
+
+interface SettingsStore {
+    val settings: Flow<Settings>
+    val session: Flow<Session?>
+    suspend fun update(f: (Settings) -> Settings)
+    suspend fun setSession(s: Session?)
+    suspend fun clear()
+}
+
+private val Context.store by preferencesDataStore("settings")
+
+@Singleton
+class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx: Context, private val crypto: CryptoBox) : SettingsStore {
+    private object K {
+        val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
+        val edge = stringPreferencesKey("edge_url"); val cloud = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent")
+        val fallback = booleanPreferencesKey("cloud_fallback"); val anon = booleanPreferencesKey("share_anonymous"); val auto = booleanPreferencesKey("auto_save")
+        val sync = booleanPreferencesKey("alert_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock"); val session = stringPreferencesKey("session")
+    }
+    private fun read(p: Preferences) = Settings(
+        p[K.onboarded] ?: false, p[K.theme]?.let(ThemeMode::valueOf) ?: ThemeMode.DARK, p[K.mode]?.let(ScanMode::valueOf) ?: ScanMode.DEVICE, p[K.edge].orEmpty(), p[K.cloud] ?: BuildConfig.DEFAULT_API_URL,
+        p[K.consent] ?: false, p[K.fallback] ?: false, p[K.anon] ?: false, p[K.auto] ?: false, p[K.sync] ?: false, p[K.notif] ?: false, p[K.lock] ?: false,
+    )
+    override val settings = ctx.store.data.map(::read).distinctUntilChanged()
+    override val session = ctx.store.data.map { p ->
+        p[K.session]?.let { s -> runCatching { crypto.open(Base64.decode(s, Base64.NO_WRAP)).split('\n').let { Session(it[0], it[1], it[2], it[3], it[4].toBoolean()) } }.getOrNull() }
+    }.distinctUntilChanged()
+
+    override suspend fun update(f: (Settings) -> Settings) {
+        ctx.store.edit { p ->
+            val n = f(read(p))
+            p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.edge] = n.edgeUrl; p[K.cloud] = n.cloudUrl; p[K.consent] = n.uploadConsent
+            p[K.fallback] = n.cloudFallback; p[K.anon] = n.shareAnonymous; p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
+        }
+    }
+    override suspend fun setSession(s: Session?) {
+        ctx.store.edit { p ->
+            if (s == null) p.remove(K.session)
+            else p[K.session] = Base64.encodeToString(crypto.seal(listOf(s.email, s.name.replace('\n', ' '), s.access, s.refresh, s.verified.toString()).joinToString("\n")), Base64.NO_WRAP)
+        }
+    }
+    override suspend fun clear() { ctx.store.edit { it.clear(); it[K.onboarded] = true } }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/di/Modules.kt
+package com.scamshield.ai.di
+
+import android.content.Context
+import androidx.room.Room
+import com.scamshield.ai.data.*
+import com.scamshield.engine.Analyzer
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides @Singleton fun db(@ApplicationContext c: Context): AppDatabase = Room.databaseBuilder(c, AppDatabase::class.java, "scamshield.db").build()
+    @Provides fun scans(d: AppDatabase) = d.scans()
+    @Provides fun alerts(d: AppDatabase) = d.alerts()
+    @Provides fun reports(d: AppDatabase) = d.reports()
+    @Provides @Singleton fun engine() = Analyzer()
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+interface BindModule {
+    @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
+    @Binds fun settings(b: DataStoreSettings): SettingsStore
+    @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/AppRoot.kt
+package com.scamshield.ai.ui
+
+import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.scamshield.ai.R
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.ui.screens.*
+import com.scamshield.ai.ui.theme.shield
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Something the user sent to ScamShield with Android's share sheet. */
+data class Shared(val text: String? = null, val image: Uri? = null)
+
+object Route {
+    const val SPLASH = "splash"; const val ONBOARDING = "onboarding"; const val HOME = "home"; const val HISTORY = "history"; const val THREATS = "threats"; const val SETTINGS = "settings"
+    const val SCAN = "scan/{type}"; const val QR = "qr"; const val RESULT = "result/{id}"; const val AUTH = "auth"; const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"
+    fun scan(type: String) = "scan/$type"
+    fun result(id: String) = "result/$id"
+    fun legal(doc: String) = "legal/$doc"
+}
+
+private val tabs = listOf(Triple(Route.HOME, R.string.tab_home, Icons.Rounded.Home), Triple(Route.HISTORY, R.string.tab_history, Icons.Rounded.History), Triple(Route.THREATS, R.string.tab_threats, Icons.Rounded.Policy), Triple(Route.SETTINGS, R.string.tab_settings, Icons.Rounded.Settings))
+
+@Composable
+fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostController = rememberNavController()) {
+    val incoming by shared.collectAsStateWithLifecycle()
+    val entry by nav.currentBackStackEntryAsState(); val route = entry?.destination?.route
+    LaunchedEffect(incoming, settings.onboarded, route) { if (incoming != null && settings.onboarded && route != null && route != Route.SPLASH && route != Route.SCAN) nav.navigate(Route.scan("message")) }
+    Scaffold(
+        containerColor = shield.ink, contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (tabs.any { it.first == route }) NavigationBar(containerColor = shield.panel, tonalElevation = androidx.compose.ui.unit.Dp(0f)) {
+                tabs.forEach { (r, label, icon) ->
+                    NavigationBarItem(route == r, { if (route != r) nav.navigate(r) { popUpTo(Route.HOME) { saveState = true }; launchSingleTop = true; restoreState = true } }, { Icon(icon, null) }, Modifier.testTag("tab_$r"), label = { Text(stringResource(label), style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = shield.onElectric, indicatorColor = shield.electric, selectedTextColor = shield.text, unselectedIconColor = shield.soft, unselectedTextColor = shield.soft))
+                }
+            }
+        },
+    ) { pad ->
+        val back: () -> Unit = { nav.popBackStack() }
+        val openResult: (String) -> Unit = { nav.navigate(Route.result(it)) }
+        NavHost(nav, Route.SPLASH, Modifier.padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad), enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }, popEnterTransition = { fadeIn(tween(180)) }, popExitTransition = { fadeOut(tween(120)) }) {
+            composable(Route.SPLASH, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) { SplashScreen { nav.navigate(if (settings.onboarded) Route.HOME else Route.ONBOARDING) { popUpTo(Route.SPLASH) { inclusive = true } } } }
+            composable(Route.ONBOARDING) { OnboardingScreen { nav.navigate(Route.HOME) { popUpTo(Route.ONBOARDING) { inclusive = true } } } }
+            composable(Route.HOME) { HomeScreen(onScan = { nav.navigate(Route.scan(it)) }, onQr = { nav.navigate(Route.QR) }, onResult = openResult, onHelp = { nav.navigate(Route.HELP) }, onHistory = { nav.navigate(Route.HISTORY) }, onSettings = { nav.navigate(Route.SETTINGS) }) }
+            composable(Route.HISTORY) { HistoryScreen(openResult) { nav.navigate(Route.scan("message")) } }
+            composable(Route.THREATS) { ThreatsScreen { nav.navigate(Route.SERVER) } }
+            composable(Route.SETTINGS) { SettingsScreen(onAccount = { nav.navigate(Route.AUTH) }, onServer = { nav.navigate(Route.SERVER) }, onLegal = { nav.navigate(Route.legal(it)) }, onReports = { nav.navigate(Route.REPORTS) }) }
+            composable(Route.SCAN, listOf(navArgument("type") { type = NavType.StringType })) { e -> ScanScreen(e.arguments?.getString("type") ?: "message", incoming, { shared.value = null }, back) { nav.navigate(Route.result(it)) { popUpTo(Route.SCAN) { inclusive = true } } } }
+            composable(Route.QR) { QrScreen(back) { nav.navigate(Route.result(it)) { popUpTo(Route.QR) { inclusive = true } } } }
+            composable(Route.RESULT) { ResultScreen(back, onHelp = { nav.navigate(Route.HELP) }) { nav.navigate(Route.scan(it)) { popUpTo(Route.HOME) } } }
+            composable(Route.AUTH) { AuthScreen(back) { nav.navigate(Route.SERVER) } }
+            composable(Route.HELP) { HelpScreen(back) }
+            composable(Route.SERVER) { ServerScreen(back) }
+            composable(Route.LEGAL) { e -> LegalScreen(e.arguments?.getString("doc") ?: "about", back) }
+            composable(Route.REPORTS) { ReportsScreen(back) }
+        }
+    }
+}
