@@ -1,10 +1,10 @@
 package com.scamshield.engine
 
+import java.lang.Math.rint
 import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
-import kotlin.math.rint
 
 data class ParsedUrl(val raw: String, val scheme: String = "", val userinfo: String = "", val host: String = "", val port: String = "", val path: String = "", val query: String = "", val ok: Boolean = false, val domain: String = "")
 data class UrlResult(val url: String, val parsed: ParsedUrl, val score: Int, val indicators: List<Pair<String, Map<String, String>>>, val official: String?)

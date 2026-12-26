@@ -1,12 +1,12 @@
 package com.scamshield.engine
 
+import java.lang.Math.rint
 import com.google.i18n.phonenumbers.NumberParseException
 import com.google.i18n.phonenumbers.PhoneNumberUtil
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
 import kotlin.math.exp
 import kotlin.math.min
-import kotlin.math.rint
 
 data class PhoneResult(val e164: String, val display: String, val region: String, val country: String, val kind: String, val valid: Boolean, val score: Int, val indicators: List<Pair<String, Map<String, String>>>)
 

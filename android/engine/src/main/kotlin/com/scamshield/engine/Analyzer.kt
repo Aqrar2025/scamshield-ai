@@ -1,11 +1,11 @@
 package com.scamshield.engine
 
+import java.lang.Math.rint
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.rint
 
 /**
  * Rules + language model + link analysis -> calibrated logistic fusion -> 0-100 score with reasons.
