@@ -1,0 +1,19 @@
+name: Transformer benchmark
+# Research comparison only. Fine-tunes a multilingual transformer on CPU and writes ml/reports/transformer.json.
+on: { workflow_dispatch: }
+permissions: { contents: write }
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers sentence-transformers scikit-learn scipy phonenumbers
+      - run: python shared/build_shared.py && python ml/prepare_data.py > /dev/null && python ml/transformer.py
+      - uses: actions/upload-artifact@v4
+        with: { name: transformer-checkpoint, path: ml/checkpoints/transformer, retention-days: 30 }
+      - run: |
+          git config user.name "ScamShield build"; git config user.email "noreply@users.noreply.github.com"
+          git add ml/reports/transformer.json; git commit -qm "Transformer benchmark results"; git pull -q --rebase origin main; git push origin HEAD:main
