@@ -2,6 +2,7 @@ name: Android
 on:
   push: { paths: ["android/**", "shared/**", ".github/workflows/android.yml"] }
   workflow_dispatch:
+    inputs: { publish: { description: "Release tag to publish after all tests pass, e.g. v1.0.0", required: false, default: "" } }
 permissions: { contents: read }
 concurrency: { group: "android-${{ github.ref }}", cancel-in-progress: true }
 jobs:
@@ -72,3 +73,16 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: screenshots, path: shots }
+  publish:
+    # Only runs when a tag was asked for, and only after the unit, device and live server tests passed.
+    needs: device
+    if: github.event_name == 'workflow_dispatch' && inputs.publish != ''
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.publish }}" }
+        run: |
+          cd out; rm -f test.apk; sha256sum * | tee SHA256SUMS.txt
+          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ScamShield AI $TAG" --notes "Built and tested by run $GITHUB_RUN_ID. Install ScamShield-release.apk on Android 8.0 or newer. See docs/INSTALL.md."
