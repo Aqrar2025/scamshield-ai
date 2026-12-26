@@ -1,0 +1,480 @@
+=====FILE backend/app/engine/urls.py
+"""Static URL analysis. Never opens the URL. Mirrored by UrlAnalyzer.kt."""
+import math
+import re
+import unicodedata
+from dataclasses import dataclass, field
+
+from .data import detection
+
+HOMO = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y", "і": "i", "ӏ": "l", "ո": "n", "ѕ": "s", "ԁ": "d", "ɡ": "g", "ь": "b", "к": "k", "м": "m", "т": "t", "н": "h", "в": "b", "α": "a", "ο": "o", "ν": "v", "ı": "i", "ḿ": "m", "ḅ": "b"})
+
+
+@dataclass
+class Parsed:
+    raw: str
+    scheme: str = ""
+    userinfo: str = ""
+    host: str = ""
+    port: str = ""
+    path: str = ""
+    query: str = ""
+    ok: bool = False
+    domain: str = ""
+
+
+@dataclass
+class UrlResult:
+    url: str
+    parsed: Parsed
+    score: int
+    indicators: list = field(default_factory=list)  # (id, params)
+    official: str | None = None
+
+
+def registrable(host: str) -> str:
+    labels = host.split(".")
+    if len(labels) <= 2:
+        return host
+    return ".".join(labels[-3:]) if ".".join(labels[-2:]) in detection()["suffixes"] else ".".join(labels[-2:])
+
+
+def parse(raw: str) -> Parsed:
+    p = Parsed(raw=raw)
+    s = raw.strip().rstrip(".,;:!?)]}'\"")
+    m = re.match(r"^([a-zA-Z][a-zA-Z0-9+.-]*)://", s)
+    if m:
+        p.scheme, s = m.group(1).lower(), s[m.end():]
+    s = s.split("#", 1)[0]
+    cut = re.search(r"[/?]", s)
+    auth, rest = (s[:cut.start()], s[cut.start():]) if cut else (s, "")
+    if "@" in auth:
+        p.userinfo, auth = auth.rsplit("@", 1)
+    if m2 := re.search(r":(\d+)$", auth):
+        p.port, auth = m2.group(1), auth[:m2.start()]
+    p.host = auth.lower().strip(".")
+    p.path, _, p.query = rest.partition("?")
+    p.ok = bool(re.match(r"^[^\s/?#@:]+\.[^\s/?#@:.]{2,}$", p.host)) or is_ip(p.host)
+    p.domain = p.host if is_ip(p.host) else registrable(p.host)
+    return p
+
+
+def is_ip(h: str) -> bool:
+    if re.match(r"^\d{8,10}$", h) or re.match(r"^0x[0-9a-f]{8}$", h):
+        return True
+    q = h.split(".")
+    return len(q) == 4 and all(x.isdigit() and int(x) < 256 for x in q)
+
+
+def decode_puny(host: str) -> str:
+    out = []
+    for lab in host.split("."):
+        if lab.startswith("xn--"):
+            try:
+                lab = lab[4:].encode("ascii").decode("punycode")
+            except (UnicodeError, ValueError):
+                pass
+        out.append(lab)
+    return ".".join(out)
+
+
+def skeleton(s: str) -> str:
+    s = "".join(c for c in unicodedata.normalize("NFD", s.translate(HOMO)) if unicodedata.category(c) != "Mn")
+    s = s.replace("rn", "m").replace("vv", "w")
+    return s.translate(str.maketrans("0134567", "oleasgt"))
+
+
+def edit1(a: str, b: str) -> bool:
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        d = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(d) == 1 or (len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]])
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
+def find_brand(p: Parsed) -> tuple[dict | None, bool]:
+    """(brand, is_official)"""
+    D = detection()
+    for b in D["brands"]:
+        if any(p.host == d or p.host.endswith("." + d) for d in b["domains"]):
+            return b, True
+    host = decode_puny(p.host)
+    skel = skeleton(host)
+    parts = [x for x in re.split(r"[.\-]", skel) if x]
+    joined = re.sub(r"[.\-]", "", skel)
+    for b in D["brands"]:
+        for t in b["tokens"]:
+            st = skeleton(t)
+            if st in parts or (len(st) >= 6 and st in joined):
+                return b, False
+            if len(st) >= 6 and any(edit1(x, st) for x in parts):
+                return b, False
+            if len(st) >= 4 and any(x.startswith(st) and x[len(st):] in ("my", "bank", "online", "secure", "login", "malaysia", "verify", "support", "clicks") for x in parts):
+                return b, False
+    return None, False
+
+
+def analyze(raw: str, domain_age_days: int | None = None) -> UrlResult:
+    D = detection()
+    p = parse(raw)
+    ind: list[tuple[str, dict]] = []
+    if not p.ok:
+        return finish(raw, p, [("malformed", {})], None)
+    brand, official = find_brand(p)
+    decoded = decode_puny(p.host)
+    if official:
+        ind.append(("official_domain", {"brand": brand["name"]}))
+    elif brand:
+        ind.append(("brand_lookalike", {"brand": brand["name"], "official": brand["domains"][0]}))
+    if any(ord(c) > 127 for c in decoded):
+        scripts = any(c in "".join(map(chr, HOMO)) for c in decoded)
+        ind.append(("homograph" if scripts else "punycode", {}))
+    elif "xn--" in p.host:
+        ind.append(("punycode", {}))
+    if is_ip(p.host):
+        ind.append(("ip_host", {}))
+    if p.userinfo:
+        ind.append(("userinfo", {"host": p.host}))
+    if p.domain in D["shorteners"] or p.host in D["shorteners"]:
+        ind.append(("shortener", {}))
+    tld = p.host.rsplit(".", 1)[-1]
+    if tld in D["riskyTlds"]:
+        ind.append(("risky_tld", {"tld": tld}))
+    if not is_ip(p.host):
+        extra = p.host[: -len(p.domain)].rstrip(".")
+        if len([x for x in extra.split(".") if x]) >= 3:
+            ind.append(("many_subdomains", {"domain": p.domain}))
+        if p.host.count("-") >= 2:
+            ind.append(("many_hyphens", {}))
+    if p.scheme == "http":
+        ind.append(("no_https", {}))
+    elif p.scheme == "https":
+        ind.append(("https_note", {}))
+    if not official:
+        chunks = re.split(r"[^a-z0-9]+", (p.host + p.path).lower())
+        words = sorted({w for w in D["sensitiveWords"] if w in chunks or (len(w) >= 5 and any(w in c for c in chunks))})[:3]
+        if words:
+            ind.append(("sensitive_words", {"words": ", ".join(words)}))
+    params = [q.partition("=") for q in p.query.split("&") if q]
+    if any(k.lower() in D["redirectParams"] and re.search(r"(?:https?(?::|%3a)|//|%2f%2f|\.[a-z]{2,}/)", v.lower()) for k, _, v in params):
+        ind.append(("redirect_param", {}))
+    if any(k.lower() in D["personalParams"] and v for k, _, v in params):
+        ind.append(("personal_param", {}))
+    if p.port and p.port not in ("80", "443"):
+        ind.append(("odd_port", {"port": p.port}))
+    if p.path.lower().endswith(".apk"):
+        ind.append(("apk_download", {}))
+    if len(raw) > 120:
+        ind.append(("very_long", {}))
+    if domain_age_days is not None:
+        k = "new_domain" if domain_age_days < 30 else "young_domain" if domain_age_days < 180 else "older_domain"
+        ind.append((k, {"days": str(domain_age_days)}))
+    return finish(raw, p, ind, brand["name"] if official else None)
+
+
+def finish(raw, p, ind, official) -> UrlResult:
+    w = detection()["urlIndicators"]
+    s = sum(w[i]["weight"] for i, _ in ind)
+    score = round(100 * (1 - math.exp(-s)))
+    if official and not any(i in ("redirect_param", "userinfo", "apk_download") for i, _ in ind):
+        score = min(score, 10)
+    return UrlResult(raw, p, score, ind, official)
+=====FILE backend/requirements-dev.txt
+-r requirements.txt
+pytest>=8
+=====FILE backend/requirements.txt
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+pydantic>=2.9,<3
+pydantic-settings>=2.6
+email-validator>=2.2
+SQLAlchemy>=2.0,<3
+alembic>=1.14
+psycopg[binary]>=3.2
+PyJWT>=2.10
+argon2-cffi>=23.1
+cryptography>=43
+httpx>=0.27
+phonenumbers>=9.0
+=====FILE ml/corpus_templates.py
+"""Hand-authored Malaysian message templates (CC BY 4.0, ScamShield AI project).
+
+These are WRITTEN BY THE PROJECT, not collected from victims. No real person, account or phone number appears.
+Each line is one template family. Families, not messages, are split across train/val/test, so a test message
+never shares its template with a training message.
+Slots: {bank} {rm} {bigrm} {link} {otp} {phone} {name} {time} {day} {agency} {shop} {pct} {acc} {trk} {app}
+"""
+SCAM = {
+"en": {
+ "bank_impersonation": ["{bank}: Your account has been suspended due to unusual activity. Verify now at {link} or it will be closed.", "Dear customer, a transfer of RM{bigrm} was made from your {bank} account. If this was not you, cancel at {link}", "[{bank}] Your online banking access expires today. Update your details here {link}", "{bank} security alert: new device login detected. Tap {link} within {time} to block it.", "Your {bank} debit card has been blocked. To reactivate, confirm card number and CVV at {link}", "This is {bank} fraud department. We detected a suspicious transaction of RM{bigrm}. Reply with the TAC we just sent to stop it.", "{bank} notice: Secure2u will be deactivated tonight. Re-register at {link} to avoid losing access.", "RM0.00 {bank}: Payment RM{bigrm} to SHOPEE is pending. Not you? Call {phone} immediately."],
+ "authority_impersonation": ["This is Sergeant {name} from Bukit Aman. Your IC is linked to a money laundering case. Transfer your savings to a safe account for investigation.", "Final notice from {agency}: you have unpaid tax of RM{bigrm}. Pay within {time} or a warrant of arrest will be issued.", "{agency} officer here. A parcel under your name contains illegal items. Do not tell anyone. Call {phone} now.", "Court summons issued under your name. Contact Inspector {name} at {phone} to avoid arrest today.", "Your phone number was used for fraud. MCMC will terminate all your lines in {time}. Press 1 to speak to an officer or call {phone}.", "We are from Bank Negara. Your accounts will be frozen. Move the money to the BNM holding account {acc} so we can protect it.", "You have an outstanding summons of RM{rm} with JPJ. Settle at {link} before midnight or your licence will be blacklisted.", "Stay on the line and do not inform your family. This is a confidential police matter involving drug trafficking."],
+ "account_takeover": ["Hi, I accidentally sent a 6 digit code to your number. Can you forward it to me please? Urgent.", "Your WhatsApp will be locked. Send the verification code you received to keep your account.", "Dear user please reply with your OTP to complete the {bank} security upgrade.", "Hello I am from {app} support. To cancel the wrong order, tell me the code in your SMS.", "Bro can you help vote for my niece in this contest? You will get a code, just send it to me.", "To receive your refund, share your card number, expiry date and the OTP with our agent.", "Your e-wallet upgrade is almost done. Give us the PIN to finish."],
+ "prize": ["Congratulations! Your number won RM{bigrm} in the {shop} anniversary lucky draw. Claim at {link}", "You have been selected as our lucky customer. Pay RM{rm} processing fee to receive your iPhone.", "WINNER! {shop} 2026 grand prize RM{bigrm}. WhatsApp {phone} with your IC and bank account to claim.", "Dear lucky winner, your SIM card number has won a car. Contact {name} at {phone} and pay the release fee first.", "{app} celebrates 10 years! Answer 3 questions and get a free RM{rm} voucher {link}", "Your spin-the-wheel reward of RM{bigrm} is waiting. Deposit RM{rm} to unlock withdrawal.", "Good news, you are entitled to an unclaimed prize of RM{bigrm}. Reply YES with full name and bank details."],
+ "investment": ["Join our gold investment. Guaranteed {pct}% profit weekly. Minimum RM{rm} only. Telegram {link}", "Turn RM{rm} into RM{bigrm} in {time}. Shariah compliant, no risk, capital guaranteed. PM me now.", "Our AI trading bot gives fixed returns of {pct}% daily. Limited slots, whatsapp {phone}", "Datuk {name} reveals secret crypto platform. Invest RM{rm} and receive RM{bigrm} every month {link}", "Hi dear, my uncle works at a stock firm and gives me inside signals. I made RM{bigrm} last week. I can teach you, just open an account at {link}", "Pre-IPO shares at half price for VIP members only. Transfer USDT to join before tonight, profit {pct}% assured.", "Your trading account profit is RM{bigrm}. To withdraw you must pay {pct}% tax first."],
+ "job": ["Part time job, work from home. Earn RM{rm} daily just by liking YouTube videos. WhatsApp {phone}", "Hi I am {name} from HR of {shop}. We are hiring online helpers, no experience needed, RM{rm} per day. Interested?", "Simple tasks: rate hotels on Google and get paid commission RM{rm} each. Add our Telegram {link}", "You finished 20 tasks and earned RM{bigrm}. Top up RM{rm} to unlock the merchant order and withdraw.", "Urgent hiring! Data entry from home, salary RM{bigrm} weekly. Pay RM{rm} registration fee to start.", "Overseas customer service job, free flight and hostel, RM{bigrm} a month, no interview. Leave this week. Contact {phone}"],
+ "delivery": ["Your parcel {trk} is held at customs. Pay RM{rm} clearance fee at {link}", "Pos Malaysia: delivery failed due to incomplete address. Update your address at {link} within {time}.", "J&T: package {trk} could not be delivered. Schedule redelivery and pay RM1.50 here {link}", "DHL shipment pending. Your package will be returned today unless you confirm at {link}", "Your item is on hold at our warehouse, please verify your details {link}", "Courier notice: unpaid duty of RM{rm} on parcel {trk}. Avoid return, settle now {link}"],
+ "loan": ["Instant personal loan approved up to RM{bigrm}. No CCRIS, no documents, blacklisted ok. WhatsApp {phone}", "Need cash? Loan RM{bigrm} at 3% interest, approval in {time}. Pay stamping fee RM{rm} first.", "Your loan of RM{bigrm} is approved. Transfer RM{rm} insurance deposit to {acc} for release today.", "KOPERASI loan for government and private staff, no guarantor, bad credit welcome, apply {link}", "Final step: your loan is locked because of wrong account number. Pay RM{rm} to unlock it."],
+ "family": ["Hi mum this is my new number, my phone broke. Can you transfer RM{rm} for me? I will pay you back tonight.", "Dad I'm in hospital, had an accident. Please bank in RM{bigrm} to my friend's account {acc} quickly.", "Boss here. I'm in a meeting, cannot talk. Buy RM{rm} gift cards and send me the codes.", "Hey it's {name}, I changed my number. I am stuck at the airport and need to borrow RM{rm} until tomorrow.", "Aunty, I lost my phone and using a friend's phone. Can you help me pay RM{rm} first?"],
+ "aid_refund": ["{agency}: you are eligible for cash aid of RM{rm}. Register before it closes {link}", "Your tax refund of RM{rm} is approved. Enter your card details at {link} to receive it.", "TNB rebate RM{rm} for every household! Claim here {link} today only.", "EPF special withdrawal is open. Apply through our agent, service charge {pct}%. Call {phone}", "Government fuel subsidy RM{rm} unclaimed under your IC. Verify at {link}"],
+ "malware": ["Please install our app to get the cleaning service discount {link}/app.apk", "Wedding invitation from {name}. Open the file: Kad_Jemputan.apk", "Download this app to view your traffic photo and summons JPJ.apk", "To buy the durian at promo price, download our app from this link, not on Play Store: {link}/shop.apk", "Your e-invoice is ready, install attached file invoice.apk to view."],
+ "remote_access": ["{bank} technical team here. Please install AnyDesk so we can fix your account.", "Share your screen on WhatsApp so I can guide you to cancel the loan.", "Your computer has a virus. Call Microsoft at {phone} and open TeamViewer.", "Refund process: download QuickSupport and give me the 9 digit number."],
+ "purchase": ["Room for rent near LRT RM{rm} fully furnished. Owner outstation, pay deposit first then collect keys from the guard.", "Selling concert tickets cheap, transfer full payment now, many people waiting.", "iPhone 17 brand new RM{bigrm} staff price, no COD, transfer first and I post today.", "Homestay Cameron RM{rm} a night, pay full to confirm now, no viewing and no refund.", "Kitten for free adoption, you only pay delivery and vaccine RM{rm} to the runner first."],
+ "romance": ["Hi sorry wrong number! You seem nice, are you in KL? I do crypto trading part time, maybe we can be friends.", "My dear, I sent you a parcel with jewellery and cash. Customs needs RM{rm}, please pay and I will refund you.", "I am a UN doctor in Yemen. I want to marry you but I need RM{bigrm} to leave the camp.", "I am a widow with an inheritance of USD 3 million and want to donate it through your bank account."],
+ "toll_bill": ["RFID: your toll balance is insufficient and a penalty applies. Pay RM{rm} at {link}", "Your parking compound of RM{rm} doubles tomorrow. Settle here {link}", "TNB: your electricity will be cut today for unpaid bill RM{rm}. Pay now {link}", "Unifi account overdue. Update your card at {link} to avoid disconnection tonight."],
+},
+"ms": {
+ "bank_impersonation": ["{bank}: Akaun anda telah digantung kerana aktiviti luar biasa. Sahkan segera di {link} atau akaun akan ditutup.", "Pelanggan dihormati, pindahan RM{bigrm} telah dibuat dari akaun {bank} anda. Jika bukan anda, batalkan di {link}", "[{bank}] Akses perbankan dalam talian anda tamat hari ini. Kemas kini maklumat di sini {link}", "Amaran {bank}: peranti baharu log masuk akaun anda. Tekan {link} dalam masa {time} untuk sekat.", "Kad debit {bank} anda telah disekat. Untuk aktifkan semula, masukkan nombor kad dan CVV di {link}", "Saya dari bahagian fraud {bank}. Ada transaksi mencurigakan RM{bigrm}. Bagi TAC yang baru masuk untuk kami batalkan.", "Notis {bank}: Secure2u akan dinyahaktifkan malam ini. Daftar semula di {link}", "RM0.00 {bank}: Bayaran RM{bigrm} kepada LAZADA sedang diproses. Bukan anda? Hubungi {phone} segera."],
+ "authority_impersonation": ["Saya Sarjan {name} dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Pindahkan simpanan ke akaun selamat untuk siasatan.", "Notis terakhir {agency}: anda mempunyai tunggakan cukai RM{bigrm}. Bayar dalam masa {time} atau waran tangkap dikeluarkan.", "Pegawai {agency} di sini. Bungkusan atas nama puan mengandungi barang salah. Jangan beritahu sesiapa. Hubungi {phone} sekarang.", "Saman mahkamah atas nama anda. Hubungi Inspektor {name} di {phone} untuk elak ditangkap hari ini.", "Nombor telefon anda digunakan untuk penipuan. SKMM akan tamatkan semua talian dalam {time}. Hubungi {phone}.", "Kami dari Bank Negara. Akaun tuan akan dibekukan. Pindahkan duit ke akaun BNM {acc} untuk kami lindungi.", "Anda ada saman tertunggak RM{rm} dengan JPJ. Jelaskan di {link} sebelum tengah malam atau lesen disenarai hitam.", "Jangan letak telefon dan jangan maklumkan keluarga. Ini kes sulit polis melibatkan pengedaran dadah."],
+ "account_takeover": ["Hai, saya tersilap hantar kod 6 digit ke nombor awak. Boleh tolong bagi balik kod tu? Penting sangat.", "WhatsApp anda akan dikunci. Hantar kod pengesahan yang diterima untuk kekalkan akaun.", "Sila balas dengan nombor OTP anda untuk lengkapkan naik taraf keselamatan {bank}.", "Saya dari khidmat pelanggan {app}. Untuk batalkan pesanan salah, bagitahu kod dalam SMS.", "Bro tolong undi anak buah saya dalam pertandingan ni. Nanti dapat kod, hantar kat saya ya.", "Untuk terima bayaran balik, kongsi nombor kad, tarikh luput dan OTP dengan ejen kami.", "Naik taraf e-dompet anda hampir siap. Berikan PIN kepada kami untuk selesaikan."],
+ "prize": ["Tahniah! Nombor anda memenangi RM{bigrm} dalam cabutan bertuah ulang tahun {shop}. Tuntut di {link}", "Anda terpilih sebagai pelanggan bertuah kami. Bayar RM{rm} duit proses untuk terima iPhone.", "PEMENANG! Hadiah utama {shop} 2026 RM{bigrm}. WhatsApp {phone} dengan IC dan akaun bank untuk tuntut.", "Pemenang bertuah, nombor SIM anda memenangi sebuah kereta. Hubungi {name} di {phone} dan jelaskan yuran pelepasan dahulu.", "{app} sambut ulang tahun ke-10! Jawab 3 soalan dan dapatkan baucar percuma RM{rm} {link}", "Ganjaran pusingan roda RM{bigrm} menanti anda. Deposit RM{rm} untuk buka pengeluaran.", "Berita baik, anda layak menerima hadiah belum dituntut RM{bigrm}. Balas YA dengan nama penuh dan butiran bank."],
+ "investment": ["Jom sertai pelaburan emas kami. Untung dijamin {pct}% seminggu. Modal serendah RM{rm}. Telegram {link}", "Modal RM{rm} jadi RM{bigrm} dalam masa {time}. Patuh syariah, tanpa risiko, modal dijamin. PM sekarang.", "Bot dagangan AI kami beri pulangan tetap {pct}% setiap hari. Slot terhad, whatsapp {phone}", "Datuk {name} dedah platform kripto rahsia. Labur RM{rm} dapat RM{bigrm} setiap bulan {link}", "Hai awak, pakcik saya kerja syarikat saham dan bagi signal dalaman. Minggu lepas saya untung RM{bigrm}. Saya boleh ajar, buka akaun di {link}", "Saham pra-IPO separuh harga untuk ahli VIP sahaja. Pindahkan USDT sebelum malam ini, untung {pct}% pasti.", "Keuntungan akaun dagangan anda RM{bigrm}. Untuk keluarkan, bayar cukai {pct}% dahulu."],
+ "job": ["Kerja sambilan dari rumah. Dapat RM{rm} sehari hanya like video YouTube. WhatsApp {phone}", "Hai saya {name} dari HR {shop}. Kami cari pembantu online, tiada pengalaman diperlukan, RM{rm} sehari. Berminat?", "Tugasan mudah: beri rating hotel di Google, komisen RM{rm} setiap satu. Tambah Telegram kami {link}", "Anda sudah siap 20 tugasan dan dapat RM{bigrm}. Tambah nilai RM{rm} untuk buka pesanan dan keluarkan duit.", "Jawatan kosong segera! Kemasukan data dari rumah, gaji RM{bigrm} seminggu. Bayar yuran pendaftaran RM{rm} untuk mula.", "Kerja khidmat pelanggan luar negara, tiket dan asrama percuma, RM{bigrm} sebulan, tanpa temuduga. Bertolak minggu ini. Hubungi {phone}"],
+ "delivery": ["Bungkusan anda {trk} ditahan kastam. Bayar RM{rm} caj pelepasan di {link}", "Pos Malaysia: penghantaran gagal kerana alamat tidak lengkap. Kemas kini alamat di {link} dalam masa {time}.", "J&T: parcel {trk} tidak dapat dihantar. Jadualkan penghantaran semula dan bayar RM1.50 di sini {link}", "Kiriman DHL tertangguh. Bungkusan akan dipulangkan hari ini kecuali anda sahkan di {link}", "Barang anda ditahan di gudang kami, sila sahkan maklumat {link}", "Notis kurier: duti belum dibayar RM{rm} untuk parcel {trk}. Elak dipulangkan, jelaskan sekarang {link}"],
+ "loan": ["Pinjaman peribadi segera lulus hingga RM{bigrm}. Tanpa CCRIS, tanpa dokumen, blacklist boleh. WhatsApp {phone}", "Perlukan duit? Pinjaman RM{bigrm} faedah 3%, lulus dalam {time}. Bayar duti setem RM{rm} dahulu.", "Pinjaman RM{bigrm} anda diluluskan. Bank in RM{rm} deposit insurans ke {acc} untuk pelepasan hari ini.", "Pinjaman KOPERASI untuk kakitangan kerajaan dan swasta, tanpa penjamin, rekod buruk dialu-alukan, mohon {link}", "Langkah akhir: pinjaman anda dikunci kerana nombor akaun salah. Bayar RM{rm} untuk buka."],
+ "family": ["Mak, ini nombor baru saya, telefon rosak. Boleh transfer RM{rm} dulu? Malam ni saya bayar balik.", "Ayah, saya kat hospital, kemalangan. Tolong bank in RM{bigrm} ke akaun kawan {acc} cepat.", "Bos ni. Saya tengah mesyuarat, tak boleh cakap. Beli kad hadiah RM{rm} dan hantar kodnya.", "Hai ni {name}, saya dah tukar nombor. Tersangkut kat airport, nak pinjam RM{rm} sampai esok.", "Makcik, telefon saya hilang, guna fon kawan. Boleh tolong bayarkan RM{rm} dulu?"],
+ "aid_refund": ["{agency}: anda layak menerima bantuan tunai RM{rm}. Daftar sebelum tutup {link}", "Bayaran balik cukai RM{rm} anda diluluskan. Masukkan butiran kad di {link} untuk terima.", "Rebat TNB RM{rm} untuk setiap rumah! Tuntut di sini {link} hari ini sahaja.", "Pengeluaran khas KWSP dibuka. Mohon melalui ejen kami, caj servis {pct}%. Hubungi {phone}", "Subsidi minyak RM{rm} belum dituntut atas IC anda. Sahkan di {link}"],
+ "malware": ["Sila pasang aplikasi kami untuk diskaun servis pembersihan {link}/app.apk", "Jemputan kahwin daripada {name}. Buka fail: Kad_Jemputan.apk", "Muat turun aplikasi ini untuk lihat gambar saman trafik JPJ.apk", "Nak beli durian harga promosi, muat turun app dari link ni, bukan Play Store: {link}/kedai.apk", "E-invois anda sudah sedia, pasang fail invois.apk untuk lihat."],
+ "remote_access": ["Pasukan teknikal {bank} di sini. Sila pasang AnyDesk supaya kami boleh baiki akaun.", "Kongsi skrin di WhatsApp supaya saya boleh bantu batalkan pinjaman.", "Komputer anda ada virus. Hubungi Microsoft di {phone} dan buka TeamViewer.", "Proses bayaran balik: muat turun QuickSupport dan bagi nombor 9 digit."],
+ "purchase": ["Bilik sewa dekat LRT RM{rm} lengkap perabot. Tuan rumah outstation, bayar deposit dulu baru ambil kunci.", "Jual tiket konsert murah, transfer bayaran penuh sekarang, ramai tunggu.", "iPhone 17 baru RM{bigrm} harga staf, tak boleh COD, transfer dulu hari ni saya pos.", "Homestay Cameron RM{rm} semalam, bayar penuh untuk sahkan, tak boleh tengok rumah dan tiada bayaran balik.", "Anak kucing percuma untuk adopsi, bayar kos penghantaran dan vaksin RM{rm} kepada runner dahulu."],
+ "romance": ["Hai maaf salah nombor! Awak nampak baik, duduk KL ke? Saya buat trading kripto, boleh berkawan.", "Sayang, saya dah hantar bungkusan barang kemas dan wang. Kastam minta RM{rm}, tolong bayar nanti saya ganti.", "Saya doktor UN di Yaman. Nak kahwin dengan awak tapi perlu RM{bigrm} untuk keluar dari kem.", "Saya balu dengan harta pusaka USD 3 juta dan mahu menderma melalui akaun bank anda."],
+ "toll_bill": ["RFID: baki tol anda tidak mencukupi dan denda dikenakan. Bayar RM{rm} di {link}", "Kompaun parkir RM{rm} anda akan berganda esok. Jelaskan di sini {link}", "TNB: elektrik anda akan dipotong hari ini kerana bil tertunggak RM{rm}. Bayar sekarang {link}", "Akaun Unifi tertunggak. Kemas kini kad di {link} untuk elak talian dipotong malam ini."],
+}}
+
+HAM = {
+"en": ["{bank}: Your TAC is {otp} for transfer of RM{rm}. Never share this code with anyone, including bank staff.", "{otp} is your {app} verification code. Do not share it.", "RM{rm} was spent on your {bank} card ending 4417 at {shop} on {day}. Call the number on your card if this was not you.", "You have received RM{rm} from {name} via DuitNow.", "{bank} will carry out scheduled maintenance on {day} from 1am to 5am. Online banking will be unavailable.", "Your {bank} credit card statement is ready. Amount due RM{rm} by {day}. View it in the app.", "Your parcel {trk} is out for delivery today between 2pm and 6pm.", "Pos Malaysia: parcel {trk} has been delivered. Thank you.", "J&T: your package {trk} is ready for pickup at our Bangi hub, open until 8pm.", "Order {trk} from {shop} has shipped. Track it in the app.", "Your {shop} refund of RM{rm} has been processed and will reflect in 3 to 5 working days.", "Reminder: dental appointment on {day} at 10am, Klinik Pergigian Damai. Reply C to cancel.", "Your car service is due on {day}. Call us to book a slot.", "{shop} sale starts {day}. Up to 50% off selected items in store. T&C apply.", "TNB: your bill for this month is RM{rm}. Due {day}. Pay through the myTNB app.", "Unifi: your bill of RM{rm} is now available. Thank you for paying on time.", "Reminder from LHDN: the deadline for e-Filing is {day}. File at the official website.", "KWSP: your i-Akaun statement is now available. Log in through the official KWSP i-Akaun app.", "PDRM reminds the public never to transfer money to unknown parties. Check at Semak Mule.", "Beware of scams. {bank} will never ask for your password, PIN or TAC by phone.", "Hi {name}, can you send me the slides before the meeting on {day}? Thanks.", "Mum, I reached home. What are we having for dinner?", "Dad, can you pick me up at 6? Class ends early today.", "Hey are we still on for futsal {day} night?", "Boss, I'm on MC today. Fever since last night.", "Bro lunch at the usual place? I'm craving nasi lemak.", "I transferred RM{rm} for the dinner last night, please check.", "Can you pay me back the RM{rm} for the movie tickets when you are free?", "The rent for this month is RM{rm}, please bank in by {day} like usual. Thanks.", "Happy birthday {name}! Hope you have a great day.", "Good morning class, please submit your assignment on Google Classroom before {day}.", "School will be closed on {day} for a public holiday. Classes resume the next day.", "Parents are invited to the report card day on {day} at 8am in the main hall.", "The meeting has been moved to {day} 3pm, same room. See you.", "Your Grab driver is arriving in 3 minutes. Plate number WXY 1234.", "Your table for 4 at Restoran Seri is confirmed for {day} 7.30pm.", "AirAsia: flight AK6120 to Penang on {day} is on schedule. Check in opens 14 days before departure.", "Touch 'n Go eWallet: reload of RM{rm} successful. Balance is shown in the app.", "Thank you for your application. We will contact shortlisted candidates for an interview by {day}.", "Your interview is on {day} at 10am at our office in Bangsar South. Bring your certificates.", "Hospital reminder: fasting blood test on {day}. Do not eat after 10pm the night before.", "Water supply will be interrupted in Shah Alam on {day} from 9am to 9pm for pipe repair.", "Gotong-royong at the surau this {day}, 8am. Breakfast provided.", "Aunty, the kuih order is ready. You can collect it any time after 4.", "I will be late, stuck in traffic on Federal Highway.", "Please update the shared document and tell me when you are done.", "Library: the book you borrowed is due on {day}. Renew online or at the counter.", "Gym membership renewed until December. See you at the next class.", "Your library account password was changed successfully on {day}.", "Eh did you watch the match last night? Harimau Malaya played so well.", "Our company dinner is on {day}. Please confirm attendance with HR.", "Is the house still available for viewing this {day}? I'm interested.", "Your prescription is ready at Farmasi Alpro. Bring your IC to collect.", "Condo management: the lift in Block B is under repair until {day}.", "Your eStatement password is the last six digits of your registered number. Do not share it.", "Selamat Hari Raya to you and your family from all of us!", "Final reminder: hackathon team registration closes on {day}. Submit through the portal.", "Can you help me check the electric bill? I think it went up this month.", "Thanks for shopping at {shop}. Your points will expire on {day}.", "The clinic is open until 9pm today, no need to rush.",
+ "Your refund of RM{rm} from {shop} was approved. No action is needed.", "{bank}: You transferred RM{rm} to {name} on {day}. Ref {trk}.", "{bank}: Your new debit card is on the way. Activate it at any ATM when it arrives.", "{bank} branch in Kajang will move to a new address from {day}.", "Your fixed deposit at {bank} matures on {day}. Visit a branch or use the app to renew.", "{bank}: Your FPX payment of RM{rm} to {shop} was successful.", "Your daily transfer limit was changed to RM{rm} in the {bank} app.", "{app}: a new device signed in to your account. If this was you, ignore this message.", "Your {app} account phone number was updated on {day}.", "{shop}: your voucher is in the app under My Rewards, valid until {day}.", "Rate your last order at {shop} in the app and earn 10 points.", "Your driver is 5 minutes away.", "Your order will arrive within 30 minutes. Thank you for ordering from Pizza Hut.", "Toll and parking spending this month: RM{rm}. View it in the Touch 'n Go app.", "Your road tax expires on {day}. Renew at any JPJ counter, post office or MyJPJ app.", "EPF contribution of RM{rm} for this month has been credited.", "Your PTPTN repayment of RM{rm} was received. Thank you.", "Zakat reminder: counters open until {day} at the state office.", "STR payment phase 1 will be credited on {day}. Check status on the official portal.", "Your insurance policy renews on {day}. Your agent {name} will contact you.", "The condo maintenance fee is RM{rm}, please pay at the office by {day}.", "I left my wallet at your house, can you keep it for me?", "Can you send me the address for the wedding?", "I will pay you when we meet, remind me ok.", "Don't tell dad, we are planning a surprise party on {day}!", "Please call me back when you are free.", "The bank is closed today, I will go tomorrow.", "Did the parcel arrive? The courier said it was delivered.", "My phone is spoilt so I'm replying from my laptop.", "New job starts {day}! Salary is okay and the office is near home.", "Anyone wants to join the part time course at the community college?", "Got the loan documents from the bank, meeting the officer on {day}.", "The doctor said dad can go home from hospital tomorrow, all good.", "The police station is next to the post office, you can't miss it.",
+ "{bank}: TAC {otp} for transfer RM{rm} to {name}. Never share your TAC with anyone.", "{bank}: OTP {otp} for online purchase RM{rm} at {shop}. Valid for 5 minutes.", "Your {bank} one-time password is {otp}. If you did not request this, call the number on your card.", "{otp} is your OTP for {shop} payment of RM{rm}. Do not disclose it to anybody.", "{bank} Alert: DuitNow transfer RM{rm} to {name} successful on {day}. Not you? Call the number behind your card.", "{bank}: Your Secure2u registration was approved on {day}.", "{bank} TAC: {otp}. Transaction: bill payment RM{rm} TNB.", "{app}: use {otp} to log in. Never give this code to others."],
+"ms": ["{bank}: TAC anda ialah {otp} untuk pindahan RM{rm}. Jangan kongsi kod ini dengan sesiapa termasuk kakitangan bank.", "{otp} ialah kod pengesahan {app} anda. Jangan kongsi.", "RM{rm} telah dibelanjakan dengan kad {bank} berakhir 4417 di {shop} pada {day}. Hubungi nombor pada kad jika bukan anda.", "Anda menerima RM{rm} daripada {name} melalui DuitNow.", "{bank} akan menjalankan penyelenggaraan berjadual pada {day} dari 1 pagi hingga 5 pagi. Perbankan dalam talian tidak dapat diakses.", "Penyata kad kredit {bank} anda sudah sedia. Jumlah perlu dibayar RM{rm} sebelum {day}. Lihat dalam aplikasi.", "Bungkusan anda {trk} dalam penghantaran hari ini antara 2 petang hingga 6 petang.", "Pos Malaysia: parcel {trk} telah diserahkan. Terima kasih.", "J&T: bungkusan {trk} sedia diambil di hab Bangi, buka hingga 8 malam.", "Pesanan {trk} dari {shop} telah dihantar. Jejak dalam aplikasi.", "Bayaran balik {shop} sebanyak RM{rm} telah diproses dan akan masuk dalam 3 hingga 5 hari bekerja.", "Peringatan: temujanji gigi pada {day} jam 10 pagi, Klinik Pergigian Damai. Balas C untuk batal.", "Servis kereta anda perlu dibuat pada {day}. Hubungi kami untuk tempahan.", "Jualan {shop} bermula {day}. Diskaun hingga 50% untuk barangan terpilih di kedai. Tertakluk terma dan syarat.", "TNB: bil anda bulan ini RM{rm}. Bayar sebelum {day}. Bayar melalui aplikasi myTNB.", "Unifi: bil anda RM{rm} kini tersedia. Terima kasih kerana membayar tepat pada masanya.", "Peringatan LHDN: tarikh akhir e-Filing ialah {day}. Hantar melalui laman web rasmi.", "KWSP: penyata i-Akaun anda kini tersedia. Log masuk melalui aplikasi rasmi KWSP i-Akaun.", "PDRM mengingatkan orang ramai supaya jangan pindahkan wang kepada pihak tidak dikenali. Semak di Semak Mule.", "Awas penipuan. {bank} tidak akan meminta kata laluan, PIN atau TAC anda melalui telefon.", "Hai {name}, boleh hantar slaid sebelum mesyuarat {day}? Terima kasih.", "Mak, saya dah sampai rumah. Malam ni masak apa?", "Ayah, boleh ambil saya pukul 6? Kelas habis awal hari ni.", "Weh jadi tak main futsal malam {day} ni?", "Bos, saya MC hari ni. Demam sejak semalam.", "Bro makan tengah hari tempat biasa? Teringin nasi lemak.", "Saya dah transfer RM{rm} untuk makan malam semalam, tolong check ya.", "Nanti free bayar balik RM{rm} tiket wayang tu ya.", "Sewa bulan ni RM{rm}, tolong bank in sebelum {day} macam biasa. Terima kasih.", "Selamat hari lahir {name}! Semoga dipermudahkan segala urusan.", "Selamat pagi pelajar, sila hantar tugasan di Google Classroom sebelum {day}.", "Sekolah ditutup pada {day} sempena cuti umum. Kelas disambung keesokan harinya.", "Ibu bapa dijemput ke hari penyerahan kad laporan pada {day} jam 8 pagi di dewan utama.", "Mesyuarat ditukar ke {day} jam 3 petang, bilik sama. Jumpa nanti.", "Pemandu Grab anda tiba dalam 3 minit. Nombor plat WXY 1234.", "Tempahan meja untuk 4 orang di Restoran Seri disahkan pada {day} jam 7.30 malam.", "AirAsia: penerbangan AK6120 ke Pulau Pinang pada {day} mengikut jadual. Daftar masuk dibuka 14 hari sebelum berlepas.", "Touch 'n Go eWallet: tambah nilai RM{rm} berjaya. Baki dipaparkan dalam aplikasi.", "Terima kasih atas permohonan anda. Kami akan hubungi calon yang disenarai pendek untuk temuduga sebelum {day}.", "Temuduga anda pada {day} jam 10 pagi di pejabat kami di Bangsar South. Bawa sijil asal.", "Peringatan hospital: ujian darah berpuasa pada {day}. Jangan makan selepas 10 malam sebelumnya.", "Bekalan air di Shah Alam akan terganggu pada {day} dari 9 pagi hingga 9 malam untuk pembaikan paip.", "Gotong-royong di surau {day} ni, 8 pagi. Sarapan disediakan.", "Makcik, kuih yang ditempah dah siap. Boleh ambil lepas pukul 4.", "Saya lambat sikit, jalan sesak kat Federal Highway.", "Tolong kemas kini dokumen kongsi tu dan bagitahu bila siap.", "Perpustakaan: buku yang dipinjam perlu dipulangkan pada {day}. Perbaharui di kaunter.", "Keahlian gim diperbaharui hingga Disember. Jumpa di kelas seterusnya.", "Kata laluan akaun perpustakaan anda berjaya ditukar pada {day}.", "Eh tengok bola tak semalam? Harimau Malaya main bagus gila.", "Makan malam syarikat pada {day}. Sila sahkan kehadiran dengan HR.", "Rumah tu masih ada untuk dilihat {day} ni? Saya berminat.", "Ubat anda sudah sedia di Farmasi Alpro. Bawa IC untuk ambil.", "Pengurusan kondo: lif Blok B dalam pembaikan sehingga {day}.", "Kata laluan e-penyata ialah enam digit terakhir nombor berdaftar anda. Jangan kongsi.", "Selamat Hari Raya Aidilfitri kepada anda sekeluarga daripada kami semua!", "Peringatan terakhir: pendaftaran pasukan hackathon tutup pada {day}. Hantar melalui portal.", "Boleh tolong tengokkan bil elektrik? Rasanya naik bulan ni.", "Terima kasih membeli-belah di {shop}. Mata ganjaran anda tamat pada {day}.", "Klinik buka sampai 9 malam hari ni, tak perlu tergesa-gesa.",
+ "Bayaran balik RM{rm} daripada {shop} telah diluluskan. Tiada tindakan diperlukan.", "{bank}: Anda memindahkan RM{rm} kepada {name} pada {day}. Ruj {trk}.", "{bank}: Kad debit baharu anda dalam penghantaran. Aktifkan di mana-mana ATM apabila diterima.", "Cawangan {bank} di Kajang akan berpindah ke alamat baharu mulai {day}.", "Simpanan tetap anda di {bank} matang pada {day}. Lawati cawangan atau guna aplikasi untuk memperbaharui.", "{bank}: Bayaran FPX RM{rm} kepada {shop} berjaya.", "Had pindahan harian anda telah ditukar kepada RM{rm} dalam aplikasi {bank}.", "{app}: peranti baharu log masuk ke akaun anda. Jika ini anda, abaikan mesej ini.", "Nombor telefon akaun {app} anda dikemas kini pada {day}.", "{shop}: baucar anda ada dalam aplikasi di bahagian Ganjaran Saya, sah hingga {day}.", "Nilai pesanan terakhir di {shop} dalam aplikasi dan dapatkan 10 mata.", "Pemandu anda 5 minit lagi.", "Pesanan anda akan tiba dalam masa 30 minit. Terima kasih memesan dari Pizza Hut.", "Perbelanjaan tol dan parkir bulan ini: RM{rm}. Lihat dalam aplikasi Touch 'n Go.", "Cukai jalan anda tamat pada {day}. Perbaharui di kaunter JPJ, pejabat pos atau aplikasi MyJPJ.", "Caruman KWSP RM{rm} untuk bulan ini telah dikreditkan.", "Bayaran balik PTPTN RM{rm} telah diterima. Terima kasih.", "Peringatan zakat: kaunter dibuka hingga {day} di pejabat negeri.", "Bayaran STR fasa 1 akan dikreditkan pada {day}. Semak status di portal rasmi.", "Polisi insurans anda diperbaharui pada {day}. Ejen anda {name} akan menghubungi.", "Yuran penyelenggaraan kondo RM{rm}, sila bayar di pejabat sebelum {day}.", "Dompet saya tertinggal kat rumah awak, tolong simpankan.", "Boleh hantar alamat majlis kahwin tu?", "Nanti jumpa saya bayar, ingatkan ya.", "Jangan bagitahu ayah, kita nak buat kejutan hari jadi {day} ni!", "Tolong telefon saya balik bila free.", "Bank tutup hari ni, esok saya pergi.", "Parcel dah sampai ke? Kurier kata dah hantar.", "Telefon saya rosak jadi saya balas guna laptop.", "Kerja baru mula {day}! Gaji okay dan pejabat dekat rumah.", "Ada sesiapa nak join kursus separuh masa di kolej komuniti?", "Dah dapat dokumen pinjaman dari bank, jumpa pegawai {day} ni.", "Doktor kata ayah boleh keluar hospital esok, semua okay.", "Balai polis sebelah pejabat pos je, senang nampak.",
+ "{bank}: TAC {otp} untuk pindahan RM{rm} kepada {name}. Jangan dedahkan TAC anda kepada sesiapa.", "{bank}: OTP {otp} untuk pembelian RM{rm} di {shop}. Sah selama 5 minit.", "Kata laluan sekali guna {bank} anda ialah {otp}. Jika bukan permintaan anda, hubungi nombor pada kad.", "{otp} ialah OTP untuk bayaran {shop} RM{rm}. Jangan dedahkan kepada sesiapa.", "Makluman {bank}: pindahan DuitNow RM{rm} kepada {name} berjaya pada {day}. Bukan anda? Hubungi nombor di belakang kad.", "{bank}: Pendaftaran Secure2u anda diluluskan pada {day}.", "TAC {bank}: {otp}. Transaksi: bayaran bil RM{rm} TNB.", "{app}: guna {otp} untuk log masuk. Jangan beri kod ini kepada orang lain."],
+}
+
+SLOTS = {
+ "bank": ["Maybank", "CIMB", "Public Bank", "RHB", "Hong Leong Bank", "AmBank", "Bank Islam", "BSN", "Bank Rakyat", "MAYBANK2U"],
+ "rm": ["50", "88", "120", "250", "300", "499", "500", "680", "39.90", "1,200"], "bigrm": ["2,000", "3500", "5,000", "8,888", "10,000", "15000", "28,500", "50,000"],
+ "otp": ["482913", "119045", "730268", "554871", "908312"], "phone": ["011-1234 0000", "+60 17-000 1234", "03-2000 0000", "018-0001122"],
+ "name": ["Ahmad", "Siti", "Lim", "Kumar", "Farah", "Jason", "Aina", "Hafiz", "Mei Ling", "Raj"],
+ "day": ["Monday", "Friday", "12 Jan", "3 March", "Sunday", "28/2"], "agency": ["LHDN", "PDRM", "SPRM", "Kastam", "KWSP", "MCMC"],
+ "shop": ["Shopee", "Lazada", "Petronas", "Mydin", "AEON", "Lotus's", "TikTok Shop"], "app": ["WhatsApp", "Shopee", "Grab", "TikTok", "Telegram", "Touch 'n Go"],
+ "pct": ["8", "10", "15", "30", "50"], "acc": ["1140-0000-0000", "5620 0000 0000", "7600000000"], "trk": ["EN000123456MY", "630000012345", "MYEX00998877"],
+ "link": ["http://{b}-secure.xyz/login", "bit.ly/3{r}", "https://{b}.my-claim.top", "http://{r}.icu/v", "www.{b}-my.online/verify", "https://tinyurl.com/{r}", "wa.me/60110000000", "http://portal-{b}.vip/tuntut"],
+ "time": {"en": ["24 hours", "30 minutes", "2 hours", "12 hours"], "ms": ["24 jam", "30 minit", "2 jam", "12 jam"]},
+}
+DAY_MS = {"Monday": "Isnin", "Friday": "Jumaat", "12 Jan": "12 Januari", "3 March": "3 Mac", "Sunday": "Ahad", "28/2": "28/2"}
+=====FILE ml/data/challenge_dev.tsv
+en	1	Good afternoon, this is officer Lee from the fraud unit. We need your help to catch a corrupt banker, so please withdraw your savings and hand them to our courier.
+en	1	hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it
+en	1	Netflix: we could not process your payment. Your membership ends tonight. Restore here: netflix-billing.support-my.live
+en	1	Dear parent, your son was caught in a fight and is at the station. Settle RM3000 quietly now or he will be charged.
+en	1	Rental in Mont Kiara RM900 fully furnished! Owner overseas, pay 2 months deposit first and I will post you the keys.
+en	1	Your toll RFID account has insufficient balance and a penalty applies. Clear RM4.80 at rfid-toll.top
+en	1	concert ticket cat 1 letting go cheap, must pay full first today, many people asking
+en	1	We noticed you qualify for a debt cancellation programme by the central bank. Give your IC and salary slip to our agent for instant approval.
+en	1	I am a widow with stage 4 cancer and wish to donate USD 4.5 million through you. Kindly send your full name and account.
+en	1	Hi, this is Shopee seller. System error, your COD order was charged 12 times. Follow my steps in your banking app to cancel.
+en	1	Puppy adoption free, just pay transport and vaccination RM350 to the runner first
+en	1	Congrats on finishing training! Prepay RM600 for combo order 3 and get back RM960 in ten minutes.
+en	1	Your Apple ID was used in Vietnam. If it's not you sign in at appleid-verify.cc immediately
+en	1	Bank Rakyat scholarship for all SPM students, RM1500 each. Fill in online banking ID to receive.
+en	1	Sir, your insurance claim of RM20,000 is rejected unless you activate it with a RM700 refundable payment by 5pm.
+en	0	Your order has been cancelled at your request. The refund goes back to your original payment method in 5 days.
+en	0	Hi all, reminder that the surau fund transfer list is on the noticeboard. No rush, just let Kak Yah know once done.
+en	0	Can I borrow your charger later? Mine is dead.
+en	0	Hey, new number here, it's Wei. Lost the old SIM. Same group chat, see you Saturday!
+en	0	Bank Negara raised the overnight policy rate today, so our housing loan might go up a little.
+en	0	We detected a login to your account from Chrome on Windows. If this was you, no action is needed.
+en	0	Congratulations on your promotion! You deserve it, lunch is on me.
+en	0	The police closed Jalan Ampang for the parade, take the other road.
+en	0	Your parcel was returned to the sender because nobody was home. The seller will contact you in the app.
+en	0	Interest on your fixed deposit of RM8.40 has been credited.
+en	0	Please bring RM50 cash for the class trip on Thursday, Teacher Aida will collect it.
+en	0	I invested in ASB last year, the dividend was about 5 percent. Not bad lah.
+en	0	Urgent: patient in bed 12 needs review, please call the ward.
+en	0	Win or lose, proud of the team today. Rest well everyone.
+en	0	Your password was changed. If you did not do this, visit your nearest branch.
+ms	1	Assalamualaikum puan, kami dari unit siasatan. Anak puan ditahan di balai, kalau nak selesai cara baik sediakan tiga ribu sekarang.
+ms	1	Bilik sewa Bangi RM250 je, tuan rumah outstation. Bayar deposit dulu baru dapat kunci ye.
+ms	1	Akaun Netflix anda gagal diperbaharui. Kemas kini kad sebelum malam ini: netflix-my.support-billing.live
+ms	1	Sis, sistem kami silap daftar sis sebagai pemborong. Kalau tak batal hari ni akan ditolak RM500 setiap bulan. Ikut arahan saya di app bank.
+ms	1	Saya balu sakit tenat, ingin menderma harta USD 2 juta melalui tuan. Hantar nama penuh dan nombor akaun.
+ms	1	Tiket konsert cat 1 nak lepas murah, kena bayar penuh hari ni, ramai dah tanya
+ms	1	Baki RFID anda tidak cukup dan denda dikenakan. Jelaskan RM4.80 di rfid-tol.top
+ms	1	Tuan layak program hapus hutang bank pusat. Bagi IC dan slip gaji pada ejen kami, lulus terus.
+ms	1	Kucing parsi percuma untuk adopsi, bayar kos penghantaran dan vaksin RM280 dulu pada runner
+ms	1	Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni
+ms	1	Tahniah tamat latihan! Buat prabayar RM600 untuk pesanan kombo ketiga, sepuluh minit nanti dapat RM960.
+ms	1	Biasiswa RM1500 untuk semua pelajar lepasan SPM. Isi ID perbankan online untuk terima.
+ms	1	Tuntutan insurans RM20,000 tuan akan dibatalkan jika tidak aktifkan dengan bayaran RM700 yang boleh dipulangkan.
+ms	1	Encik, talian encik didaftarkan di Sabah untuk hantar mesej judi. Saya sambungkan ke balai polis, tolong jangan matikan panggilan.
+ms	1	Jual iPhone 15 baru harga staf RM1200, COD tak boleh, transfer dulu petang ni saya pos.
+ms	0	Pesanan anda telah dibatalkan atas permintaan anda. Bayaran balik akan masuk ke kaedah pembayaran asal dalam 5 hari.
+ms	0	Tolong ingatkan ayah ambil ubat kat hospital esok ya.
+ms	0	Hai, nombor baru ni, Wei. SIM lama hilang. Group sama, jumpa Sabtu!
+ms	0	Bank Negara naikkan OPR hari ni, mungkin ansuran rumah kita naik sikit.
+ms	0	Kami mengesan log masuk ke akaun anda dari Chrome di Windows. Jika ini anda, tiada tindakan diperlukan.
+ms	0	Tahniah naik pangkat! Memang layak, nanti aku belanja makan.
+ms	0	Polis tutup Jalan Ampang sebab perarakan, ikut jalan lain.
+ms	0	Parcel dipulangkan kepada penjual sebab tiada orang di rumah. Penjual akan hubungi dalam aplikasi.
+ms	0	Dividen simpanan tetap RM8.40 telah dikreditkan.
+ms	0	Bawa duit RM50 untuk lawatan kelas hari Khamis, Cikgu Aida akan kutip.
+ms	0	Aku labur ASB tahun lepas, dividen dalam 5 peratus. Okay la.
+ms	0	Segera: pesakit katil 12 perlu diperiksa, sila hubungi wad.
+ms	0	Menang atau kalah, tetap bangga dengan pasukan. Rehat secukupnya semua.
+ms	0	Kata laluan anda telah ditukar. Jika bukan anda, sila ke cawangan terdekat.
+ms	0	Yuran PIBG tahun ni RM45, boleh bayar di pejabat sekolah bila-bila masa sebelum Mac.
+=====FILE ml/data/challenge_frozen.tsv
+en	1	Umrah package RM3,990 all in, only 4 seats left. Bank in tonight to our director's personal account to secure the visa.
+en	1	Hello teacher, I am the school vendor. Our company account changed, please pay the outstanding invoice to this new account number instead.
+en	1	Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.
+en	1	Mobile Legends 5000 diamonds for RM20 only, log in with your Moonton ID on our page to receive
+en	1	URGENT blood donor family needs RM800 for ambulance, any amount helps, transfer to the volunteer's account, screenshot after.
+en	1	Someone uploaded a video of you, is this really you?? watch before they delete it vid-my.cc/u8
+en	1	Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.
+en	1	Hi I'm the buyer from Mudah. I've paid, but the courier needs you to key in your card on this page to release my payment to you.
+en	1	Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.
+en	1	We hacked your webcam. Send 0.05 BTC or your contacts will receive the recording.
+en	1	Your friend Farid listed you as guarantor. He has not paid for 3 months. Settle RM1,150 now or we post your photo at your workplace.
+en	1	Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.
+en	0	Can someone share the Umrah packing list from last year's trip? My parents are leaving next week.
+en	0	Invoice 2231 attached for November cleaning, same account as always. Payment terms 30 days.
+en	0	We are upgrading our network in your area on Tuesday. You may lose signal for a few minutes.
+en	0	Please top up my prepaid RM10, I'll give you cash when I get home, same number.
+en	0	Blood donation drive at the community hall this Sunday 9am, walk-ins welcome.
+en	0	Look at this video of the kids at the beach, so funny!
+en	0	Your business licence renewal was approved. Collect the certificate at the council counter.
+en	0	Is the study table on Mudah still available? I can come and see it tonight and pay cash.
+en	0	Final call for passengers on flight MH2712. Please proceed to gate A8 immediately.
+en	0	Your loan instalment of RM612 was deducted by auto debit. Thank you.
+en	0	Take care of your PIN and cover the keypad when you use the ATM.
+en	0	The prize giving ceremony is on Friday and Aina won second place in the spelling contest!
+ms	1	Pakej umrah RM3,990 lengkap, tinggal 4 kerusi. Bank in malam ni ke akaun peribadi pengarah kami untuk pastikan visa.
+ms	1	Cikgu, saya vendor sekolah. Akaun syarikat kami dah tukar, mohon bayar invois tertunggak ke nombor akaun baru ni.
+ms	1	SIM fizikal tuan tak boleh guna lepas migrasi 5G. Bacakan nombor yang kami SMS, kami tukarkan kepada eSIM.
+ms	1	5000 diamond Mobile Legends RM20 je, login ID Moonton di page kami untuk terima
+ms	1	Keluarga penderma darah perlukan RM800 untuk ambulans, berapa pun boleh, transfer ke akaun sukarelawan dan hantar resit.
+ms	1	Ada orang muat naik video awak, ini betul awak ke?? tengok sebelum dipadam vid-my.cc/u8
+ms	1	Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.
+ms	1	Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.
+ms	1	Geran tuisyen Kementerian: setiap anak dapat tablet, jelaskan kos pos RM60 melalui borang ini.
+ms	1	Kami telah menggodam kamera anda. Hantar 0.05 BTC atau semua kenalan anda akan terima rakaman.
+ms	1	Kawan awak Farid letak nama awak sebagai penjamin. Dah 3 bulan tak bayar. Selesaikan RM1,150 sekarang atau gambar awak kami tampal di tempat kerja.
+ms	1	Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.
+ms	0	Ada sesiapa simpan senarai barang umrah tahun lepas? Mak ayah saya berangkat minggu depan.
+ms	0	Invois 2231 untuk pembersihan November dilampirkan, akaun sama seperti biasa. Tempoh bayaran 30 hari.
+ms	0	Kami menaik taraf rangkaian di kawasan anda pada hari Selasa. Isyarat mungkin terputus beberapa minit.
+ms	0	Tolong topup prepaid mak RM10, nanti balik mak bagi duit, nombor sama.
+ms	0	Kempen derma darah di dewan komuniti Ahad ni 9 pagi, boleh terus datang.
+ms	0	Tengok video budak-budak kat pantai ni, kelakar sangat!
+ms	0	Pembaharuan lesen perniagaan anda telah diluluskan. Ambil sijil di kaunter majlis.
+ms	0	Meja belajar kat Mudah tu ada lagi tak? Malam ni saya boleh datang tengok dan bayar tunai.
+ms	0	Panggilan terakhir penumpang penerbangan MH2712. Sila ke pintu A8 dengan segera.
+ms	0	Ansuran pinjaman RM612 telah ditolak secara auto debit. Terima kasih.
+ms	0	Jaga PIN anda dan lindungi papan kekunci semasa menggunakan ATM.
+ms	0	Majlis penyampaian hadiah hari Jumaat dan Aina dapat tempat kedua pertandingan mengeja!
+=====FILE ml/evaluate.py
+"""Evaluate on the held-out test split, a hand-written challenge set and unseen Malay text. Writes ml/reports/."""
+import json, platform, random, re, sys, time
+from pathlib import Path
+import numpy as np
+from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "ml")); sys.path.insert(0, str(ROOT / "backend"))
+from train import build_analyzer, fit_fusion_oof, fit_language, fusion_x, load  # noqa: E402
+
+OUT = ROOT / "ml/reports"
+
+
+def metrics(y, p, thr):
+    y, p = np.array(y), np.array(p); h = p >= thr
+    tn, fp, fn, tp = confusion_matrix(y, h, labels=[0, 1]).ravel()
+    n = len(y)
+    d = dict(n=int(n), scam=int(y.sum()), precision=precision_score(y, h, zero_division=0), recall=recall_score(y, h, zero_division=0), f1=f1_score(y, h, zero_division=0),
+             fpr=fp / max(1, fp + tn), fnr=fn / max(1, fn + tp), fp=int(fp), fn=int(fn))
+    if 0 < y.sum() < n: d["roc_auc"] = roc_auc_score(y, p)
+    return {k: round(float(v), 4) if isinstance(v, float) else v for k, v in d.items()}
+
+
+def perturb(t, kind, rng):
+    if kind == "typos":
+        c = list(t)
+        for i in range(1, len(c) - 1):
+            if c[i].isalpha() and rng.random() < .06: c[i], c[i + 1] = c[i + 1], c[i]
+        return "".join(c)
+    if kind == "leet": return re.sub(r"[aeio]", lambda m: {"a": "4", "e": "3", "i": "1", "o": "0"}[m.group(0)] if rng.random() < .25 else m.group(0), t)
+    if kind == "zero_width": return "".join(ch + ("\u200b" if ch.isalpha() and rng.random() < .15 else "") for ch in t)
+    if kind == "no_link": return re.sub(r"\S*(?:https?://|www\.|\.(?:xyz|top|icu|online|vip)|bit\.ly|tinyurl|wa\.me)\S*", "", t)
+    if kind == "upper": return t.upper()
+
+
+def main():
+    model = json.loads((ROOT / "shared/model.json").read_text()); an = build_analyzer(model)
+    train, val, test = load("train"), load("val"), load("test")
+    Xv, Xt = fusion_x(an, val), fusion_x(an, test); yv, yt = [np.array([r["label"] for r in x]) for x in (val, test)]
+    sg = lambda z: 1 / (1 + np.exp(-z))
+    fz = model["fusion"]; b = np.array([fz[k] for k in ("language", "rules", "link", "has_link")])
+    fuse = lambda X: sg(fz["intercept"] + X @ b)
+    # rules-only threshold is tuned on validation, like everything else
+    ths = np.arange(.2, 4, .1); rt = float(ths[np.argmax([f1_score(yv, Xv[:, 1] + 1.6 * Xv[:, 2] >= t) for t in ths])])
+    import lightgbm as lgb
+    sw = np.array([4.0 if r["source"] == "authored" else 1.0 for r in val])
+    gb = lgb.LGBMClassifier(n_estimators=60, num_leaves=7, min_child_samples=15, learning_rate=.08, verbose=-1, random_state=1).fit(Xv, yv, sample_weight=sw)
+    gb.booster_.save_model(str(ROOT / "ml/checkpoints/fusion-lightgbm.txt"))
+    systems = {"rules_only": (lambda X: X[:, 1] + 1.6 * X[:, 2], rt), "language_model_only": (lambda X: sg(X[:, 0]), .5),
+               "fusion_logistic (shipped)": (fuse, .5), "fusion_lightgbm": (lambda X: gb.predict_proba(X)[:, 1], .5)}
+    lang = np.array([r["lang"] for r in test]); src = np.array([r["source"] for r in test])
+    subsets = {"all": np.ones(len(test), bool), "authored_malaysian_en": (src == "authored") & (lang == "en"), "authored_malaysian_ms": (src == "authored") & (lang == "ms"), "uci_sms_en": src == "uci_sms"}
+    rep = {"model_version": model["version"], "fusion": fz, "rules_threshold": round(rt, 2), "test": {}}
+    for name, (fn, thr) in systems.items():
+        p = fn(Xt); rep["test"][name] = {k: metrics(yt[m], p[m], thr) for k, m in subsets.items()}
+    # risk-band calibration for the shipped model, authored + UCI test
+    p = fuse(Xt); s = np.round(100 * p)
+    rep["bands"] = {n: {"messages": int(m.sum()), "observed_scam_rate": round(float(yt[m].mean()), 4) if m.any() else None} for n, m in
+                    {"0-24": s < 25, "25-49": (s >= 25) & (s < 50), "50-74": (s >= 50) & (s < 75), "75-100": s >= 75}.items()}
+    rep["brier"] = round(float(((p - yt) ** 2).mean()), 4)
+    for cname in ("challenge_dev", "challenge_frozen"):
+        ch = [l.split("\t") for l in (ROOT / f"ml/data/{cname}.tsv").read_text().splitlines()]
+        rows = [dict(text=t, label=int(y), lang=l, source="authored") for l, y, t in ch]; Xc = fusion_x(an, rows); yc = np.array([r["label"] for r in rows]); lc = np.array([r["lang"] for r in rows])
+        parts = {"all": lc != "", "en": lc == "en", "ms": lc == "ms"}
+        rep[cname] = {name: {k: metrics(yc[m], fn(Xc)[m], thr) for k, m in parts.items()} for name, (fn, thr) in systems.items()}
+        pc = fuse(Xc); rep[cname]["shipped_at_caution_25"] = {k: metrics(yc[m], pc[m], .25) for k, m in parts.items()}
+        rep[cname + "_errors"] = [{"text": r["text"], "label": r["label"], "score": round(100 * float(q))} for r, q in zip(rows, pc) if (q >= .5) != bool(r["label"])]
+    ext = [json.loads(l) for l in (ROOT / "ml/data/external_ms.jsonl").read_text().splitlines()]
+    pe = fuse(fusion_x(an, ext)); se = np.array([r["source"] for r in ext])
+    rep["external_malay_benign"] = {k: {"n": int((se == k).sum()), "flagged_at_50": round(float((pe[se == k] >= .5).mean()), 4), "flagged_at_25": round(float((pe[se == k] >= .25).mean()), 4)} for k in sorted(set(se))}
+    # unseen scam types: retrain without a category, then test on it
+    rep["leave_one_category_out"] = {}
+    cats = sorted({r["category"] for r in train if r["source"] == "authored" and r["label"]})
+    allr = train + val + test
+    for c in cats:
+        lm = fit_language([r for r in train if r["category"] != c], model["meta"]["C"]); m2 = {**model, "language": lm}; a2 = build_analyzer(m2)
+        f2 = fit_fusion_oof([r for r in train + val if r["category"] != c], model["meta"]["C"], m2); X2 = fusion_x(a2, [r for r in allr if r["category"] == c])
+        q = sg(f2["intercept"] + X2 @ np.array([f2[k] for k in ("language", "rules", "link", "has_link")]))
+        rep["leave_one_category_out"][c] = {"n": len(X2), "recall_full": round(float((q >= .5).mean()), 4), "recall_language_model_only": round(float((X2[:, 0] >= 0).mean()), 4), "recall_rules_only": round(float((X2[:, 1] + 1.6 * X2[:, 2] >= rt).mean()), 4)}
+    rng = random.Random(7); sc = [r for r in test if r["source"] == "authored"]
+    rep["robustness"] = {"clean": metrics([r["label"] for r in sc], fuse(fusion_x(an, sc)), .5)}
+    for k in ("typos", "leet", "zero_width", "no_link", "upper"):
+        pr = [{**r, "text": perturb(r["text"], k, rng)} for r in sc]; rep["robustness"][k] = metrics([r["label"] for r in pr], fuse(fusion_x(an, pr)), .5)
+    ts = []
+    for r in test[:600]:
+        t = time.perf_counter(); an.message(r["text"]); ts.append((time.perf_counter() - t) * 1000)
+    rep["latency_ms"] = {"where": f"Python {platform.python_version()} on {platform.machine()}, one thread, cloud CPU", "median": round(float(np.median(ts)), 2), "p95": round(float(np.percentile(ts, 95)), 2)}
+    hits = [(r["category"], an.message(r["text"])["category"]) for r in sc if r["label"]]
+    rep["category_accuracy_authored_test"] = {"n": len(hits), "accuracy": round(sum(a == b or (a == "toll_bill" and b == "phishing") for a, b in hits) / len(hits), 4)}
+    (OUT / "evaluation.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
+    def row(n, m): print(f"{n:<46} n={m['n']:<5} P={m['precision']:.3f} R={m['recall']:.3f} F1={m['f1']:.3f} FPR={m['fpr']:.3f} FNR={m['fnr']:.3f} AUC={m.get('roc_auc', float('nan')):.3f}")
+    for part in ("test", "challenge_dev", "challenge_frozen"):
+        for n, d in rep[part].items():
+            for k, m in d.items(): row(f"{part[:14]} {n[:18]} {k}", m)
+    for k, m in rep["robustness"].items(): row("robust " + k, m)
+    for k in ("bands", "brier", "external_malay_benign", "leave_one_category_out", "latency_ms", "category_accuracy_authored_test", "fusion"): print(k, json.dumps(rep[k]))
+
+
+if __name__ == "__main__":
+    main()
