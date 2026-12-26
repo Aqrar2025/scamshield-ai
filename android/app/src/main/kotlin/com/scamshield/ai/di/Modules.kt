@@ -1,0 +1,31 @@
+package com.scamshield.ai.di
+
+import android.content.Context
+import androidx.room.Room
+import com.scamshield.ai.data.*
+import com.scamshield.engine.Analyzer
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides @Singleton fun db(@ApplicationContext c: Context): AppDatabase = Room.databaseBuilder(c, AppDatabase::class.java, "scamshield.db").build()
+    @Provides fun scans(d: AppDatabase) = d.scans()
+    @Provides fun alerts(d: AppDatabase) = d.alerts()
+    @Provides fun reports(d: AppDatabase) = d.reports()
+    @Provides @Singleton fun engine() = Analyzer()
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+interface BindModule {
+    @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
+    @Binds fun settings(b: DataStoreSettings): SettingsStore
+    @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
+}

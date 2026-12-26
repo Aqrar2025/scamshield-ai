@@ -1,0 +1,1843 @@
+{
+ "version": "1.0.0",
+ "thresholds": {
+  "caution": 25,
+  "high": 50,
+  "critical": 75
+ },
+ "levels": {
+  "low": {
+   "en": "Low apparent risk",
+   "ms": "Risiko ketara rendah"
+  },
+  "caution": {
+   "en": "Caution",
+   "ms": "Berhati-hati"
+  },
+  "high": {
+   "en": "High risk",
+   "ms": "Risiko tinggi"
+  },
+  "critical": {
+   "en": "Critical risk",
+   "ms": "Risiko kritikal"
+  }
+ },
+ "confidence": {
+  "low": {
+   "en": "Low confidence",
+   "ms": "Keyakinan rendah"
+  },
+  "medium": {
+   "en": "Medium confidence",
+   "ms": "Keyakinan sederhana"
+  },
+  "high": {
+   "en": "High confidence",
+   "ms": "Keyakinan tinggi"
+  }
+ },
+ "rules": [
+  {
+   "id": "otp_request",
+   "contextOnly": false,
+   "weight": 1.6,
+   "categories": {
+    "account_takeover": 1.0,
+    "bank_impersonation": 0.3
+   },
+   "patterns": [
+    "\\b(?:send|give|share|forward|tell|provide|reply|submit|key in|enter|confirm)\\b.{0,40}\\b(?:otp|tac|pin|password|passcode|cvv|(?:verification|security|6[- ]digit|one[- ]time)\\s*(?:code|pin|password)|secure2u|kata\\s*laluan|kod\\s*(?:pengesahan|keselamatan|otp|tac|6))\\b",
+    "\\b(?:beri|berikan|bagi|bagitahu|hantar|hantarkan|kongsi|kongsikan|maklumkan|nyatakan|masukkan|sahkan|balas|serahkan)\\b.{0,40}\\b(?:otp|tac|pin|password|passcode|cvv|(?:verification|security|6[- ]digit|one[- ]time)\\s*(?:code|pin|password)|secure2u|kata\\s*laluan|kod\\s*(?:pengesahan|keselamatan|otp|tac|6))\\b",
+    "\\b(?:need|require|perlu|perlukan|minta|mahu|nak)\\b.{0,25}\\b(?:otp|tac|pin|cvv)\\b",
+    "\\b(?:tell|give|send|forward|pass|read)\\b.{0,12}\\b(?:me|us|it to me)\\b.{0,15}\\b(?:code|kod)\\b|\\b(?:code|kod)\\b.{0,40}\\b(?:send it to me|forward it|hantar (?:kat|pada|kepada) (?:saya|aku|kami)|bagi (?:kat|pada|balik|saya))\\b",
+    "\\b(?:bagi|bagitahu|beritahu|hantar)\\b.{0,15}\\bkod\\b"
+   ],
+   "suppress": [
+    "\\b(?:never|do not|don't|dont|not to|jangan|tidak akan|tak akan|usah)\\b"
+   ],
+   "title": {
+    "en": "Asks for an OTP, PIN or password",
+    "ms": "Meminta OTP, PIN atau kata laluan"
+   },
+   "why": {
+    "en": "No bank, courier or government officer needs your one-time code. Whoever holds it can approve a transfer as you.",
+    "ms": "Tiada bank, kurier atau pegawai kerajaan memerlukan kod sekali guna anda. Sesiapa yang memegangnya boleh meluluskan pemindahan atas nama anda."
+   }
+  },
+  {
+   "id": "personal_data_request",
+   "contextOnly": false,
+   "weight": 0.9,
+   "categories": {
+    "account_takeover": 0.5,
+    "bank_impersonation": 0.3
+   },
+   "patterns": [
+    "\\b(?:send|give|share|provide|reply with|confirm|update|submit)\\b.{0,40}\\b(?:ic number|ic no|nric|mykad|card number|card details|account number|bank details|online banking|username|full name and ic)\\b",
+    "\\b(?:beri|berikan|bagi|hantar|kongsi|nyatakan|sahkan|kemas\\s*kini|masukkan)\\b.{0,40}\\b(?:no(?:mbor)?\\.?\\s*(?:ic|kad pengenalan|akaun|kad)|butiran (?:bank|kad|akaun|perbankan)|maklumat (?:bank|kad|akaun|perbankan)|gambar ic|salinan ic)\\b"
+   ],
+   "suppress": [
+    "\\b(?:never|do not|don't|dont|jangan|tidak akan)\\b"
+   ],
+   "title": {
+    "en": "Asks for identity or bank details",
+    "ms": "Meminta butiran pengenalan atau bank"
+   },
+   "why": {
+    "en": "Your IC and account details are enough to open accounts or loans in your name.",
+    "ms": "Nombor IC dan butiran akaun anda cukup untuk membuka akaun atau pinjaman atas nama anda."
+   }
+  },
+  {
+   "id": "urgency",
+   "contextOnly": false,
+   "weight": 0.55,
+   "categories": {
+    "general": 0.2
+   },
+   "patterns": [
+    "\\b(?:immediately|urgent(?:ly)?|act now|right now|asap|final (?:notice|reminder|warning)|last (?:chance|warning)|expires? (?:today|tonight|soon)|before midnight|within (?:the next )?\\d+\\s*(?:hours?|hrs?|minutes?|mins?)|today only)\\b",
+    "\\b(?:segera|serta[- ]?merta|sekarang juga|cepat|notis terakhir|amaran terakhir|peluang terakhir|hari ini juga|sebelum (?:tengah malam|pukul)|dalam (?:masa |tempoh )\\d+\\s*(?:jam|minit)|tamat (?:hari ini|malam ini)|tempoh terhad)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Pushes you to act fast",
+    "ms": "Mendesak anda bertindak cepat"
+   },
+   "why": {
+    "en": "Rushing you is how scammers stop you from checking with someone you trust.",
+    "ms": "Mendesak anda ialah cara penipu menghalang anda daripada menyemak dengan orang yang dipercayai."
+   }
+  },
+  {
+   "id": "account_threat",
+   "contextOnly": false,
+   "weight": 0.9,
+   "categories": {
+    "bank_impersonation": 1.0,
+    "phishing": 0.4
+   },
+   "patterns": [
+    "\\b(?:account|card|online banking|profile|access|wallet|sim|line|number)\\b.{0,40}\\b(?:suspend(?:ed)?|block(?:ed)?|frozen|locked|restricted|deactivat(?:ed|ion)|terminated|limited|disabled|closed)\\b",
+    "\\b(?:akaun|kad|perbankan|akses|talian|sim|dompet|nombor)\\b.{0,40}\\b(?:disekat|dibekukan|digantung|ditamatkan|dikunci|dinyahaktif(?:kan)?|ditutup|dihadkan)\\b",
+    "\\b(?:unusual|suspicious|unauthori[sz]ed)\\b.{0,20}\\b(?:activity|login|transaction|transfer)\\b",
+    "\\b(?:transaksi|aktiviti|log masuk)\\b.{0,20}\\b(?:mencurigakan|luar biasa|tidak sah)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Threatens to lock an account",
+    "ms": "Mengugut untuk menyekat akaun"
+   },
+   "why": {
+    "en": "A blocked-account scare is the most common opening for a fake bank page. Check in your bank's own app instead.",
+    "ms": "Ugutan akaun disekat ialah pembukaan paling biasa bagi laman bank palsu. Semak melalui aplikasi rasmi bank anda."
+   }
+  },
+  {
+   "id": "legal_threat",
+   "contextOnly": false,
+   "weight": 1.3,
+   "categories": {
+    "authority_impersonation": 1.0
+   },
+   "patterns": [
+    "\\b(?:arrest(?: warrant)?|warrant|money laundering|court (?:order|case|action|summons)|summons|legal action|prosecut(?:ed|ion)|criminal (?:case|record)|drug trafficking|blacklisted by)\\b",
+    "\\b(?:waran(?: tangkap)?|tangkap(?:an)?|ditangkap|pengubahan wang haram|(?:kes|perintah|saman) mahkamah|mahkamah|tindakan undang[- ]undang|didakwa|kes jenayah|saman tertunggak|pengedaran dadah)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Threatens arrest or court action",
+    "ms": "Mengugut tangkapan atau tindakan mahkamah"
+   },
+   "why": {
+    "en": "Police and courts do not settle cases by phone call, chat or bank transfer. This is the pattern known locally as a Macau scam.",
+    "ms": "Polis dan mahkamah tidak menyelesaikan kes melalui panggilan, chat atau pindahan bank. Corak ini dikenali sebagai Macau scam."
+   }
+  },
+  {
+   "id": "authority_name",
+   "contextOnly": true,
+   "weight": 0.35,
+   "categories": {
+    "authority_impersonation": 0.7
+   },
+   "patterns": [
+    "\\b(?:bank negara|bnm|pdrm|bukit aman|royal malaysia police|police (?:officer|station|department|headquarters)|inspector|sergeant|lhdn|hasil|inland revenue|sprm|macc|mcmc|skmm|kwsp|epf|perkeso|socso|jpj|customs|kastam|kpdn|jpn|imigresen|immigration|polis|inspektor|sarjan|pegawai (?:bank|polis|kastam))\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Uses the name of an authority",
+    "ms": "Menggunakan nama pihak berkuasa"
+   },
+   "why": {
+    "en": "Naming an agency proves nothing. Call the agency on the number printed on its official website.",
+    "ms": "Menyebut nama agensi tidak membuktikan apa-apa. Hubungi agensi itu melalui nombor di laman web rasminya."
+   }
+  },
+  {
+   "id": "bank_name",
+   "contextOnly": true,
+   "weight": 0.2,
+   "categories": {
+    "bank_impersonation": 0.6
+   },
+   "patterns": [
+    "\\b(?:maybank(?:2u)?|m2u|cimb(?: ?clicks)?|public bank|pbe|rhb|hong leong|ambank|bank islam|bsn|bank rakyat|affin|alliance bank|uob|ocbc|hsbc|standard chartered|agrobank|touch ?'?n ?go|tng ewallet|grabpay|boost|shopeepay|duitnow)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Mentions a bank or e-wallet",
+    "ms": "Menyebut nama bank atau e-dompet"
+   },
+   "why": {
+    "en": "On its own this is normal. It matters here only together with the other signs.",
+    "ms": "Perkara ini biasa jika bersendirian. Ia penting di sini hanya bersama tanda lain."
+   }
+  },
+  {
+   "id": "payment_request",
+   "contextOnly": false,
+   "weight": 0.55,
+   "categories": {
+    "general": 0.4
+   },
+   "patterns": [
+    "(?<!for )(?<!your )(?<!a )(?<!the )(?<!untuk )\\b(?:transfer|pay|bank[- ]?in|deposit|remit|send)\\b.{0,40}(?:\\brm ?\\d|\\bmyr\\b|\\bfee\\b|\\bfees\\b|\\bcharges?\\b|\\btax\\b|\\bdeposit\\b|\\bmoney\\b|\\bfunds?\\b|\\bfull amount\\b|\\bsavings\\b)",
+    "(?<!untuk )(?<!for )(?<!your )(?<!a )(?<!the )\\b(?:bayar|jelaskan|pindahkan|pindah|transfer|bank[- ]?in|masukkan|deposit|hantar)\\b.{0,40}(?:\\brm ?\\d|\\byuran\\b|\\bcaj\\b|\\bfi\\b|\\bcukai\\b|\\bdeposit\\b|\\bduit\\b|\\bwang\\b|\\bsimpanan\\b)"
+   ],
+   "suppress": [
+    "\\b(?:never|do not|don't|dont|jangan|usah|elakkan)\\b"
+   ],
+   "title": {
+    "en": "Asks you to send money",
+    "ms": "Meminta anda menghantar wang"
+   },
+   "why": {
+    "en": "Before any transfer, check the account number on PDRM's Semak Mule and call the person on a number you already had.",
+    "ms": "Sebelum sebarang pindahan, semak nombor akaun di Semak Mule PDRM dan hubungi orang itu melalui nombor sedia ada."
+   }
+  },
+  {
+   "id": "safe_account",
+   "contextOnly": false,
+   "weight": 2.0,
+   "categories": {
+    "authority_impersonation": 1.0,
+    "bank_impersonation": 0.4
+   },
+   "patterns": [
+    "\\b(?:safe|secure|holding|temporary|government|bank negara|bnm|investigation|official)\\s+(?:bank\\s+)?account\\b.{0,40}|\\bthird[- ]party account\\b",
+    "\\bakaun (?:selamat|sementara|siasatan|pihak ketiga|bank negara|bnm|kerajaan|khas)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Tells you to move money to a “safe” account",
+    "ms": "Menyuruh memindahkan wang ke akaun “selamat”"
+   },
+   "why": {
+    "en": "There is no such thing as a safe account run by the police or Bank Negara. Money sent there is gone.",
+    "ms": "Tiada akaun selamat yang dikendalikan polis atau Bank Negara. Wang yang dihantar ke situ akan hilang."
+   }
+  },
+  {
+   "id": "advance_fee",
+   "contextOnly": false,
+   "weight": 1.2,
+   "categories": {
+    "prize": 0.5,
+    "loan": 0.6,
+    "general": 0.3
+   },
+   "patterns": [
+    "\\b(?:processing|release|admin(?:istration)?|activation|clearance|insurance|registration|unlock|stamp(?:ing)?|legal|redelivery|handling|verification)\\s*(?:fee|fees|charge|charges|payment|deposit)\\b",
+    "\\b(?:yuran|caj|fi|duit|bayaran|deposit)\\s*(?:proses|pemprosesan|pelepasan|pendaftaran|pengaktifan|aktivasi|insurans|guaman|pengurusan|pentadbiran|penghantaran semula|setem)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Wants a fee before you receive something",
+    "ms": "Mahu yuran sebelum anda menerima sesuatu"
+   },
+   "why": {
+    "en": "Paying first to unlock a prize, loan or parcel usually leads to another fee, not to the thing promised.",
+    "ms": "Membayar dahulu untuk hadiah, pinjaman atau bungkusan biasanya membawa kepada yuran lain, bukan apa yang dijanjikan."
+   }
+  },
+  {
+   "id": "prize",
+   "contextOnly": false,
+   "weight": 1.2,
+   "categories": {
+    "prize": 1.0
+   },
+   "patterns": [
+    "\\b(?:you(?:'ve| have)?\\s*(?:been\\s*)?(?:won|win|selected|chosen)|winner|lucky (?:draw|winner|customer|number)|claim (?:your|ur|the) (?:prize|reward|gift|cash|voucher)|free (?:iphone|gift|cash|voucher|rm ?\\d[\\d,]*)|grand prize|unclaimed prize)\\b",
+    "\\b(?:anda (?:telah )?(?:menang|terpilih|memenangi)|pemenang|cabutan bertuah|pelanggan bertuah|nombor bertuah|(?:tebus|tuntut|ambil) (?:hadiah|ganjaran|baucar|wang)|hadiah (?:utama|wang tunai|percuma)|menang(?:i)? (?:hadiah|rm|wang|sebuah)|baucar percuma)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Says you won something",
+    "ms": "Mengatakan anda memenangi sesuatu"
+   },
+   "why": {
+    "en": "You cannot win a draw you never entered. Real contests do not ask winners for money or codes.",
+    "ms": "Anda tidak boleh menang cabutan yang tidak pernah disertai. Pertandingan sebenar tidak meminta wang atau kod."
+   }
+  },
+  {
+   "id": "investment",
+   "contextOnly": false,
+   "weight": 1.4,
+   "categories": {
+    "investment": 1.0
+   },
+   "patterns": [
+    "\\b(?:guaranteed|fixed|assured|risk[- ]free|zero risk|no risk)\\b.{0,30}\\b(?:profits?|returns?|income|roi|gains?|dividends?)\\b",
+    "\\b(?:profits?|returns?|roi|dividends?)\\b.{0,25}\\b\\d+\\s?(?:%|x|percent)",
+    "\\b\\d+\\s?%\\s*(?:daily|per day|a day|weekly|monthly|profit|return)",
+    "\\b(?:double|triple|multiply) your (?:money|capital|investment|savings)\\b",
+    "\\binvest\\b.{0,20}\\brm ?\\d.{0,40}\\b(?:get|earn|receive|become)\\b",
+    "\\b(?:pulangan|keuntungan|untung|dividen)\\b.{0,30}(?:\\b\\d+\\s?(?:%|x|kali|peratus)|\\bdijamin\\b|\\btetap\\b|\\bharian\\b)",
+    "\\b(?:dijamin|jaminan)\\s*(?:untung|pulangan|keuntungan)\\b",
+    "\\bmodal\\b.{0,25}\\brm ?\\d.{0,40}\\b(?:dapat|untung|jadi|pulangan)\\b",
+    "\\blabur\\b.{0,20}\\brm ?\\d.{0,30}\\b(?:dapat|jadi|terima)\\b",
+    "\\bgandakan (?:wang|duit|modal|simpanan)\\b",
+    "\\b(?:tanpa|sifar|zero) risiko\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Promises guaranteed or very high returns",
+    "ms": "Menjanjikan pulangan terjamin atau sangat tinggi"
+   },
+   "why": {
+    "en": "No licensed investment in Malaysia can guarantee profit. Check the company on the Securities Commission and BNM alert lists.",
+    "ms": "Tiada pelaburan berlesen di Malaysia boleh menjamin keuntungan. Semak syarikat di senarai amaran Suruhanjaya Sekuriti dan BNM."
+   }
+  },
+  {
+   "id": "job_offer",
+   "contextOnly": false,
+   "weight": 1.0,
+   "categories": {
+    "job": 1.0
+   },
+   "patterns": [
+    "\\b(?:part[- ]time (?:job|work)|online job|work from home|home[- ]based job|easy (?:job|money|income)|simple tasks?|no experience (?:needed|required))\\b",
+    "\\b(?:earn|income|salary|paid)\\b.{0,20}\\brm ?\\d[\\d,.]*\\s*(?:-\\s*(?:rm ?)?\\d[\\d,.]*\\s*)?(?:daily|per day|a day|/day|weekly)",
+    "\\b(?:like|follow|rate|review)\\b.{0,20}\\b(?:youtube|tiktok|instagram|shopee|lazada|hotels?|videos?|products?)\\b.{0,30}\\b(?:earn|paid|commission|get|rm)\\b",
+    "\\b(?:kerja (?:sambilan|separuh masa|part ?time|dari rumah|online|dalam talian)|kerja mudah|tugasan (?:mudah|ringkas|online)|tiada pengalaman|tanpa pengalaman)\\b",
+    "\\b(?:top[- ]?up|tambah nilai|prepay|prabayar|recharge)\\b.{0,40}\\b(?:unlock|withdraw|get back|buka|keluarkan|dapat)\\b",
+    "\\b(?:no interview|tanpa temuduga)\\b",
+    "\\b(?:pendapatan|gaji|komisen|upah)\\b.{0,25}\\brm ?\\d[\\d,.]*.{0,20}\\b(?:sehari|harian|seminggu|setiap hari)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Offers easy money for simple tasks",
+    "ms": "Menawarkan wang mudah untuk tugasan ringkas"
+   },
+   "why": {
+    "en": "Task scams pay small amounts first, then ask you to top up to unlock your earnings.",
+    "ms": "Penipuan tugasan membayar sedikit dahulu, kemudian meminta anda menambah wang untuk membuka pendapatan."
+   }
+  },
+  {
+   "id": "delivery",
+   "contextOnly": false,
+   "weight": 0.95,
+   "categories": {
+    "delivery": 1.0
+   },
+   "patterns": [
+    "\\b(?:parcel|package|shipment|delivery|item)\\b.{0,50}\\b(?:held|on hold|failed|unable|could not|unsuccessful|pending|detained|customs|returned|incomplete address|update your address|redelivery)\\b",
+    "\\b(?:bungkusan|parcel|penghantaran|barang|kiriman)\\b.{0,50}\\b(?:ditahan|gagal|tertangguh|tidak (?:dapat|berjaya)|dipulangkan|kastam|alamat (?:tidak lengkap|salah)|kemas\\s*kini alamat|penghantaran semula)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Claims there is a problem with a parcel",
+    "ms": "Mendakwa ada masalah dengan bungkusan"
+   },
+   "why": {
+    "en": "Look up the tracking number in the courier's own app. Couriers do not collect fees through a link in an SMS.",
+    "ms": "Semak nombor penjejakan dalam aplikasi rasmi kurier. Kurier tidak mengutip bayaran melalui pautan SMS."
+   }
+  },
+  {
+   "id": "loan",
+   "contextOnly": false,
+   "weight": 1.1,
+   "categories": {
+    "loan": 1.0
+   },
+   "patterns": [
+    "\\b(?:instant|fast|easy|quick|guaranteed|pre-?approved)\\s*(?:approval\\s*)?(?:personal\\s*)?loans?\\b",
+    "\\bloans?\\b.{0,40}\\b(?:approved|no (?:ccris|ctos|documents?|guarantor|credit check)|blacklist(?:ed)?|low interest)\\b",
+    "\\bpinjaman\\b.{0,40}\\b(?:segera|lulus|mudah|cepat|tanpa|blacklist|senarai hitam|kadar rendah|faedah rendah|diluluskan)\\b",
+    "\\b(?:tanpa|tiada|tak semak|masalah) (?:ccris|ctos|penjamin|dokumen)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Offers a loan with no checks",
+    "ms": "Menawarkan pinjaman tanpa semakan"
+   },
+   "why": {
+    "en": "Licensed lenders check your records and never collect a fee before paying out.",
+    "ms": "Pemberi pinjaman berlesen menyemak rekod anda dan tidak mengutip bayaran sebelum pengeluaran."
+   }
+  },
+  {
+   "id": "family_emergency",
+   "contextOnly": false,
+   "weight": 1.3,
+   "categories": {
+    "family": 1.0
+   },
+   "patterns": [
+    "\\b(?:mum|mom|mummy|dad|daddy|papa|auntie|uncle|boss)\\b.{0,60}\\b(?:new number|lost my phone|phone (?:broke|broken|spoilt|died)|need money|lend me|borrow|help me (?:transfer|pay))\\b",
+    "\\b(?:this is my new number|changed my number|using a friend'?s phone)\\b",
+    "\\b(?:accident|hospital|surgery|stranded|detained)\\b.{0,60}\\b(?:money|transfer|deposit|pay|rm ?\\d)",
+    "\\b(?:mak|ibu|ayah|abah|bapa|kakak|abang|makcik|pakcik|bos)\\b.{0,60}\\b(?:nombor baru|no baru|telefon (?:rosak|hilang)|fon (?:rosak|hilang)|perlu(?:kan)? duit|pinjam (?:duit|wang)|tolong (?:transfer|bank[- ]?in|bayar(?:kan)?))\\b",
+    "\\b(?:ini nombor baru|tukar nombor|guna (?:telefon|fon) kawan)\\b",
+    "\\b(?:kemalangan|hospital|pembedahan|masuk wad)\\b.{0,60}\\b(?:duit|wang|transfer|deposit|bayar|rm ?\\d)"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Poses as family or a friend in trouble",
+    "ms": "Menyamar sebagai keluarga atau rakan yang susah"
+   },
+   "why": {
+    "en": "Call the person on the number you already have before sending anything.",
+    "ms": "Hubungi orang itu melalui nombor sedia ada sebelum menghantar apa-apa."
+   }
+  },
+  {
+   "id": "secrecy",
+   "contextOnly": false,
+   "weight": 1.1,
+   "categories": {
+    "authority_impersonation": 0.6,
+    "general": 0.2
+   },
+   "patterns": [
+    "\\b(?:do not|don't|dont|never) (?:tell|inform|discuss|mention)\\b.{0,30}\\b(?:anyone|anybody|family|bank|police|husband|wife|parents|others)\\b",
+    "\\b(?:keep (?:this|it) (?:secret|confidential|private)|strictly confidential|stay on the (?:line|phone|call)|do not hang up|don't hang up)\\b",
+    "\\bjangan (?:beritahu|bagitahu|maklumkan|cerita|bincang)\\b.{0,30}\\b(?:sesiapa|orang lain|keluarga|bank|polis|suami|isteri|siapa)\\b",
+    "\\b(?:rahsiakan|sulit dan persendirian|jangan letak (?:telefon|panggilan))\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Tells you to keep it secret",
+    "ms": "Menyuruh anda merahsiakannya"
+   },
+   "why": {
+    "en": "Secrecy keeps you away from the people who would spot the scam.",
+    "ms": "Kerahsiaan menjauhkan anda daripada orang yang boleh mengesan penipuan itu."
+   }
+  },
+  {
+   "id": "app_install",
+   "contextOnly": false,
+   "weight": 1.5,
+   "categories": {
+    "malware": 1.0
+   },
+   "patterns": [
+    "\\S+\\.apk\\b|\\bapk\\b",
+    "\\b(?:download|install)\\b.{0,30}\\b(?:this|the|our|attached)\\b.{0,20}\\b(?:app|application|file)\\b",
+    "\\b(?:muat turun|pasang|install|download)\\b.{0,30}\\b(?:aplikasi|app|fail) (?:ini|kami|di bawah|berikut|yang dilampirkan)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Wants you to install an app outside Google Play",
+    "ms": "Mahu anda memasang aplikasi di luar Google Play"
+   },
+   "why": {
+    "en": "APK files sent by chat are a common way to read your SMS and steal OTPs.",
+    "ms": "Fail APK yang dihantar melalui chat ialah cara biasa untuk membaca SMS dan mencuri OTP."
+   }
+  },
+  {
+   "id": "remote_access",
+   "contextOnly": false,
+   "weight": 1.7,
+   "categories": {
+    "remote_access": 1.0
+   },
+   "patterns": [
+    "\\b(?:anydesk|teamviewer|quicksupport|rustdesk|airdroid|screen[- ]?shar(?:e|ing)|share your screen|kongsi skrin|kongsikan skrin)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Asks for control of your screen",
+    "ms": "Meminta kawalan skrin anda"
+   },
+   "why": {
+    "en": "Screen-sharing lets a stranger watch you log in to your bank.",
+    "ms": "Perkongsian skrin membolehkan orang asing melihat anda log masuk ke bank."
+   }
+  },
+  {
+   "id": "untraceable_payment",
+   "contextOnly": false,
+   "weight": 1.2,
+   "categories": {
+    "investment": 0.4,
+    "general": 0.3
+   },
+   "patterns": [
+    "\\b(?:usdt|bitcoin|btc|ethereum|crypto wallet|gift cards?|itunes card|google play card|steam card|(?:tng|touch ?'?n ?go) (?:reload )?pin|reload pin|pin tambah nilai|kad hadiah|dompet kripto)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Wants payment that cannot be reversed",
+    "ms": "Mahu bayaran yang tidak boleh ditarik balik"
+   },
+   "why": {
+    "en": "Crypto and gift cards are favoured because banks cannot freeze or recall them.",
+    "ms": "Kripto dan kad hadiah digemari kerana bank tidak boleh membekukan atau menariknya balik."
+   }
+  },
+  {
+   "id": "click_link",
+   "contextOnly": false,
+   "weight": 0.7,
+   "categories": {
+    "phishing": 0.6
+   },
+   "patterns": [
+    "\\b(?:click|tap|visit|log ?in|sign ?in|verify|update|confirm|follow|open)\\b.{0,50}(?:\\blink\\b|\\bhttps?://|\\bwww\\.|\\burl\\b|\\bbelow\\b|\\bhere\\b)",
+    "\\b(?:klik|tekan|layari|lawati|log masuk|sahkan|kemas\\s*kini|buka|semak)\\b.{0,50}(?:\\bpautan\\b|\\blink\\b|\\bhttps?://|\\bwww\\.|\\bdi sini\\b|\\bdi bawah\\b)"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Pushes you to open a link",
+    "ms": "Mendesak anda membuka pautan"
+   },
+   "why": {
+    "en": "Open the company's app or type its address yourself instead of tapping a link.",
+    "ms": "Buka aplikasi syarikat atau taip alamatnya sendiri dan bukannya menekan pautan."
+   }
+  },
+  {
+   "id": "aid_refund",
+   "contextOnly": false,
+   "weight": 1.0,
+   "categories": {
+    "aid_refund": 1.0
+   },
+   "patterns": [
+    "\\b(?:refund|rebate|subsidy|cash aid|cash assistance|tax return|government aid|relief fund|compensation)\\b.{0,50}\\b(?:claim|eligible|approved|apply|entitled|pending|register|unclaimed|verify)\\b",
+    "\\b(?:claim|eligible for|entitled to)\\b.{0,30}\\b(?:refund|rebate|subsidy|cash aid|compensation|government aid)\\b",
+    "\\b(?:bantuan(?: tunai| kerajaan| khas)?|subsidi|rebat|bayaran balik|pulangan cukai|lebihan cukai|pampasan|str|sara)\\b.{0,50}\\b(?:tuntut|layak|diluluskan|mohon|daftar|tebus|belum dituntut|sahkan|menerima)\\b",
+    "\\b(?:rebat|subsidi)\\b.{0,40}\\b(?:tuntut|sahkan)\\b",
+    "\\b(?:tuntut|mohon|daftar|layak menerima)\\b.{0,30}\\b(?:bantuan|subsidi|rebat|bayaran balik|pampasan)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Offers aid, a refund or a rebate",
+    "ms": "Menawarkan bantuan, bayaran balik atau rebat"
+   },
+   "why": {
+    "en": "Apply for aid only by typing the official .gov.my address yourself. Payouts never need your card or OTP.",
+    "ms": "Mohon bantuan hanya dengan menaip sendiri alamat rasmi .gov.my. Pembayaran tidak memerlukan kad atau OTP anda."
+   }
+  },
+  {
+   "id": "deposit_first",
+   "contextOnly": false,
+   "weight": 1.1,
+   "categories": {
+    "purchase": 1.0
+   },
+   "patterns": [
+    "\\b(?:deposit|full payment|pay(?:ment)?|transfer)\\b.{0,20}\\b(?:first|upfront|in advance|before viewing)\\b",
+    "\\bno (?:cod|meet ?up|viewing)\\b",
+    "\\b(?:owner|landlord) (?:is )?(?:overseas|abroad|outstation)\\b",
+    "\\b(?:deposit|bayar(?:an)?(?: penuh)?|transfer)\\b.{0,20}\\b(?:dulu|dahulu|pendahuluan)\\b",
+    "\\b(?:tak boleh|tiada|tanpa|no) (?:cod|tengok rumah|jumpa)\\b",
+    "\\btuan rumah (?:outstation|luar negara|di luar)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Wants payment before you see the item",
+    "ms": "Mahu bayaran sebelum anda melihat barang"
+   },
+   "why": {
+    "en": "Fake sellers and landlords vanish after the deposit. Meet, view or use a platform that holds the money.",
+    "ms": "Penjual dan tuan rumah palsu hilang selepas deposit. Jumpa, lihat sendiri atau guna platform yang memegang wang."
+   }
+  },
+  {
+   "id": "romance_bait",
+   "contextOnly": false,
+   "weight": 0.8,
+   "categories": {
+    "romance": 1.0
+   },
+   "patterns": [
+    "\\b(?:wrong number|nice to meet you|you seem (?:nice|kind))\\b.{0,120}\\b(?:invest|trading|gold|crypto|forex|business)\\b",
+    "\\b(?:widow|inheritance|next of kin|donate)\\b.{0,80}\\b(?:million|usd|fund|account|bank)\\b",
+    "\\b(?:send|sent|post)\\b.{0,20}\\b(?:you|my dear|sayang)\\b.{0,20}\\b(?:gift|parcel|jewel|cash)\\b",
+    "\\b(?:salah nombor|selamat berkenalan)\\b.{0,120}\\b(?:labur|pelaburan|trading|emas|kripto|forex)\\b",
+    "\\b(?:balu|harta pusaka|waris|menderma|derma)\\b.{0,80}\\b(?:juta|usd|akaun|bank)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Stranger steering friendship towards money",
+    "ms": "Orang asing mengaitkan persahabatan dengan wang"
+   },
+   "why": {
+    "en": "Love and friendship scams start with a harmless chat and take weeks. Never send money to someone you have not met.",
+    "ms": "Penipuan cinta bermula dengan chat biasa dan mengambil masa berminggu. Jangan hantar wang kepada orang yang belum pernah ditemui."
+   }
+  },
+  {
+   "id": "move_channel",
+   "contextOnly": false,
+   "weight": 0.4,
+   "categories": {
+    "job": 0.3,
+    "investment": 0.3
+   },
+   "patterns": [
+    "\\b(?:add|contact|message|pm|dm|reach)\\b.{0,25}\\b(?:whatsapp|telegram|wechat|line id)\\b",
+    "\\b(?:wa\\.me|t\\.me)/\\S+",
+    "\\b(?:hubungi|tambah|mesej|pm|sertai|join)\\b.{0,25}\\b(?:whatsapp|telegram|wechat)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Moves the talk to another chat app",
+    "ms": "Mengalihkan perbualan ke aplikasi chat lain"
+   },
+   "why": {
+    "en": "Moving to a private chat takes you away from platforms that filter scams.",
+    "ms": "Berpindah ke chat peribadi menjauhkan anda daripada platform yang menapis penipuan."
+   }
+  }
+ ],
+ "categories": {
+  "bank_impersonation": {
+   "en": "Bank impersonation",
+   "ms": "Penyamaran bank"
+  },
+  "authority_impersonation": {
+   "en": "Fake officer or Macau scam",
+   "ms": "Pegawai palsu atau Macau scam"
+  },
+  "account_takeover": {
+   "en": "OTP or account theft",
+   "ms": "Kecurian OTP atau akaun"
+  },
+  "phishing": {
+   "en": "Phishing link",
+   "ms": "Pautan pancingan data"
+  },
+  "prize": {
+   "en": "Prize scam",
+   "ms": "Penipuan hadiah"
+  },
+  "investment": {
+   "en": "Investment scam",
+   "ms": "Penipuan pelaburan"
+  },
+  "job": {
+   "en": "Job or task scam",
+   "ms": "Penipuan kerja atau tugasan"
+  },
+  "delivery": {
+   "en": "Fake delivery",
+   "ms": "Penghantaran palsu"
+  },
+  "loan": {
+   "en": "Loan scam",
+   "ms": "Penipuan pinjaman"
+  },
+  "family": {
+   "en": "Fake family emergency",
+   "ms": "Kecemasan keluarga palsu"
+  },
+  "aid_refund": {
+   "en": "Fake aid or refund",
+   "ms": "Bantuan atau bayaran balik palsu"
+  },
+  "purchase": {
+   "en": "Fake sale or rental",
+   "ms": "Jualan atau sewaan palsu"
+  },
+  "romance": {
+   "en": "Love or friendship scam",
+   "ms": "Penipuan cinta atau persahabatan"
+  },
+  "malware": {
+   "en": "Harmful app",
+   "ms": "Aplikasi berbahaya"
+  },
+  "remote_access": {
+   "en": "Remote access scam",
+   "ms": "Penipuan akses jauh"
+  },
+  "payment_qr": {
+   "en": "Payment QR code",
+   "ms": "Kod QR pembayaran"
+  },
+  "phone": {
+   "en": "Phone number",
+   "ms": "Nombor telefon"
+  },
+  "general": {
+   "en": "Suspicious request",
+   "ms": "Permintaan mencurigakan"
+  },
+  "none": {
+   "en": "No clear scam pattern",
+   "ms": "Tiada corak penipuan yang jelas"
+  }
+ },
+ "urlIndicators": {
+  "official_domain": {
+   "weight": 0,
+   "title": {
+    "en": "Matches an official address we know",
+    "ms": "Sepadan dengan alamat rasmi yang kami ketahui"
+   },
+   "why": {
+    "en": "The address belongs to {brand}. Still check that you reached it on purpose.",
+    "ms": "Alamat ini milik {brand}. Tetap pastikan anda membukanya dengan sengaja."
+   }
+  },
+  "brand_lookalike": {
+   "weight": 1.6,
+   "title": {
+    "en": "Imitates a known brand",
+    "ms": "Meniru jenama terkenal"
+   },
+   "why": {
+    "en": "This looks like {brand}, but the real address is {official}.",
+    "ms": "Ini kelihatan seperti {brand}, tetapi alamat sebenar ialah {official}."
+   }
+  },
+  "homograph": {
+   "weight": 1.5,
+   "title": {
+    "en": "Uses look-alike letters",
+    "ms": "Menggunakan huruf serupa"
+   },
+   "why": {
+    "en": "Some characters come from another alphabet and only look like normal letters.",
+    "ms": "Sesetengah aksara berasal daripada abjad lain dan hanya kelihatan seperti huruf biasa."
+   }
+  },
+  "punycode": {
+   "weight": 0.8,
+   "title": {
+    "en": "Encoded international address",
+    "ms": "Alamat antarabangsa berkod"
+   },
+   "why": {
+    "en": "An xn-- address can hide foreign characters.",
+    "ms": "Alamat xn-- boleh menyembunyikan aksara asing."
+   }
+  },
+  "ip_host": {
+   "weight": 1.3,
+   "title": {
+    "en": "Uses a bare number instead of a name",
+    "ms": "Menggunakan nombor dan bukannya nama"
+   },
+   "why": {
+    "en": "Real businesses use a domain name, not an IP address.",
+    "ms": "Perniagaan sebenar menggunakan nama domain, bukan alamat IP."
+   }
+  },
+  "userinfo": {
+   "weight": 1.4,
+   "title": {
+    "en": "Hides the real address after an @",
+    "ms": "Menyembunyikan alamat sebenar selepas @"
+   },
+   "why": {
+    "en": "Everything before the @ is a decoy. The page opens at {host}.",
+    "ms": "Semua sebelum @ ialah umpan. Laman dibuka di {host}."
+   }
+  },
+  "shortener": {
+   "weight": 0.6,
+   "title": {
+    "en": "Shortened link",
+    "ms": "Pautan dipendekkan"
+   },
+   "why": {
+    "en": "The real destination is hidden until you open it.",
+    "ms": "Destinasi sebenar tersembunyi sehingga anda membukanya."
+   }
+  },
+  "risky_tld": {
+   "weight": 0.55,
+   "title": {
+    "en": "Ending often used in throwaway sites",
+    "ms": "Akhiran yang kerap digunakan laman sementara"
+   },
+   "why": {
+    "en": ".{tld} names are cheap and appear often in scam campaigns. Many honest sites use them too.",
+    "ms": "Nama .{tld} murah dan kerap muncul dalam kempen penipuan. Banyak laman jujur turut menggunakannya."
+   }
+  },
+  "many_subdomains": {
+   "weight": 0.35,
+   "title": {
+    "en": "Unusually long chain of names",
+    "ms": "Rantaian nama yang luar biasa panjang"
+   },
+   "why": {
+    "en": "The part that counts is {domain}, near the end.",
+    "ms": "Bahagian yang penting ialah {domain}, berhampiran hujung."
+   }
+  },
+  "many_hyphens": {
+   "weight": 0.35,
+   "title": {
+    "en": "Several hyphens in the name",
+    "ms": "Beberapa sempang dalam nama"
+   },
+   "why": {
+    "en": "Scam sites often join trusted words with hyphens.",
+    "ms": "Laman penipuan sering menggabungkan perkataan dipercayai dengan sempang."
+   }
+  },
+  "no_https": {
+   "weight": 0.4,
+   "title": {
+    "en": "Not encrypted",
+    "ms": "Tidak disulitkan"
+   },
+   "why": {
+    "en": "Anything typed on this page can be read by others on the network.",
+    "ms": "Apa yang ditaip di laman ini boleh dibaca oleh orang lain dalam rangkaian."
+   }
+  },
+  "https_note": {
+   "weight": 0,
+   "title": {
+    "en": "Encrypted connection",
+    "ms": "Sambungan disulitkan"
+   },
+   "why": {
+    "en": "HTTPS only protects data in transit. Scam sites use it too, so it is not a sign of trust.",
+    "ms": "HTTPS hanya melindungi data semasa dihantar. Laman penipuan juga menggunakannya, jadi ia bukan tanda dipercayai."
+   }
+  },
+  "sensitive_words": {
+   "weight": 0.4,
+   "title": {
+    "en": "Address talks about logins or claims",
+    "ms": "Alamat menyebut log masuk atau tuntutan"
+   },
+   "why": {
+    "en": "Words like {words} are placed in addresses to look official.",
+    "ms": "Perkataan seperti {words} diletakkan dalam alamat supaya kelihatan rasmi."
+   }
+  },
+  "redirect_param": {
+   "weight": 0.5,
+   "title": {
+    "en": "Can forward you elsewhere",
+    "ms": "Boleh mengalihkan anda"
+   },
+   "why": {
+    "en": "The address carries a second address inside it.",
+    "ms": "Alamat ini membawa alamat kedua di dalamnya."
+   }
+  },
+  "personal_param": {
+   "weight": 0.3,
+   "title": {
+    "en": "Carries personal data",
+    "ms": "Membawa data peribadi"
+   },
+   "why": {
+    "en": "The link seems to contain an email, phone number or token.",
+    "ms": "Pautan ini kelihatan mengandungi e-mel, nombor telefon atau token."
+   }
+  },
+  "odd_port": {
+   "weight": 0.5,
+   "title": {
+    "en": "Unusual port",
+    "ms": "Port luar biasa"
+   },
+   "why": {
+    "en": "Public websites rarely use port {port}.",
+    "ms": "Laman web awam jarang menggunakan port {port}."
+   }
+  },
+  "apk_download": {
+   "weight": 1.6,
+   "title": {
+    "en": "Downloads an Android app",
+    "ms": "Memuat turun aplikasi Android"
+   },
+   "why": {
+    "en": "Installing apps from links bypasses Google Play checks.",
+    "ms": "Memasang aplikasi daripada pautan memintas semakan Google Play."
+   }
+  },
+  "very_long": {
+   "weight": 0.2,
+   "title": {
+    "en": "Very long address",
+    "ms": "Alamat sangat panjang"
+   },
+   "why": {
+    "en": "Length is used to push the real domain out of view.",
+    "ms": "Kepanjangan digunakan untuk menyembunyikan domain sebenar."
+   }
+  },
+  "new_domain": {
+   "weight": 1.3,
+   "title": {
+    "en": "Registered very recently",
+    "ms": "Baru didaftarkan"
+   },
+   "why": {
+    "en": "This domain is {days} days old. Scam sites are usually new.",
+    "ms": "Domain ini berusia {days} hari. Laman penipuan biasanya baharu."
+   }
+  },
+  "young_domain": {
+   "weight": 0.5,
+   "title": {
+    "en": "Registered in the last six months",
+    "ms": "Didaftarkan dalam enam bulan lalu"
+   },
+   "why": {
+    "en": "This domain is {days} days old.",
+    "ms": "Domain ini berusia {days} hari."
+   }
+  },
+  "older_domain": {
+   "weight": 0,
+   "title": {
+    "en": "Established domain",
+    "ms": "Domain yang mantap"
+   },
+   "why": {
+    "en": "Registered {days} days ago. Old domains can still be hacked or misused.",
+    "ms": "Didaftarkan {days} hari lalu. Domain lama masih boleh digodam atau disalah guna."
+   }
+  },
+  "malformed": {
+   "weight": 0.5,
+   "title": {
+    "en": "Not a valid web address",
+    "ms": "Bukan alamat web yang sah"
+   },
+   "why": {
+    "en": "We could not read this as a normal address.",
+    "ms": "Kami tidak dapat membaca ini sebagai alamat biasa."
+   }
+  }
+ },
+ "phoneIndicators": {
+  "official_line": {
+   "weight": 0,
+   "title": {
+    "en": "Published official line",
+    "ms": "Talian rasmi yang diterbitkan"
+   },
+   "why": {
+    "en": "This is the published number for {name}. Caller ID can be faked, so hang up and dial it yourself.",
+    "ms": "Ini nombor yang diterbitkan untuk {name}. ID pemanggil boleh dipalsukan, jadi letak telefon dan dail sendiri."
+   }
+  },
+  "invalid_number": {
+   "weight": 0.5,
+   "title": {
+    "en": "Not a valid number",
+    "ms": "Nombor tidak sah"
+   },
+   "why": {
+    "en": "The length or prefix does not fit any known numbering plan.",
+    "ms": "Panjang atau awalan tidak sepadan dengan mana-mana pelan penomboran."
+   }
+  },
+  "foreign_number": {
+   "weight": 0.2,
+   "title": {
+    "en": "Number from outside Malaysia",
+    "ms": "Nombor dari luar Malaysia"
+   },
+   "why": {
+    "en": "Registered in {country}. Unexpected if the caller says they are from a Malaysian bank or agency.",
+    "ms": "Didaftarkan di {country}. Luar jangkaan jika pemanggil mendakwa dari bank atau agensi Malaysia."
+   }
+  },
+  "premium_rate": {
+   "weight": 0.6,
+   "title": {
+    "en": "Premium-rate number",
+    "ms": "Nombor kadar premium"
+   },
+   "why": {
+    "en": "Calling back may cost far more than a normal call.",
+    "ms": "Menghubungi semula mungkin jauh lebih mahal daripada panggilan biasa."
+   }
+  },
+  "repeated_digits": {
+   "weight": 0.2,
+   "title": {
+    "en": "Unusual repeating pattern",
+    "ms": "Corak berulang luar biasa"
+   },
+   "why": {
+    "en": "Spoofed numbers sometimes use repeated digits. This is weak evidence.",
+    "ms": "Nombor palsu kadangkala menggunakan digit berulang. Ini bukti yang lemah."
+   }
+  },
+  "unknown_number": {
+   "weight": 0,
+   "title": {
+    "en": "No record found",
+    "ms": "Tiada rekod ditemui"
+   },
+   "why": {
+    "en": "Not finding a number does not make it safe or unsafe. Check it on Semak Mule.",
+    "ms": "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Semak di Semak Mule."
+   }
+  }
+ },
+ "qrIndicators": {
+  "qr_payment": {
+   "weight": 0,
+   "title": {
+    "en": "Payment QR code",
+    "ms": "Kod QR pembayaran"
+   },
+   "why": {
+    "en": "Paying here sends money to {name}. Make sure this is who you mean to pay.",
+    "ms": "Membayar di sini menghantar wang kepada {name}. Pastikan ini penerima yang anda maksudkan."
+   }
+  },
+  "qr_crc_bad": {
+   "weight": 1.2,
+   "title": {
+    "en": "Payment code is damaged or altered",
+    "ms": "Kod pembayaran rosak atau diubah"
+   },
+   "why": {
+    "en": "The built-in checksum does not match its contents.",
+    "ms": "Semakan terbina dalam tidak sepadan dengan kandungannya."
+   }
+  },
+  "qr_no_name": {
+   "weight": 0.7,
+   "title": {
+    "en": "No recipient name in the code",
+    "ms": "Tiada nama penerima dalam kod"
+   },
+   "why": {
+    "en": "A shop's payment QR normally carries the business name.",
+    "ms": "QR pembayaran kedai biasanya membawa nama perniagaan."
+   }
+  },
+  "qr_foreign": {
+   "weight": 0.4,
+   "title": {
+    "en": "Recipient outside Malaysia",
+    "ms": "Penerima di luar Malaysia"
+   },
+   "why": {
+    "en": "The code is registered in {country}.",
+    "ms": "Kod ini didaftarkan di {country}."
+   }
+  },
+  "qr_wifi": {
+   "weight": 0.4,
+   "title": {
+    "en": "Joins a Wi-Fi network",
+    "ms": "Menyertai rangkaian Wi-Fi"
+   },
+   "why": {
+    "en": "Joining {name} lets its owner see where you connect.",
+    "ms": "Menyertai {name} membolehkan pemiliknya melihat sambungan anda."
+   }
+  },
+  "qr_phone": {
+   "weight": 0.1,
+   "title": {
+    "en": "Starts a call or SMS",
+    "ms": "Memulakan panggilan atau SMS"
+   },
+   "why": {
+    "en": "Scanning would contact {name}.",
+    "ms": "Mengimbas akan menghubungi {name}."
+   }
+  },
+  "qr_text": {
+   "weight": 0,
+   "title": {
+    "en": "Plain text",
+    "ms": "Teks biasa"
+   },
+   "why": {
+    "en": "The code holds text, not a link.",
+    "ms": "Kod ini mengandungi teks, bukan pautan."
+   }
+  }
+ },
+ "intelText": {
+  "confirmed_match": {
+   "en": "On a verified alert list",
+   "ms": "Dalam senarai amaran yang disahkan"
+  },
+  "community_report": {
+   "en": "Reported by other users",
+   "ms": "Dilaporkan oleh pengguna lain"
+  },
+  "model_language": {
+   "en": "Wording resembles known scams",
+   "ms": "Ayat menyerupai penipuan yang diketahui"
+  },
+  "model_language_why": {
+   "en": "The language model weighed these words most: {words}.",
+   "ms": "Model bahasa memberi pemberat paling tinggi kepada: {words}."
+  },
+  "confirmed_match_why": {
+   "en": "Listed by {source} as “{name}”.",
+   "ms": "Disenaraikan oleh {source} sebagai “{name}”."
+  },
+  "community_report_why": {
+   "en": "{count} unverified reports from users. Nobody has confirmed them.",
+   "ms": "{count} laporan pengguna yang belum disahkan. Tiada sesiapa mengesahkannya."
+  }
+ },
+ "brands": [
+  {
+   "name": "Maybank",
+   "tokens": [
+    "maybank",
+    "maybank2u",
+    "m2u"
+   ],
+   "domains": [
+    "maybank.com",
+    "maybank2u.com.my",
+    "maybank.com.my"
+   ]
+  },
+  {
+   "name": "CIMB",
+   "tokens": [
+    "cimb",
+    "cimbclicks"
+   ],
+   "domains": [
+    "cimb.com",
+    "cimb.com.my",
+    "cimbclicks.com.my"
+   ]
+  },
+  {
+   "name": "Public Bank",
+   "tokens": [
+    "publicbank",
+    "pbebank"
+   ],
+   "domains": [
+    "publicbank.com.my",
+    "pbebank.com",
+    "publicbankgroup.com"
+   ]
+  },
+  {
+   "name": "RHB",
+   "tokens": [
+    "rhbgroup",
+    "rhbbank"
+   ],
+   "domains": [
+    "rhbgroup.com"
+   ]
+  },
+  {
+   "name": "Hong Leong Bank",
+   "tokens": [
+    "hongleong",
+    "hlb"
+   ],
+   "domains": [
+    "hlb.com.my",
+    "hongleongconnect.my"
+   ]
+  },
+  {
+   "name": "AmBank",
+   "tokens": [
+    "ambank",
+    "ambankgroup"
+   ],
+   "domains": [
+    "ambank.com.my",
+    "ambankgroup.com"
+   ]
+  },
+  {
+   "name": "Bank Islam",
+   "tokens": [
+    "bankislam"
+   ],
+   "domains": [
+    "bankislam.com",
+    "bankislam.com.my",
+    "bankislam.biz"
+   ]
+  },
+  {
+   "name": "BSN",
+   "tokens": [
+    "mybsn"
+   ],
+   "domains": [
+    "bsn.com.my",
+    "mybsn.com.my"
+   ]
+  },
+  {
+   "name": "Bank Rakyat",
+   "tokens": [
+    "bankrakyat",
+    "irakyat"
+   ],
+   "domains": [
+    "bankrakyat.com.my",
+    "irakyat.com.my"
+   ]
+  },
+  {
+   "name": "Bank Negara Malaysia",
+   "tokens": [
+    "banknegara",
+    "bnm"
+   ],
+   "domains": [
+    "bnm.gov.my"
+   ]
+  },
+  {
+   "name": "Touch 'n Go",
+   "tokens": [
+    "touchngo",
+    "tngdigital",
+    "tngewallet"
+   ],
+   "domains": [
+    "touchngo.com.my",
+    "tngdigital.com.my"
+   ]
+  },
+  {
+   "name": "Pos Malaysia",
+   "tokens": [
+    "posmalaysia",
+    "poslaju"
+   ],
+   "domains": [
+    "pos.com.my",
+    "poslaju.com.my"
+   ]
+  },
+  {
+   "name": "J&T Express",
+   "tokens": [
+    "jtexpress"
+   ],
+   "domains": [
+    "jtexpress.my",
+    "jtexpress.com.my"
+   ]
+  },
+  {
+   "name": "LHDN",
+   "tokens": [
+    "lhdn",
+    "hasil",
+    "mytax"
+   ],
+   "domains": [
+    "hasil.gov.my"
+   ]
+  },
+  {
+   "name": "KWSP",
+   "tokens": [
+    "kwsp"
+   ],
+   "domains": [
+    "kwsp.gov.my"
+   ]
+  },
+  {
+   "name": "PDRM",
+   "tokens": [
+    "pdrm",
+    "semakmule"
+   ],
+   "domains": [
+    "rmp.gov.my"
+   ]
+  },
+  {
+   "name": "MySejahtera",
+   "tokens": [
+    "mysejahtera"
+   ],
+   "domains": [
+    "mysejahtera.malaysia.gov.my",
+    "malaysia.gov.my"
+   ]
+  },
+  {
+   "name": "Tenaga Nasional",
+   "tokens": [
+    "tnb",
+    "mytnb"
+   ],
+   "domains": [
+    "tnb.com.my",
+    "mytnb.com.my"
+   ]
+  },
+  {
+   "name": "Shopee",
+   "tokens": [
+    "shopee"
+   ],
+   "domains": [
+    "shopee.com.my",
+    "shopee.com",
+    "shopee.sg",
+    "shp.ee"
+   ]
+  },
+  {
+   "name": "Lazada",
+   "tokens": [
+    "lazada"
+   ],
+   "domains": [
+    "lazada.com.my",
+    "lazada.com"
+   ]
+  },
+  {
+   "name": "Grab",
+   "tokens": [
+    "grabpay"
+   ],
+   "domains": [
+    "grab.com"
+   ]
+  },
+  {
+   "name": "WhatsApp",
+   "tokens": [
+    "whatsapp"
+   ],
+   "domains": [
+    "whatsapp.com",
+    "wa.me"
+   ]
+  },
+  {
+   "name": "Telegram",
+   "tokens": [
+    "telegram"
+   ],
+   "domains": [
+    "telegram.org",
+    "t.me",
+    "telegram.me"
+   ]
+  },
+  {
+   "name": "Facebook",
+   "tokens": [
+    "facebook"
+   ],
+   "domains": [
+    "facebook.com",
+    "fb.com"
+   ]
+  },
+  {
+   "name": "Google",
+   "tokens": [
+    "google"
+   ],
+   "domains": [
+    "google.com",
+    "google.com.my",
+    "goo.gl"
+   ]
+  },
+  {
+   "name": "Apple",
+   "tokens": [
+    "icloud",
+    "appleid"
+   ],
+   "domains": [
+    "apple.com",
+    "icloud.com"
+   ]
+  },
+  {
+   "name": "Microsoft",
+   "tokens": [
+    "microsoft",
+    "outlook365"
+   ],
+   "domains": [
+    "microsoft.com",
+    "live.com",
+    "office.com",
+    "microsoftonline.com"
+   ]
+  },
+  {
+   "name": "PayPal",
+   "tokens": [
+    "paypal"
+   ],
+   "domains": [
+    "paypal.com"
+   ]
+  },
+  {
+   "name": "Netflix",
+   "tokens": [
+    "netflix"
+   ],
+   "domains": [
+    "netflix.com"
+   ]
+  }
+ ],
+ "suffixes": [
+  "com.my",
+  "gov.my",
+  "org.my",
+  "net.my",
+  "edu.my",
+  "mil.my",
+  "name.my",
+  "co.uk",
+  "org.uk",
+  "ac.uk",
+  "com.sg",
+  "gov.sg",
+  "co.id",
+  "go.id",
+  "or.id",
+  "com.au",
+  "com.cn",
+  "com.hk",
+  "co.jp",
+  "co.kr",
+  "com.br",
+  "com.tr",
+  "com.ph",
+  "com.vn",
+  "co.th",
+  "in.th",
+  "co.in",
+  "com.tw",
+  "com.ng",
+  "co.za"
+ ],
+ "riskyTlds": [
+  "xyz",
+  "top",
+  "click",
+  "icu",
+  "vip",
+  "shop",
+  "live",
+  "cc",
+  "buzz",
+  "cfd",
+  "sbs",
+  "online",
+  "site",
+  "info",
+  "club",
+  "work",
+  "link",
+  "rest",
+  "cyou",
+  "monster",
+  "quest",
+  "pw",
+  "tk",
+  "ml",
+  "ga",
+  "cf",
+  "gq",
+  "bond",
+  "lol",
+  "cam",
+  "fun",
+  "win",
+  "bid",
+  "loan",
+  "men",
+  "store",
+  "website",
+  "space"
+ ],
+ "shorteners": [
+  "bit.ly",
+  "tinyurl.com",
+  "goo.gl",
+  "t.co",
+  "is.gd",
+  "cutt.ly",
+  "rb.gy",
+  "ow.ly",
+  "shorturl.at",
+  "s.id",
+  "rebrand.ly",
+  "tiny.cc",
+  "v.gd",
+  "t.ly",
+  "shorturl.asia",
+  "linktr.ee",
+  "buff.ly",
+  "bitly.ws",
+  "qrco.de",
+  "me-qr.com"
+ ],
+ "sensitiveWords": [
+  "login",
+  "log-in",
+  "signin",
+  "verify",
+  "verification",
+  "secure",
+  "account",
+  "update",
+  "otp",
+  "tac",
+  "claim",
+  "reward",
+  "bonus",
+  "refund",
+  "unlock",
+  "suspend",
+  "confirm",
+  "wallet",
+  "bantuan",
+  "tuntut",
+  "sahkan",
+  "hadiah",
+  "tebus",
+  "percuma",
+  "subsidi",
+  "akaun"
+ ],
+ "redirectParams": [
+  "url",
+  "redirect",
+  "redirect_uri",
+  "redirect_url",
+  "next",
+  "return",
+  "returnurl",
+  "goto",
+  "dest",
+  "destination",
+  "continue",
+  "target",
+  "u",
+  "link"
+ ],
+ "personalParams": [
+  "email",
+  "phone",
+  "mobile",
+  "ic",
+  "nric",
+  "token",
+  "acc",
+  "account",
+  "card",
+  "msisdn",
+  "user"
+ ],
+ "actions": {
+  "stop_contact": {
+   "en": "Do not reply or call back.",
+   "ms": "Jangan balas atau hubungi semula."
+  },
+  "no_code": {
+   "en": "Do not share any OTP, PIN or password.",
+   "ms": "Jangan kongsi sebarang OTP, PIN atau kata laluan."
+  },
+  "no_link": {
+   "en": "Do not open the link.",
+   "ms": "Jangan buka pautan itu."
+  },
+  "no_pay": {
+   "en": "Do not send money until you have checked by another route.",
+   "ms": "Jangan hantar wang sehingga anda menyemak melalui cara lain."
+  },
+  "call_official": {
+   "en": "Call the company on the number from its official website or the back of your card.",
+   "ms": "Hubungi syarikat melalui nombor di laman web rasmi atau di belakang kad anda."
+  },
+  "semak_mule": {
+   "en": "Check the phone or account number on PDRM's Semak Mule.",
+   "ms": "Semak nombor telefon atau akaun di Semak Mule PDRM."
+  },
+  "call_family": {
+   "en": "Call your relative on the number you already have.",
+   "ms": "Hubungi ahli keluarga melalui nombor sedia ada."
+  },
+  "check_licence": {
+   "en": "Look up the company on Bank Negara's Financial Consumer Alert list and the Securities Commission's alert list.",
+   "ms": "Semak syarikat di senarai Amaran Pengguna Kewangan Bank Negara dan senarai amaran Suruhanjaya Sekuriti."
+  },
+  "no_install": {
+   "en": "Do not install the file. If you did, turn off mobile data and Wi-Fi now, then call your bank.",
+   "ms": "Jangan pasang fail itu. Jika sudah, matikan data mudah alih dan Wi-Fi sekarang, kemudian hubungi bank."
+  },
+  "check_app": {
+   "en": "Check the status inside the courier's own app.",
+   "ms": "Semak status dalam aplikasi rasmi kurier."
+  },
+  "block_report": {
+   "en": "Block the sender, then report it.",
+   "ms": "Sekat penghantar, kemudian laporkan."
+  },
+  "ask_someone": {
+   "en": "Show it to someone you trust before you decide.",
+   "ms": "Tunjukkan kepada orang yang dipercayai sebelum membuat keputusan."
+  },
+  "stay_alert": {
+   "en": "Nothing here stood out, but a low score is not proof of safety. If it asks for money or codes later, scan again.",
+   "ms": "Tiada yang menonjol, tetapi skor rendah bukan bukti selamat. Jika ia meminta wang atau kod nanti, imbas semula."
+  },
+  "confirm_payee": {
+   "en": "Read the recipient name on the payment screen before you approve.",
+   "ms": "Baca nama penerima di skrin pembayaran sebelum meluluskan."
+  },
+  "already_paid": {
+   "en": "Already sent money or shared bank details? Call your bank and NSRC at 997 now.",
+   "ms": "Sudah menghantar wang atau berkongsi butiran bank? Hubungi bank anda dan NSRC di 997 sekarang."
+  }
+ },
+ "categoryActions": {
+  "bank_impersonation": [
+   "no_code",
+   "no_link",
+   "call_official"
+  ],
+  "authority_impersonation": [
+   "stop_contact",
+   "no_pay",
+   "call_official",
+   "semak_mule"
+  ],
+  "account_takeover": [
+   "no_code",
+   "call_official",
+   "block_report"
+  ],
+  "phishing": [
+   "no_link",
+   "no_code",
+   "call_official"
+  ],
+  "prize": [
+   "no_pay",
+   "stop_contact",
+   "block_report"
+  ],
+  "investment": [
+   "no_pay",
+   "check_licence",
+   "semak_mule"
+  ],
+  "job": [
+   "no_pay",
+   "stop_contact",
+   "semak_mule"
+  ],
+  "delivery": [
+   "no_link",
+   "check_app",
+   "block_report"
+  ],
+  "loan": [
+   "no_pay",
+   "check_licence",
+   "block_report"
+  ],
+  "family": [
+   "call_family",
+   "no_pay"
+  ],
+  "aid_refund": [
+   "no_link",
+   "no_code",
+   "call_official"
+  ],
+  "purchase": [
+   "no_pay",
+   "semak_mule",
+   "ask_someone"
+  ],
+  "romance": [
+   "no_pay",
+   "ask_someone",
+   "block_report"
+  ],
+  "malware": [
+   "no_install",
+   "block_report"
+  ],
+  "remote_access": [
+   "stop_contact",
+   "no_code",
+   "call_official"
+  ],
+  "payment_qr": [
+   "confirm_payee",
+   "semak_mule"
+  ],
+  "phone": [
+   "semak_mule",
+   "stop_contact"
+  ],
+  "general": [
+   "ask_someone",
+   "no_pay",
+   "block_report"
+  ],
+  "none": [
+   "stay_alert"
+  ]
+ },
+ "emergency": {
+  "verified_on": "2026-12-27",
+  "hotline": {
+   "name": "National Scam Response Centre (NSRC)",
+   "number": "997",
+   "hours": {
+    "en": "24 hours, every day",
+    "ms": "24 jam, setiap hari"
+   }
+  },
+  "police": {
+   "number": "999"
+  },
+  "sources": [
+   "https://www.malaysia.gov.my/en/categories/safety-community-and-law--order/cybersecurity/nsrc-997-hotline",
+   "https://www.thestar.com.my/news/nation/2026/03/03/national-scam-response-centre-now-running-247"
+  ],
+  "steps": [
+   {
+    "title": {
+     "en": "Call your bank's fraud line",
+     "ms": "Hubungi talian penipuan bank anda"
+    },
+    "body": {
+     "en": "Use the number on the back of your card. Ask them to freeze the account and stop the transfer.",
+     "ms": "Gunakan nombor di belakang kad anda. Minta mereka membekukan akaun dan menghentikan pindahan."
+    }
+   },
+   {
+    "title": {
+     "en": "Call NSRC at 997",
+     "ms": "Hubungi NSRC di 997"
+    },
+    "body": {
+     "en": "Open 24 hours. Call as soon as you can, ideally within 24 hours of the transfer.",
+     "ms": "Dibuka 24 jam. Hubungi secepat mungkin, sebaiknya dalam tempoh 24 jam selepas pindahan."
+    }
+   },
+   {
+    "title": {
+     "en": "Make a police report",
+     "ms": "Buat laporan polis"
+    },
+    "body": {
+     "en": "Go to the nearest station and bring the evidence. You may need the report to claim.",
+     "ms": "Pergi ke balai terdekat dan bawa bukti. Anda mungkin memerlukan laporan untuk tuntutan."
+    }
+   },
+   {
+    "title": {
+     "en": "Keep the evidence",
+     "ms": "Simpan bukti"
+    },
+    "body": {
+     "en": "Screenshot the chat, the number, the account and the receipt. Do not delete anything.",
+     "ms": "Tangkap skrin chat, nombor, akaun dan resit. Jangan padam apa-apa."
+    }
+   },
+   {
+    "title": {
+     "en": "Change your passwords",
+     "ms": "Tukar kata laluan"
+    },
+    "body": {
+     "en": "Start with online banking and email, from a different phone if you installed anything.",
+     "ms": "Mulakan dengan perbankan dalam talian dan e-mel, dari telefon lain jika anda memasang apa-apa."
+    }
+   }
+  ],
+  "links": [
+   {
+    "id": "semakmule",
+    "name": "Semak Mule (PDRM)",
+    "url": "https://semakmule.rmp.gov.my",
+    "what": {
+     "en": "Check a phone number, bank account or company",
+     "ms": "Semak nombor telefon, akaun bank atau syarikat"
+    }
+   },
+   {
+    "id": "bnm_fca",
+    "name": "Bank Negara Malaysia",
+    "url": "https://www.bnm.gov.my/fca",
+    "what": {
+     "en": "Financial Consumer Alert list",
+     "ms": "Senarai Amaran Pengguna Kewangan"
+    }
+   },
+   {
+    "id": "cyber999",
+    "name": "Cyber999 (CyberSecurity Malaysia)",
+    "url": "https://www.mycert.org.my",
+    "what": {
+     "en": "Report phishing sites and cyber incidents",
+     "ms": "Laporkan laman pancingan data dan insiden siber"
+    }
+   }
+  ]
+ },
+ "officialLines": [
+  {
+   "number": "997",
+   "name": "National Scam Response Centre"
+  },
+  {
+   "number": "999",
+   "name": "Malaysia Emergency Response Services"
+  },
+  {
+   "number": "+601300885465",
+   "name": "BNMLINK (Bank Negara Malaysia)",
+   "alt": "1300885465"
+  }
+ ]
+}

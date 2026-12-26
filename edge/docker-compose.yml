@@ -1,0 +1,10 @@
+# Raspberry Pi 5 edge service: analysis only. No database, no accounts, nothing stored.
+services:
+  edge:
+    build: { context: .., dockerfile: backend/Dockerfile }
+    environment: { EDGE_MODE: "true", ENVIRONMENT: production, RDAP_ENABLED: "false", LLM_PROVIDER: "${LLM_PROVIDER:-none}", LLM_URL: "http://host.docker.internal:11434", LLM_MODEL: "${LLM_MODEL:-qwen2.5:1.5b}" }
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["${EDGE_BIND:-127.0.0.1}:8000:8000"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped

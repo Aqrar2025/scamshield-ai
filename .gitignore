@@ -1,0 +1,17 @@
+ml/data/raw/
+ml/data/dataset.jsonl
+ml/data/external_ms.jsonl
+ml/checkpoints/transformer/
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+keystore.properties
+backend/outbox/
+android/app/schemas/
