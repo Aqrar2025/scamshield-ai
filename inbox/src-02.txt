@@ -1,0 +1,712 @@
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Scan.kt
+package com.scamshield.ai.ui.screens
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.ui.Shared
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.io.IOException
+import javax.inject.Inject
+
+data class ScanState(val text: String = "", val language: String = "auto", val busy: Boolean = false, val reading: Boolean = false, val error: Int? = null, val mode: ScanMode = ScanMode.DEVICE)
+
+/** Reads text from a picture on the phone. The picture is not stored or uploaded. */
+class ImageText @Inject constructor(@ApplicationContext private val ctx: Context) {
+    suspend fun read(uri: Uri): String = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { it.process(InputImage.fromFilePath(ctx, uri)).await().text }
+}
+
+@HiltViewModel
+class ScanViewModel @Inject constructor(private val repo: ScanRepository, private val ocr: ImageText, store: SettingsStore) : ViewModel() {
+    private val _s = MutableStateFlow(ScanState())
+    val state = combine(_s, store.settings) { s, x -> s.copy(mode = if (x.uploadConsent) x.mode else ScanMode.DEVICE) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanState())
+    fun text(t: String) = _s.update { it.copy(text = t.take(MAX), error = null) }
+    fun language(l: String) = _s.update { it.copy(language = l) }
+    fun image(uri: Uri) = viewModelScope.launch {
+        _s.update { it.copy(reading = true, error = null) }
+        val t = try { ocr.read(uri) } catch (_: IOException) { "" } catch (_: com.google.mlkit.common.MlKitException) { "" }
+        _s.update { it.copy(reading = false, text = t.take(MAX).ifBlank { it.text }, error = if (t.isBlank()) R.string.err_ocr else null) }
+    }
+    fun run(type: ScanType, done: (String) -> Unit) {
+        val t = _s.value.text.trim()
+        if (t.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
+        if (_s.value.busy) return
+        viewModelScope.launch {
+            _s.update { it.copy(busy = true, error = null) }
+            val real = if (type == ScanType.MESSAGE) detect(t) else type
+            val r = repo.analyze(real, t, _s.value.language)
+            _s.update { it.copy(busy = false) }; done(r.id)
+        }
+    }
+    companion object {
+        const val MAX = 10_000
+        /** If the box holds nothing but a link or a phone number, use the matching checker. */
+        fun detect(t: String): ScanType = when {
+            Regex("^(?:https?://|www\\.)\\S+$", RegexOption.IGNORE_CASE).matches(t) || Regex("^[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}(/\\S*)?$").matches(t) -> ScanType.URL
+            Regex("^\\+?[0-9][0-9 ()\\-]{6,18}$").matches(t) -> ScanType.PHONE
+            else -> ScanType.MESSAGE
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -> Unit, vm: ScanViewModel = hiltViewModel(), onDone: (String) -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle(); val clip = LocalClipboardManager.current
+    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { it?.let(vm::image) }
+    LaunchedEffect(shared) { if (shared != null) { shared.text?.let(vm::text); shared.image?.let(vm::image); consumed() } }
+    val (st, title, label, hint) = when (type) {
+        "url" -> Spec(ScanType.URL, R.string.tool_url, R.string.url_label, R.string.url_hint)
+        "phone" -> Spec(ScanType.PHONE, R.string.tool_phone, R.string.phone_label, R.string.phone_hint)
+        else -> Spec(ScanType.MESSAGE, R.string.tool_message, R.string.message_label, R.string.message_hint)
+    }
+    val err = s.error?.let { stringResource(it) }
+    Page(stringResource(title), onBack) {
+        Soft(stringResource(hint)); Spacer(Modifier.height(16.dp))
+        Field(s.text, vm::text, stringResource(label), Modifier.testTag("input"), minLines = if (st == ScanType.MESSAGE) 7 else 1, error = err, mono = st == ScanType.URL,
+            placeholder = when (st) { ScanType.URL -> "example.com/page"; ScanType.PHONE -> "012-345 6789"; else -> null },
+            keyboard = KeyboardOptions(keyboardType = when (st) { ScanType.URL -> KeyboardType.Uri; ScanType.PHONE -> KeyboardType.Phone; else -> KeyboardType.Text }))
+        Spacer(Modifier.height(12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton(stringResource(R.string.paste), { clip.getText()?.text?.let(vm::text) }, icon = Icons.Rounded.ContentPaste)
+            if (st == ScanType.MESSAGE) QuietButton(stringResource(if (s.reading) R.string.reading else R.string.from_screenshot), { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, icon = Icons.Rounded.Image, enabled = !s.reading)
+            if (s.text.isNotEmpty()) QuietButton(stringResource(R.string.clear), { vm.text("") }, icon = Icons.Rounded.Close)
+        }
+        if (st == ScanType.MESSAGE) {
+            Text(stringResource(R.string.msg_language), Modifier.padding(top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("auto" to R.string.lang_auto, "en" to R.string.lang_en, "ms" to R.string.lang_ms, "other" to R.string.lang_other).forEach { (k, l) -> Chip(stringResource(l), s.language == k) { vm.language(k) } } }
+            if (s.language == "other") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 10.dp), icon = Icons.Rounded.Translate)
+        }
+        Spacer(Modifier.height(24.dp))
+        BigButton(stringResource(if (s.busy) R.string.checking else R.string.check), { vm.run(st, onDone) }, Modifier.testTag("check"), Icons.Rounded.Search, busy = s.busy)
+        Row(Modifier.padding(top = 14.dp)) { Icon(if (s.mode == ScanMode.DEVICE) Icons.Rounded.PhoneAndroid else Icons.Rounded.CloudUpload, null, Modifier.size(20.dp), shield.soft); Soft(stringResource(when (s.mode) { ScanMode.DEVICE -> R.string.stays_here; ScanMode.EDGE -> R.string.goes_edge; ScanMode.CLOUD -> R.string.goes_cloud }), Modifier.padding(start = 10.dp)) }
+    }
+}
+private data class Spec(val type: ScanType, val title: Int, val label: Int, val hint: Int)
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Settings.kt
+package com.scamshield.ai.ui.screens
+
+import android.Manifest
+import android.os.Build
+import android.text.format.DateUtils
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.SystemStatus
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+data class SettingsState(val s: Settings = Settings(), val session: Session? = null, val reports: List<ReportEntity> = emptyList())
+data class TestState(val busy: Boolean = false, val url: String = "", val ok: SystemStatus? = null, val ms: Long = 0, val error: Int? = null)
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val account: AccountRepository, private val intel: IntelRepository, private val work: WorkScheduler, val engine: Analyzer) : ViewModel() {
+    val state = combine(store.settings, store.session, reports.all) { a, b, c -> SettingsState(a, b, c) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
+    private val _t = MutableStateFlow(TestState()); val test = _t.asStateFlow()
+    fun set(f: (Settings) -> Settings) = viewModelScope.launch { store.update(f) }
+    fun alertSync(on: Boolean) = viewModelScope.launch { store.update { it.copy(alertSync = on) }; work.setAlertSync(on) }
+    fun deleteScans() = viewModelScope.launch { scans.deleteAll() }
+    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); scans.deleteAll(); reports.deleteAll(); store.clear() }
+    fun logout() = viewModelScope.launch { account.logout() }
+    fun deleteAccount(pw: String, done: (AuthResult) -> Unit) = viewModelScope.launch { done(account.deleteAccount(pw)) }
+    fun test(raw: String) = viewModelScope.launch {
+        val url = intel.normalise(raw); if (url == null) { _t.value = TestState(error = R.string.err_address); return@launch }
+        _t.value = TestState(true, url); val t = System.nanoTime()
+        _t.value = try { TestState(url = url, ok = intel.status(url), ms = (System.nanoTime() - t) / 1_000_000) } catch (_: IOException) { TestState(url = url, error = R.string.err_unreachable) } catch (_: HttpException) { TestState(url = url, error = R.string.err_not_shield) } catch (_: SerializationException) { TestState(url = url, error = R.string.err_not_shield) }
+    }
+    fun saveServer(mode: ScanMode, edge: String, cloud: String, consent: Boolean, fallback: Boolean) = set { it.copy(mode = mode, edgeUrl = intel.normalise(edge).orEmpty(), cloudUrl = intel.normalise(cloud).orEmpty(), uploadConsent = consent && mode != ScanMode.DEVICE, cloudFallback = fallback) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onAccount: () -> Unit, onServer: () -> Unit, onLegal: (String) -> Unit, onReports: () -> Unit) {
+    val st by vm.state.collectAsStateWithLifecycle(); val s = st.s; val act = LocalActivity.current as? AppCompatActivity; val ctx = LocalContext.current
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.set { it.copy(notifications = ok) } }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.tab_settings), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
+        Heading(stringResource(R.string.language)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Bahasa Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }
+        Heading(stringResource(R.string.theme)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(ThemeMode.DARK to R.string.dark, ThemeMode.LIGHT to R.string.light, ThemeMode.SYSTEM to R.string.system).forEach { (k, l) -> Chip(stringResource(l), s.theme == k) { vm.set { it.copy(theme = k) } } } }
+
+        Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
+            Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(when (s.mode) { ScanMode.DEVICE -> R.string.m_device; ScanMode.EDGE -> R.string.m_edge; ScanMode.CLOUD -> R.string.m_cloud }), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Toggle(Icons.Rounded.Update, stringResource(R.string.auto_list), stringResource(R.string.auto_list_b), s.alertSync) { vm.alertSync(it) }
+            Toggle(Icons.Rounded.Notifications, stringResource(R.string.notifs), stringResource(R.string.notifs_b), s.notifications, s.alertSync) { on -> if (on && Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.set { it.copy(notifications = on) } }
+        }
+        Heading(stringResource(R.string.privacy)); Panel(padding = 14.dp) {
+            Toggle(Icons.Rounded.BookmarkAdd, stringResource(R.string.auto_save), stringResource(R.string.auto_save_b), s.autoSave) { on -> vm.set { it.copy(autoSave = on) } }
+            Toggle(Icons.Rounded.Fingerprint, stringResource(R.string.app_lock), stringResource(if (canLock(ctx)) R.string.app_lock_b else R.string.app_lock_none), s.appLock, canLock(ctx)) { on -> if (act != null) prompt(act) { vm.set { it.copy(appLock = on) } } }
+            Toggle(Icons.Rounded.Insights, stringResource(R.string.anon), stringResource(R.string.anon_b), s.shareAnonymous, s.mode != ScanMode.DEVICE) { on -> vm.set { it.copy(shareAnonymous = on) } }
+        }
+        Heading(stringResource(R.string.account)); Panel(padding = 14.dp) {
+            val u = st.session
+            if (u == null) Row2(Icons.Rounded.PersonOutline, stringResource(R.string.guest), stringResource(R.string.guest_b), onClick = onAccount) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            else { Row2(Icons.Rounded.Person, u.name.ifBlank { u.email }, u.email + if (u.verified) "" else "\n" + stringResource(R.string.unverified), onClick = if (u.verified) null else onAccount); Row2(Icons.Rounded.Logout, stringResource(R.string.logout), onClick = { vm.logout() }); Row2(Icons.Rounded.PersonRemove, stringResource(R.string.del_account), stringResource(R.string.del_account_b), shield.critical, { dialog = "account" }) }
+        }
+        Heading(stringResource(R.string.data)); Panel(padding = 14.dp) {
+            Row2(Icons.Rounded.Campaign, stringResource(R.string.my_reports), stringResource(R.string.my_reports_n, st.reports.size), onClick = onReports) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Row2(Icons.Rounded.DeleteOutline, stringResource(R.string.del_scans), stringResource(R.string.del_scans_b), shield.critical, { dialog = "scans" }); Row2(Icons.Rounded.DeleteForever, stringResource(R.string.del_every), stringResource(R.string.del_every_b), shield.critical, { dialog = "all" })
+        }
+        Heading(stringResource(R.string.about)); Panel(padding = 14.dp) { listOf(Triple(Icons.Rounded.Info, R.string.about_app, "about"), Triple(Icons.Rounded.Gavel, R.string.terms, "terms"), Triple(Icons.Rounded.PrivacyTip, R.string.policy, "privacy")).forEach { (i, l, r) -> Row2(i, stringResource(l), onClick = { onLegal(r) }) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } } }
+    }
+    when (dialog) {
+        "scans" -> Confirm(stringResource(R.string.wipe_title), stringResource(R.string.wipe_body), stringResource(R.string.delete_all), { vm.deleteScans() }, { dialog = null })
+        "all" -> Confirm(stringResource(R.string.every_title), stringResource(R.string.every_body), stringResource(R.string.delete_all), { vm.deleteEverything() }, { dialog = null })
+        "account" -> { var pw by remember { mutableStateOf("") }; var err by remember { mutableStateOf<Int?>(null) }
+            AlertDialog({ dialog = null }, { TextButton({ vm.deleteAccount(pw) { r -> if (r is AuthResult.Error) err = authError(r.kind) else dialog = null } }) { Text(stringResource(R.string.delete), color = shield.critical) } }, dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.cancel), color = shield.text) } }, title = { Text(stringResource(R.string.del_account)) },
+                text = { Column { Text(stringResource(R.string.del_account_long)); Spacer(Modifier.height(12.dp)); Field(pw, { pw = it }, stringResource(R.string.password), error = err?.let { stringResource(it) }, visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(keyboardType = KeyboardType.Password)) } }, containerColor = shield.panel) }
+    }
+}
+
+@Composable
+fun ServerScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); val t by vm.test.collectAsStateWithLifecycle(); val s = st.s
+    var mode by remember(s.mode) { mutableStateOf(s.mode) }; var edge by remember(s.edgeUrl) { mutableStateOf(s.edgeUrl) }; var cloud by remember(s.cloudUrl) { mutableStateOf(s.cloudUrl) }; var consent by remember(s.uploadConsent) { mutableStateOf(s.uploadConsent) }; var fb by remember(s.cloudFallback) { mutableStateOf(s.cloudFallback) }; var saved by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.where), onBack) {
+        Soft(stringResource(R.string.where_intro)); Spacer(Modifier.height(14.dp))
+        listOf(Triple(ScanMode.DEVICE, R.string.m_device, R.string.m_device_b), Triple(ScanMode.EDGE, R.string.m_edge, R.string.m_edge_b), Triple(ScanMode.CLOUD, R.string.m_cloud, R.string.m_cloud_b)).forEach { (m, a, b) ->
+            Panel(Modifier.padding(bottom = 10.dp).selectable(mode == m, role = Role.RadioButton) { mode = m; saved = false }.testTag("mode_$m"), border = if (mode == m) shield.cyan else null, padding = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == m, null, colors = RadioButtonDefaults.colors(shield.cyan, shield.soft)); Column(Modifier.padding(start = 12.dp)) { Text(stringResource(a), style = MaterialTheme.typography.titleSmall); Text(stringResource(b), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
+        val uri = KeyboardOptions(keyboardType = KeyboardType.Uri)
+        if (mode == ScanMode.EDGE) { Field(edge, { edge = it; saved = false }, stringResource(R.string.edge_addr), Modifier.testTag("edge_url"), mono = true, keyboard = uri, placeholder = "https://pi.example.ts.net"); Spacer(Modifier.height(8.dp)) }
+        Field(cloud, { cloud = it; saved = false }, stringResource(R.string.cloud_addr), Modifier.testTag("cloud_url"), mono = true, keyboard = uri, placeholder = "https://api.example.my"); Text(stringResource(R.string.cloud_note), Modifier.padding(vertical = 8.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+        val target = if (mode == ScanMode.EDGE) edge else cloud
+        if (target.isNotBlank()) { QuietButton(stringResource(if (t.busy) R.string.testing else R.string.test_conn), { vm.test(target) }, Modifier.fillMaxWidth(), Icons.Rounded.NetworkCheck, !t.busy); Spacer(Modifier.height(10.dp)) }
+        t.error?.let { Notice(stringResource(it), shield.critical, Icons.Rounded.CloudOff) }
+        t.ok?.let { o -> Panel(border = shield.cyan) { Text(stringResource(R.string.conn_ok, t.ms), style = MaterialTheme.typography.titleSmall); Soft(stringResource(R.string.conn_model, o.modelVersion, o.engineVersion)); Soft(stringResource(R.string.conn_up, DateUtils.formatElapsedTime(o.uptime))); o.latency?.let { Soft(stringResource(R.string.conn_lat, it)) }; o.adapters.forEach { a -> Text("${a.name}: ${a.status}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) } } }
+        if (mode != ScanMode.DEVICE) { Spacer(Modifier.height(8.dp)); Row(Modifier.fillMaxWidth().selectable(consent, role = Role.Checkbox) { consent = !consent; saved = false }.padding(vertical = 10.dp).testTag("consent")) { Checkbox(consent, null, colors = CheckboxDefaults.colors(shield.electric, shield.soft)); Text(stringResource(R.string.consent), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium) } }
+        if (mode == ScanMode.EDGE) Toggle(Icons.Rounded.CloudSync, stringResource(R.string.fallback), stringResource(R.string.fallback_b), fb) { fb = it; saved = false }
+        Spacer(Modifier.height(14.dp)); val ready = mode == ScanMode.DEVICE || (target.isNotBlank() && consent); if (!ready) Soft(stringResource(R.string.need_both), Modifier.padding(bottom = 10.dp))
+        BigButton(stringResource(if (saved) R.string.saved else R.string.save_settings), { vm.saveServer(mode, edge, cloud, consent, fb); saved = true }, Modifier.testTag("save_server"), enabled = ready)
+    }
+}
+
+@Composable
+fun ReportsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle()
+    Page(stringResource(R.string.my_reports), onBack) {
+        if (st.reports.isEmpty()) Empty(Icons.Rounded.Campaign, stringResource(R.string.rep_empty), stringResource(R.string.rep_empty_b))
+        st.reports.forEach { r -> Row2(Icons.Rounded.Campaign, vm.engine.d.categories[r.category]?.show() ?: r.category, DateUtils.getRelativeTimeSpanString(r.createdAt).toString() + "\n" + stringResource(when (r.state) { "SENT" -> R.string.rs_sent; "QUEUED" -> R.string.rs_queued; "REJECTED" -> R.string.rs_rejected; else -> R.string.rs_local })) }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Start.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.Highlight
+import com.scamshield.engine.Thresholds
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+@HiltViewModel
+class StartViewModel @Inject constructor(private val store: SettingsStore, private val engine: Analyzer) : ViewModel() {
+    /** The splash waits for real work: loading the detection model. */
+    suspend fun warm() = withContext(Dispatchers.Default) { engine.message("warm up"); Unit }
+    fun finishOnboarding(done: () -> Unit) = viewModelScope.launch { store.update { it.copy(onboarded = true) }; done() }
+}
+
+@Composable
+fun SplashScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
+    LaunchedEffect(Unit) { val t = System.currentTimeMillis(); vm.warm(); delay((1150 - (System.currentTimeMillis() - t)).coerceAtLeast(0)); onDone() }
+    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        ShieldMark(132.dp, animate = true); Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.tagline), color = shield.cyan, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(36.dp))
+        LinearProgressIndicator(Modifier.width(120.dp).clip(CircleShape), shield.electric, shield.raised); Spacer(Modifier.height(10.dp)); Soft(stringResource(R.string.loading_model))
+    }
+}
+
+@Composable
+fun OnboardingScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
+    val pager = rememberPagerState { 3 }; val scope = rememberCoroutineScope(); val finish = { vm.finishOnboarding(onDone); Unit }
+    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { ShieldMark(36.dp); TextButton(finish, Modifier.testTag("skip")) { Text(stringResource(R.string.skip), color = shield.soft, style = MaterialTheme.typography.labelLarge) } }
+        HorizontalPager(pager, Modifier.weight(1f).widthIn(max = 560.dp)) { page ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.Center) {
+                when (page) {
+                    0 -> { val t = stringResource(R.string.onb_sample); val marks = listOf(R.string.onb_mark1, R.string.onb_mark2, R.string.onb_mark3).map { stringResource(it) }; Evidence(t, marks.mapNotNull { m -> t.indexOf(m).takeIf { it >= 0 }?.let { Highlight(it, it + m.length, "") } }, shield.high) }
+                    1 -> Panel { listOf(R.string.tool_message to R.string.onb_message, R.string.tool_url to R.string.onb_url, R.string.tool_qr to R.string.onb_qr, R.string.tool_phone to R.string.onb_phone).forEachIndexed { i, (a, b) -> Row2(toolIcons[i], stringResource(a), stringResource(b)) } }
+                    else -> Panel { Text(stringResource(R.string.onb_example), color = shield.soft, style = MaterialTheme.typography.bodySmall); Text("82", color = shield.critical, style = MaterialTheme.typography.displayLarge); ScoreBar(82, listOf("a" to 30.0, "b" to 34.0, "c" to 18.0), Thresholds(), stringResource(R.string.onb_example), animate = false); Spacer(Modifier.height(12.dp)); Legend(listOf("language" to 30.0, "rules" to 34.0, "link" to 18.0)) }
+                }
+                Spacer(Modifier.height(32.dp))
+                Text(stringResource(listOf(R.string.onb_t1, R.string.onb_t2, R.string.onb_t3)[page]), style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(12.dp))
+                Text(stringResource(listOf(R.string.onb_b1, R.string.onb_b2, R.string.onb_b3)[page]), color = shield.soft, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Row(Modifier.padding(vertical = 18.dp), Arrangement.spacedBy(8.dp)) { repeat(3) { Box(Modifier.height(8.dp).width(if (it == pager.currentPage) 28.dp else 8.dp).clip(CircleShape).background(if (it == pager.currentPage) shield.cyan else shield.raised)) } }
+        BigButton(stringResource(if (pager.currentPage == 2) R.string.start else R.string.next), { if (pager.currentPage == 2) finish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, Modifier.widthIn(max = 560.dp).padding(bottom = 16.dp).testTag("next"))
+    }
+}
+
+fun canLock(a: android.content.Context) = BiometricManager.from(a).canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+
+fun prompt(a: AppCompatActivity, ok: () -> Unit) {
+    val p = BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = ok() })
+    p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(a.getString(R.string.lock_title)).setSubtitle(a.getString(R.string.lock_body)).setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL).build())
+}
+
+@Composable
+fun LockScreen(a: AppCompatActivity, onUnlock: () -> Unit) {
+    LaunchedEffect(Unit) { if (canLock(a)) prompt(a, onUnlock) else onUnlock() }
+    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) { ShieldMark(96.dp); Spacer(Modifier.height(20.dp)); Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(24.dp)); BigButton(stringResource(R.string.unlock), { prompt(a, onUnlock) }) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Threats.kt
+package com.scamshield.ai.ui.screens
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.Count
+import com.scamshield.ai.data.remote.Overview
+import com.scamshield.ai.data.remote.Trends
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+enum class Load { NONE, LOADING, READY, OFFLINE }
+data class ThreatState(val count: Int = 0, val last: Long? = null, val syncing: Boolean = false, val syncError: Boolean = false, val q: String = "", val hits: List<AlertEntity>? = null, val server: Load = Load.NONE, val overview: Overview? = null, val trends: Trends? = null, val levels: Map<String, Int> = emptyMap(), val cats: List<CategoryCount> = emptyList())
+
+@HiltViewModel
+class ThreatsViewModel @Inject constructor(private val intel: IntelRepository, scans: ScanRepository, store: SettingsStore, val engine: Analyzer) : ViewModel() {
+    private val m = MutableStateFlow(ThreatState())
+    val state = combine(m, intel.count, intel.lastFetch, scans.levels, scans.categories) { s, c, l, lv, ct -> s.copy(count = c, last = l, levels = lv, cats = ct) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThreatState())
+    init { viewModelScope.launch { store.settings.map { it.cloudUrl + it.edgeUrl + it.mode }.distinctUntilChanged().collect { load() } } }
+    fun load() = viewModelScope.launch {
+        m.update { it.copy(server = Load.LOADING) }
+        try { val o = intel.overview(); if (o == null) m.update { it.copy(server = Load.NONE) } else { val t = intel.trends(); m.update { it.copy(server = Load.READY, overview = o, trends = t) } } }
+        catch (_: IOException) { off() } catch (_: HttpException) { off() } catch (_: SerializationException) { off() }
+    }
+    private fun off() = m.update { it.copy(server = Load.OFFLINE) }
+    fun sync() = viewModelScope.launch { m.update { it.copy(syncing = true, syncError = false) }; val ok = try { intel.syncBnm(); true } catch (_: IOException) { false } catch (_: HttpException) { false } catch (_: SerializationException) { false }; m.update { it.copy(syncing = false, syncError = !ok) } }
+    fun search(q: String) { m.update { it.copy(q = q) }; viewModelScope.launch { val r = if (q.trim().length < 3) null else intel.search(q); m.update { if (it.q == q) it.copy(hits = r) else it } } }
+}
+
+/** Three kinds of evidence, never mixed: official lists, unverified user reports, and model output. */
+@Composable
+fun ThreatsScreen(vm: ThreatsViewModel = hiltViewModel(), onServer: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d
+    val cat: @Composable (String) -> String = { d.categories[it]?.show() ?: it }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.threats_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.threats_sub), Modifier.padding(top = 4.dp))
+
+        Heading(stringResource(R.string.official)); Panel(border = shield.cyan.copy(alpha = .5f)) {
+            Text(stringResource(R.string.bnm_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.bnm_body), Modifier.padding(vertical = 6.dp))
+            val last = s.last
+            if (last == null) Text(stringResource(R.string.bnm_none), style = MaterialTheme.typography.bodyMedium) else Text(stringResource(R.string.bnm_have, s.count, DateUtils.getRelativeTimeSpanString(last).toString()), Modifier.testTag("bnm_count"), style = MaterialTheme.typography.titleSmall)
+            if (s.syncError) Notice(stringResource(R.string.bnm_error), icon = Icons.Rounded.CloudOff, modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(12.dp)); BigButton(stringResource(if (last == null) R.string.bnm_get else R.string.bnm_update), { vm.sync() }, Modifier.testTag("bnm_sync"), Icons.Rounded.Download, busy = s.syncing)
+            if (last != null) { Spacer(Modifier.height(14.dp)); Field(s.q, vm::search, stringResource(R.string.bnm_search)); s.hits?.let { h ->
+                if (h.isEmpty()) Soft(stringResource(R.string.bnm_nohit), Modifier.padding(top = 10.dp)) else h.take(20).forEach { a -> Column(Modifier.padding(vertical = 8.dp)) { Text(a.name, style = MaterialTheme.typography.titleSmall); Text(listOf(a.website, a.addedOn).filter { it.isNotBlank() }.joinToString("\n"), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
+        }
+        d.emergency.links.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+
+        val o = s.overview
+        Heading(stringResource(R.string.community)); Notice(stringResource(R.string.community_note), icon = Icons.Rounded.Groups); Spacer(Modifier.height(10.dp))
+        when {
+            s.server == Load.LOADING -> LinearProgressIndicator(Modifier.fillMaxWidth(), shield.electric, shield.raised)
+            s.server == Load.NONE -> { Soft(stringResource(R.string.need_server)); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.set_server), onServer, icon = Icons.Rounded.Dns) }
+            s.server == Load.OFFLINE -> { Notice(stringResource(R.string.server_off), icon = Icons.Rounded.CloudOff); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.retry), { vm.load() }, icon = Icons.Rounded.Refresh) }
+            o != null -> Panel { if (o.demo) Notice(stringResource(R.string.demo_data), icon = Icons.Rounded.Science, modifier = Modifier.padding(bottom = 12.dp)); if (o.community.total == 0) Soft(stringResource(R.string.no_reports)) else { Text(stringResource(R.string.n_reports, o.community.total), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); BarList(o.community.byCategory.take(6).map { cat(it.key) to it.count }, shield.caution)
+                Text(stringResource(R.string.by_state), Modifier.padding(top = 18.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall); if (o.community.byRegion.isEmpty()) Soft(stringResource(R.string.region_hidden, o.community.minGroup)) else { BarList(o.community.byRegion.take(8).map { it.key to it.count }, shield.caution); Text(stringResource(R.string.region_hidden, o.community.minGroup), Modifier.padding(top = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } }
+        }
+
+        Heading(stringResource(R.string.predictions)); Soft(stringResource(R.string.predictions_note), Modifier.padding(bottom = 10.dp))
+        if (o != null && s.server == Load.READY && o.model.total > 0) { Panel { if (o.demo) Notice(stringResource(R.string.demo_data), icon = Icons.Rounded.Science, modifier = Modifier.padding(bottom = 12.dp)); Text(stringResource(R.string.n_model, o.model.total), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); BarList(o.model.byCategory.take(6).map { cat(it.key) to it.count }, shield.electric) }; s.trends?.let { Spacer(Modifier.height(12.dp)); TrendChart(it) }; Spacer(Modifier.height(12.dp)) }
+        Panel { Text(stringResource(R.string.this_phone), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); if (s.levels.isEmpty()) Soft(stringResource(R.string.no_saved)) else { LevelStrip(s.levels, d.levels.mapValues { it.value.show() }); if (s.cats.isNotEmpty()) { Spacer(Modifier.height(14.dp)); BarList(s.cats.take(5).map { cat(it.category) to it.n }, shield.electric) } } }
+    }
+}
+
+@Composable
+private fun TrendChart(t: Trends) {
+    val c = shield; val max = t.series.maxOfOrNull { it.model + it.community }?.coerceAtLeast(1) ?: 1; val total = t.series.sumOf { it.model + it.community }; val desc = stringResource(R.string.trend_desc, t.days, total, max)
+    Panel { Text(stringResource(R.string.trend_title, t.days), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.trend_peak, max), color = c.soft, style = MaterialTheme.typography.bodySmall); Spacer(Modifier.height(12.dp))
+        Canvas(Modifier.fillMaxWidth().height(110.dp).clearAndSetSemantics { contentDescription = desc }) {
+            val n = t.series.size.coerceAtLeast(1); val gap = 2.dp.toPx(); val w = (size.width - gap * (n - 1)) / n
+            t.series.forEachIndexed { i, p -> val x = i * (w + gap); val a = size.height * p.model / max; val b = size.height * p.community / max; val r = CornerRadius(minOf(w / 3, 4.dp.toPx()))
+                if (a > 0) drawRoundRect(c.electric, Offset(x, size.height - a), Size(w, a), r); if (b > 0) drawRoundRect(c.caution, Offset(x, size.height - a - b - if (a > 0) gap else 0f), Size(w, b), r); if (a + b == 0f) drawRect(c.raised, Offset(x, size.height - 2.dp.toPx()), Size(w, 2.dp.toPx())) } }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.SpaceBetween) { listOf(t.series.firstOrNull(), t.series.lastOrNull()).forEach { Text(it?.date.orEmpty(), color = c.soft, style = MaterialTheme.typography.labelSmall) } }
+        Spacer(Modifier.height(8.dp)); listOf(c.electric to R.string.predictions, c.caution to R.string.community).forEach { (k, l) -> Row(Modifier.padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Box(Modifier.size(12.dp).background(k, MaterialTheme.shapes.extraSmall)); Text(stringResource(l), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall) } }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/theme/Theme.kt
+package com.scamshield.ai.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.scamshield.ai.R
+import com.scamshield.ai.data.ThemeMode
+
+/** Atkinson Hyperlegible keeps 0/O and l/1/I distinct: what a reader needs to spot a look-alike address. */
+val Atkinson = FontFamily(Font(R.font.atkinson_regular, FontWeight.Normal), Font(R.font.atkinson_medium, FontWeight.Medium), Font(R.font.atkinson_bold, FontWeight.Bold), Font(R.font.atkinson_extrabold, FontWeight.ExtraBold))
+val AtkinsonMono = FontFamily(Font(R.font.atkinson_mono, FontWeight.Medium))
+
+/** Low risk is blue on purpose. Green would read as "safe", which the app can never promise. */
+@Immutable
+data class ShieldColors(
+    val isDark: Boolean, val ink: Color, val panel: Color, val raised: Color, val line: Color, val text: Color, val soft: Color, val electric: Color, val onElectric: Color, val cyan: Color,
+    val low: Color, val caution: Color, val high: Color, val critical: Color, val confirmed: Color, val heroTop: Color, val heroBottom: Color,
+) {
+    fun level(l: String) = when (l) { "critical" -> critical; "high" -> high; "caution" -> caution; else -> low }
+}
+
+private val Dark = ShieldColors(true, Color(0xFF071330), Color(0xFF0E2049), Color(0xFF19305F), Color(0xFF2B4478), Color(0xFFF5F8FF), Color(0xFFABBCE0), Color(0xFF2962F0), Color.White, Color(0xFF4FDCF5),
+    Color(0xFF86B4FF), Color(0xFFFFC94D), Color(0xFFFF9A5C), Color(0xFFFF7381), Color(0xFFFF7381), Color(0xFF2962F0), Color(0xFF163A9E))
+private val Light = ShieldColors(false, Color(0xFFF2F5FD), Color(0xFFFFFFFF), Color(0xFFE3EBFC), Color(0xFFC4D1EC), Color(0xFF0A1838), Color(0xFF475779), Color(0xFF1F55E0), Color.White, Color(0xFF006A84),
+    Color(0xFF2A5BC4), Color(0xFF835300), Color(0xFFAD400A), Color(0xFFB01E30), Color(0xFFB01E30), Color(0xFF1F55E0), Color(0xFF173FAE))
+
+val LocalShield = staticCompositionLocalOf { Dark }
+val shield: ShieldColors @Composable get() = LocalShield.current
+
+private fun t(size: Int, line: Int, w: FontWeight, spacing: Double = 0.0) = TextStyle(fontFamily = Atkinson, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = spacing.sp)
+private val Type = Typography(
+    displayLarge = t(64, 64, FontWeight.ExtraBold, -1.5), displayMedium = t(40, 44, FontWeight.ExtraBold, -.6), headlineLarge = t(32, 37, FontWeight.ExtraBold, -.4), headlineMedium = t(26, 31, FontWeight.Bold, -.2),
+    titleLarge = t(21, 27, FontWeight.Bold), titleMedium = t(18, 24, FontWeight.Bold), titleSmall = t(16, 22, FontWeight.Bold),
+    bodyLarge = t(17, 26, FontWeight.Normal), bodyMedium = t(16, 23, FontWeight.Normal), bodySmall = t(14, 20, FontWeight.Normal),
+    labelLarge = t(17, 22, FontWeight.Bold), labelMedium = t(15, 20, FontWeight.Medium), labelSmall = t(13, 18, FontWeight.Medium),
+)
+private val Corners = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(30.dp))
+
+@Composable
+fun ScamShieldTheme(mode: ThemeMode, content: @Composable () -> Unit) {
+    val dark = when (mode) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> isSystemInDarkTheme() }
+    val c = if (dark) Dark else Light
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    val scheme = base.copy(primary = c.electric, onPrimary = c.onElectric, primaryContainer = c.raised, onPrimaryContainer = c.text, secondary = c.cyan, onSecondary = c.ink, secondaryContainer = c.raised, onSecondaryContainer = c.text,
+        tertiary = c.cyan, background = c.ink, onBackground = c.text, surface = c.ink, onSurface = c.text, surfaceVariant = c.panel, onSurfaceVariant = c.soft, surfaceContainer = c.panel, surfaceContainerLow = c.panel, surfaceContainerHigh = c.raised,
+        surfaceContainerHighest = c.raised, surfaceContainerLowest = c.ink, outline = c.line, outlineVariant = c.line, error = c.critical, onError = c.ink)
+    CompositionLocalProvider(LocalShield provides c) { MaterialTheme(scheme, Corners, Type, content) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/work/Workers.kt
+package com.scamshield.ai.work
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.hilt.work.HiltWorker
+import androidx.work.*
+import com.scamshield.ai.MainActivity
+import com.scamshield.ai.R
+import com.scamshield.ai.data.IntelRepository
+import com.scamshield.ai.data.ReportRepository
+import com.scamshield.ai.data.SettingsStore
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Refreshes the Bank Negara list once a day while the user has that switched on. */
+@HiltWorker
+class AlertListWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val intel: IntelRepository, private val store: SettingsStore) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork(): Result {
+        val before = intel.count.first()
+        val n = try { intel.syncBnm() } catch (_: IOException) { return Result.retry() } catch (_: HttpException) { return Result.retry() } catch (_: SerializationException) { return Result.failure() }
+        if (before in 1 until n && store.settings.first().notifications) notify(n - before)
+        return Result.success()
+    }
+
+    private fun notify(added: Int) {
+        val c = applicationContext
+        if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("alerts", c.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        NotificationManagerCompat.from(c).notify(1, NotificationCompat.Builder(c, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(c.getString(R.string.notif_title)).setContentText(c.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open).setAutoCancel(true).build())
+    }
+}
+
+@HiltWorker
+class ReportUploadWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val reports: ReportRepository) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork() = if (reports.upload()) Result.success() else Result.retry()
+}
+
+@Singleton
+class WorkScheduler @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    private val wm get() = WorkManager.getInstance(ctx)
+    suspend fun restore() = setAlertSync(store.settings.first().alertSync)
+    fun setAlertSync(on: Boolean) {
+        if (on) wm.enqueueUniquePeriodicWork("alert-list", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<AlertListWorker>(1, TimeUnit.DAYS).setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build())
+        else wm.cancelUniqueWork("alert-list")
+    }
+    fun uploadReports() { wm.enqueueUniqueWork("reports", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<ReportUploadWorker>().setConstraints(online).build()) }
+}
+=====FILE android/app/src/main/res/drawable/ic_shield_foreground.xml
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A shield that is also a speech bubble: its point is the bubble's tail. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#2F6BFF" android:pathData="M54,29 L77,36 V54 C77,68 68,76 54,81 C40,76 31,68 31,54 V36 Z" />
+    <path android:fillColor="#4FDCF5" android:pathData="M54,29 L77,36 V54 C77,68 68,76 54,81 Z" />
+    <path android:fillColor="#071330" android:pathData="M42,47 h24 a2.5,2.5 0 0 1 0,5 h-24 a2.5,2.5 0 0 1 0,-5 Z M42,57 h15 a2.5,2.5 0 0 1 0,5 h-15 a2.5,2.5 0 0 1 0,-5 Z" />
+</vector>
+=====FILE android/app/src/main/res/drawable/ic_shield_mono.xml
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M54,29 L77,36 V54 C77,68 68,76 54,81 C40,76 31,68 31,54 V36 Z M42,47 h24 a2.5,2.5 0 0 1 0,5 h-24 a2.5,2.5 0 0 1 0,-5 Z M42,57 h15 a2.5,2.5 0 0 1 0,5 h-15 a2.5,2.5 0 0 1 0,-5 Z" />
+</vector>
+=====FILE android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ink" /><foreground android:drawable="@drawable/ic_shield_foreground" /><monochrome android:drawable="@drawable/ic_shield_mono" /></adaptive-icon>
+=====FILE android/app/src/main/res/values/themes.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#071330</color>
+    <style name="Theme.ScamShield" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Theme.ScamShield.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_shield_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.ScamShield</item>
+    </style>
+</resources>
+=====FILE android/app/src/main/res/xml/data_extraction_rules.xml
+<?xml version="1.0" encoding="utf-8"?><data-extraction-rules><cloud-backup><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="file" /></cloud-backup><device-transfer><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="file" /></device-transfer></data-extraction-rules>
+=====FILE android/app/src/main/res/xml/locales_config.xml
+<?xml version="1.0" encoding="utf-8"?><locale-config xmlns:android="http://schemas.android.com/apk/res/android"><locale android:name="en" /><locale android:name="ms" /></locale-config>
+=====FILE android/app/src/main/res/xml/network_security_config.xml
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS only. The debug build (src/debug) also allows plain HTTP so a laptop or Raspberry Pi on the LAN can be used while developing. -->
+<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors><certificates src="system" /></trust-anchors></base-config></network-security-config>
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/Fakes.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.AnalyzeRequest
+import com.scamshield.ai.data.remote.AnalyzeResponse
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+/** Reversible but visibly not plain text, so tests can prove content is sealed before storage. */
+class FakeCrypto : CryptoBox { override fun seal(plain: String) = plain.toByteArray().map { (it + 1).toByte() }.toByteArray(); override fun open(sealed: ByteArray) = String(sealed.map { (it - 1).toByte() }.toByteArray()) }
+class FakeStore(s: Settings = Settings()) : SettingsStore {
+    override val settings = MutableStateFlow(s); override val session = MutableStateFlow<Session?>(null)
+    override suspend fun update(f: (Settings) -> Settings) = settings.update(f)
+    override suspend fun setSession(s: Session?) { session.value = s }
+    override suspend fun clear() { settings.value = Settings(onboarded = true); session.value = null }
+}
+class FakeScanDao : ScanDao {
+    val rows = MutableStateFlow<Map<String, ScanEntity>>(emptyMap())
+    override suspend fun put(e: ScanEntity) = rows.update { it + (e.id to e) }
+    override suspend fun get(id: String) = rows.value[id]
+    override fun saved(limit: Int) = rows.map { r -> r.values.filter { it.saved }.sortedByDescending { it.createdAt }.take(limit) }
+    override suspend fun setSaved(id: String, saved: Boolean) = rows.update { r -> r[id]?.let { r + (id to it.copy(saved = saved)) } ?: r }
+    override suspend fun delete(id: String) = rows.update { it - id }
+    override suspend fun deleteAll() { rows.value = emptyMap() }
+    override suspend fun purge(before: Long) = rows.update { r -> r.filterValues { it.saved || it.createdAt >= before } }
+    override fun levels(): Flow<List<LevelCount>> = rows.map { r -> r.values.filter { it.saved }.groupBy { it.level }.map { LevelCount(it.key, it.value.size) } }
+    override fun categories(): Flow<List<CategoryCount>> = rows.map { emptyList() }
+}
+class FakeAlertDao(var rows: List<AlertEntity> = emptyList()) : AlertDao {
+    override suspend fun putAll(e: List<AlertEntity>) { rows = rows + e }
+    override suspend fun clear(source: String) { rows = rows.filter { it.source != source } }
+    override suspend fun bySite(keys: List<String>) = rows.filter { it.siteKey in keys }
+    override suspend fun search(q: String) = rows.filter { it.name.contains(q, true) }
+    override fun count(): Flow<Int> = MutableStateFlow(rows.size)
+    override fun lastFetch(): Flow<Long?> = MutableStateFlow(rows.maxOfOrNull { it.fetchedAt })
+}
+class FakeRemote(val answer: (String, AnalyzeRequest) -> AnalyzeResponse) : RemoteAnalyzer {
+    val calls = mutableListOf<Pair<String, AnalyzeRequest>>()
+    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse { calls += url to req; return answer(url, req) }
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/ScanRepositoryTest.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.AnalyzeResponse
+import com.scamshield.engine.Analyzer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.IOException
+
+class ScanRepositoryTest {
+    private val engine = Analyzer(); private val dao = FakeScanDao(); private val scam = "Tahniah! Anda menang RM5000. Bayar RM50 duit proses sekarang"
+    private fun repo(s: Settings = Settings(), alerts: FakeAlertDao = FakeAlertDao(), remote: FakeRemote = FakeRemote { _, _ -> throw IOException() }) = ScanRepository(dao, alerts, FakeCrypto(), FakeStore(s), remote, engine) to remote
+
+    @Test fun deviceModeNeverCallsAServer() = runTest { val (r, net) = repo(Settings(cloudUrl = "https://x/")); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(Origin.DEVICE, s.origin); assertTrue(net.calls.isEmpty()); assertTrue(s.analysis.score >= 50) }
+    @Test fun serverModeWithoutConsentStaysOnDevice() = runTest { val (r, net) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = false)); r.analyze(ScanType.MESSAGE, scam); assertTrue(net.calls.isEmpty()) }
+    @Test fun serverResultIsUsedWithConsent() = runTest { val net = FakeRemote { _, q -> AnalyzeResponse(result = engine.message(q.content).copy(modelVersion = "remote")) }; val (r, _) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = true), remote = net); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(Origin.CLOUD, s.origin); assertEquals("remote", s.analysis.modelVersion) }
+    @Test fun offlineServerFallsBackToPhoneAndSaysSo() = runTest { val (r, net) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = true)); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(1, net.calls.size); assertEquals(Origin.DEVICE_FALLBACK, s.origin); assertTrue(s.analysis.score >= 50) }
+    @Test fun edgeUsesCloudOnlyWhenFallbackIsAllowed() = runTest {
+        val base = Settings(mode = ScanMode.EDGE, edgeUrl = "https://pi/", cloudUrl = "https://x/", uploadConsent = true)
+        val a = FakeRemote { u, q -> if (u == "https://pi/") throw IOException() else AnalyzeResponse(result = engine.message(q.content)) }
+        assertEquals(Origin.DEVICE_FALLBACK, repo(base, remote = a).first.analyze(ScanType.MESSAGE, scam).origin); assertEquals(listOf("https://pi/"), a.calls.map { it.first })
+        assertEquals(Origin.CLOUD_FALLBACK, repo(base.copy(cloudFallback = true), remote = a).first.analyze(ScanType.MESSAGE, scam).origin)
+    }
+    @Test fun contentIsSealedBeforeStorage() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertFalse(String(dao.rows.value.getValue(id).content).contains("Tahniah")); assertEquals(scam, r.get(id)!!.content) }
+    @Test fun scansAreKeptOnlyWhenSaved() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertTrue(r.history().first().isEmpty()); r.setSaved(id, true); assertEquals(1, r.history().first().size); r.delete(id); assertNull(r.get(id)) }
+    @Test fun autoSaveKeepsScans() = runTest { val (r, _) = repo(Settings(autoSave = true)); r.analyze(ScanType.PHONE, "0123456789"); assertEquals(1, r.history().first().size) }
+    @Test fun officialListMatchIsConfirmed() = runTest {
+        val (key, _) = repo().first.let { it.siteKey("https://fake-fund-demo.example.com/join") to it }
+        val alerts = FakeAlertDao(listOf(AlertEntity("k", "Example Fund", "https://fake-fund-demo.example.com", key, "Bank Negara Malaysia", "2025-01-01", 1)))
+        val a = repo(alerts = alerts).first.analyze(ScanType.URL, "https://example.com/x").analysis; assertEquals("confirmed", a.basis); assertTrue(a.score >= 90); assertEquals("confirmed", a.indicators.first().status)
+    }
+    @Test fun listedFacebookPageDoesNotCondemnFacebook() { val r = repo().first; assertEquals("", r.siteKey("https://www.facebook.com/")); assertNotEquals(r.siteKey("https://facebook.com/some.scheme"), r.siteKey("https://facebook.com/other")) }
+    @Test fun otherLanguagesGetLowConfidence() = runTest { val s = repo().first.analyze(ScanType.MESSAGE, "恭喜您中奖了，请立即付款"); assertEquals("low", s.analysis.confidence); assertEquals("unsupported", s.analysis.details["language"]) }
+    @Test fun historyFilters() = runTest { val r = repo(Settings(autoSave = true)).first; r.analyze(ScanType.MESSAGE, scam); r.analyze(ScanType.URL, "https://example.com"); val all = r.history().first(); assertEquals(1, ScanRepository.filter(all, "tahniah", null, null).size); assertEquals(1, ScanRepository.filter(all, "", "url", null).size); assertEquals(1, ScanRepository.filter(all, "", null, "low").size) }
+}
+=====FILE android/build.gradle.kts
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.hilt) apply false
+}
