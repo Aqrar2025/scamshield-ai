@@ -1,23 +1,41 @@
-name: Unpack bundle
-# Source files arrive as a compressed bundle on the "inbox" branch; this expands them into a normal commit on main.
+name: Import source
+# Source files arrive as readable text on the "inbox" branch. This expands them into a normal commit on main,
+# rebuilds generated files (rules, model, reports, fonts, wrapper) when their inputs changed, then starts the builds.
 on: { push: { branches: [inbox] } }
 permissions: { contents: write, actions: write }
 jobs:
-  unpack:
+  import:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, fetch-depth: 0 }
-      - env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Expand
         run: |
-          set -e
-          git fetch origin inbox
-          git show FETCH_HEAD:bundle/manifest.txt > /tmp/m
-          for p in $(cut -d' ' -f1 /tmp/m); do git show "FETCH_HEAD:bundle/$p"; done | tr -d '\n' | base64 -d > /tmp/b.tar.xz
-          echo "$(tail -1 /tmp/m | cut -d' ' -f2)  /tmp/b.tar.xz" | sha256sum -c
-          tar xJf /tmp/b.tar.xz -C .
-          if [ -f .deleted ]; then xargs -r rm -f < .deleted; rm .deleted; fi
+          git fetch origin inbox && git tag -f src FETCH_HEAD
+          python - <<'PY'
+          import os, subprocess as sp
+          show = lambda p: sp.run(['git', 'show', 'src:inbox/' + p], capture_output=True, check=True).stdout.decode('utf-8')
+          for n in show('list.txt').split():
+              if n == 'deleted.txt':
+                  for f in show(n).split('\n'):
+                      if f and os.path.exists(f): os.remove(f)
+                  continue
+              for part in ('\n' + show(n)).split('\n=====FILE ')[1:]:
+                  path, _, body = part.partition('\n')
+                  noeol = body.endswith('\n=====NOEOL') or body.endswith('\n=====NOEOL\n')
+                  body = body.removesuffix('\n').removesuffix('\n=====NOEOL') if noeol else body.removesuffix('\n') + '\n'
+                  path = os.path.normpath(path); assert not path.startswith(('/', '..')), path
+                  os.makedirs(os.path.dirname(path) or '.', exist_ok=True); open(path, 'w', encoding='utf-8', newline='').write(body)
+          PY
+      - name: Rebuild generated files
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f shared/model.json ] || git status --porcelain -uall | grep -qE ' (shared|ml|backend/app/engine|android/tools|\.github/bootstrap)'; then bash .github/bootstrap.sh; fi
+      - name: Commit and start builds
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
           git config user.name "ScamShield build"; git config user.email "noreply@users.noreply.github.com"
           git add -A; git diff --cached --quiet && exit 0
-          git commit -qm "$(git log -1 --format=%B FETCH_HEAD)"; git push origin HEAD:main
-          for w in $(cat .github/run-after-push 2>/dev/null || echo android.yml); do gh workflow run "$w" --ref main; done
+          git commit -qm "$(git log -1 --format=%B src)"; git push origin HEAD:main
+          for w in android backend; do [ -f .github/workflows/$w.yml ] && gh workflow run $w.yml --ref main; done; true
