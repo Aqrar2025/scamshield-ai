@@ -1,0 +1,259 @@
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/LiveServerTest.kt
+package com.scamshield.ai
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.net.URL
+
+/**
+ * The real app against a real, running FastAPI server and Postgres. Skipped unless started with
+ * `-e server http://10.0.2.2:8000 -e outbox http://10.0.2.2:8025` (see .github/device-test.sh).
+ */
+@RunWith(AndroidJUnit4::class)
+class LiveServerTest {
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_live") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val args = InstrumentationRegistry.getArguments()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(m: SemanticsMatcher) { await(m); c.onAllNodes(m).onFirst().performScrollTo().performClick() }
+    private fun type(tag: String, v: String) { await(hasTestTag(tag)); c.onNodeWithTag(tag).performScrollTo().performTextInput(v) }
+    private fun back() { c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; c.waitForIdle() }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+
+    /** Reads the code from the development mail folder, which the CI job serves over HTTP. */
+    private fun mailedCode(outbox: String): String {
+        repeat(20) {
+            val file = Regex("href=\"([^\"]+\\.eml)\"").find(URL(outbox).readText())?.groupValues?.get(1)
+            if (file != null) return Regex("Your code is (\\d{6})").find(URL("$outbox/$file").readText())!!.groupValues[1]
+            Thread.sleep(500)
+        }
+        error("no mail arrived")
+    }
+
+    @Test fun serverScanAccountReportAndDeletion() {
+        val server = args.getString("server"); val outbox = args.getString("outbox"); assumeTrue(server != null && outbox != null)
+        c.waitUntil(30_000) { c.onAllNodes(hasTestTag("skip") or hasTestTag("scan_now")).fetchSemanticsNodes().isNotEmpty() }
+        if (c.onAllNodes(hasTestTag("skip")).fetchSemanticsNodes().isNotEmpty()) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now")); c.onNodeWithTag("tab_settings").performClick()
+
+        // 1. Connect to the server
+        tap(hasText(s(R.string.where))); tap(hasTestTag("mode_CLOUD")); type("cloud_url", server!!); tap(hasText(s(R.string.test_conn)))
+        await(hasText("ScamShield", substring = true) or hasText(s(R.string.conn_ok).substringBefore("%").trim(), substring = true)); shot("21_server_connected")
+        tap(hasTestTag("consent")); tap(hasTestTag("save_server")); await(hasText(s(R.string.saved))); back()
+
+        // 2. Create an account, confirm the emailed code, log in
+        val email = "tester@example.com"; val pw = "x" + java.util.UUID.randomUUID()
+        tap(hasText(s(R.string.guest))); tap(hasText(s(R.string.need_account))); type("email", email); type("password", pw); tap(hasTestTag("auth_submit"))
+        await(hasTestTag("code")); type("code", mailedCode(outbox!!)); tap(hasTestTag("auth_submit"))
+        await(hasText(s(R.string.verified_ok))); tap(hasTestTag("auth_submit")); await(hasText(email, substring = true)); shot("22_signed_in")
+
+        // 3. Scan on the server
+        c.onNodeWithTag("tab_home").performClick(); tap(hasTestTag("scan_now")); type("input", "Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut"); tap(hasTestTag("check"))
+        await(hasTestTag("score")); val where = hasText(s(R.string.on_cloud), substring = true); await(where); c.onAllNodes(where).onFirst().performScrollTo(); shot("23_server_result")
+        check(c.onNodeWithTag("score").fetchSemanticsNode().config[SemanticsProperties.Text].first().text.toInt() >= 75)
+
+        // 4. Report it, and see that it reached the server
+        tap(hasTestTag("report")); tap(hasTestTag("report_send")); c.waitForIdle(); Thread.sleep(1500)
+        repeat(3) { if (c.onAllNodes(hasTestTag("tab_settings")).fetchSemanticsNodes().isEmpty()) { back(); Thread.sleep(700) } }; await(hasTestTag("tab_settings"))
+        c.onNodeWithTag("tab_settings").performClick(); tap(hasText(s(R.string.my_reports))); await(hasText(s(R.string.rs_sent), substring = true), 60_000); shot("24_report_sent"); back()
+
+        // 5. Delete the account
+        tap(hasText(s(R.string.del_account))); await(hasTestTag("del_pw")); c.onNodeWithTag("del_pw").performTextInput(pw); c.onNodeWithText(s(R.string.delete)).performClick(); await(hasText(s(R.string.guest)))
+    }
+}
+
+=====FILE android/app/build.gradle.kts
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+// Signing material is only ever read from the environment (CI secrets or your own shell).
+val storePath: String? = System.getenv("SCAMSHIELD_KEYSTORE")
+
+android {
+    namespace = "com.scamshield.ai"
+    compileSdk = 36
+    defaultConfig {
+        applicationId = "com.scamshield.ai"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionName = "1.0.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Optional default server, e.g. SCAMSHIELD_API_URL=https://api.example.my/ . Empty = on-device only.
+        buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: ""}\"")
+    }
+    signingConfigs {
+        if (storePath != null) create("release") {
+            storeFile = file(storePath)
+            storePassword = System.getenv("SCAMSHIELD_STORE_PASSWORD")
+            keyAlias = System.getenv("SCAMSHIELD_KEY_ALIAS")
+            keyPassword = System.getenv("SCAMSHIELD_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    buildFeatures { compose = true; buildConfig = true }
+    androidResources { localeFilters += listOf("en", "ms") }
+    packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
+    // The engine tests also run on a device, because Android uses a different regular expression engine from the JVM.
+    sourceSets.getByName("androidTest") { java.srcDir("../engine/src/test/kotlin"); resources.srcDir("../../shared") }
+    testOptions { unitTests.isReturnDefaultValues = true; animationsDisabled = true }
+    lint { warningsAsErrors = false; abortOnError = true; disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
+}
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+dependencies {
+    implementation(project(":engine"))
+    implementation(libs.androidx.core); implementation(libs.androidx.appcompat); implementation(libs.androidx.splash); implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.compose.bom)); implementation(libs.compose.ui); implementation(libs.compose.material3); implementation(libs.compose.icons); implementation(libs.compose.tooling.preview)
+    debugImplementation(libs.compose.tooling); debugImplementation(libs.compose.test.manifest)
+    implementation(libs.lifecycle.compose); implementation(libs.lifecycle.viewmodel); implementation(libs.navigation.compose)
+    implementation(libs.room.runtime); implementation(libs.room.ktx); ksp(libs.room.compiler)
+    implementation(libs.datastore); implementation(libs.work.runtime)
+    implementation(libs.hilt.android); ksp(libs.hilt.compiler); implementation(libs.hiltx.navigation); implementation(libs.hiltx.work); ksp(libs.hiltx.compiler)
+    implementation(libs.camera.core); implementation(libs.camera.camera2); implementation(libs.camera.lifecycle); implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode); implementation(libs.mlkit.text); implementation(libs.biometric)
+    implementation(libs.retrofit); implementation(libs.retrofit.serialization); implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json); implementation(libs.kotlinx.coroutines.android); implementation(libs.kotlinx.coroutines.play)
+
+    testImplementation(libs.junit); testImplementation(libs.kotlinx.coroutines.test); testImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(platform(libs.compose.bom)); androidTestImplementation(libs.compose.test.junit); androidTestImplementation(libs.androidx.test.ext)
+    androidTestImplementation(libs.androidx.test.runner); androidTestImplementation(libs.androidx.test.rules); androidTestImplementation(libs.espresso)
+    androidTestImplementation(libs.navigation.testing); androidTestImplementation(libs.kotlinx.coroutines.test)
+}
+
+=====FILE backend/tests/test_security.py
+import logging
+
+import pytest
+from fastapi import HTTPException
+
+from app import security
+from app.config import Settings
+from app.engine import get_analyzer
+from app.services import intel, llm
+
+A = "/api/v1/analyze/"
+
+
+def test_validation_errors_never_echo_input(client):
+    r = client.post("/api/v1/auth/login", json={"email": "not-an-email", "password": "my-secret-pass"})
+    assert r.status_code == 422 and "my-secret-pass" not in r.text and "not-an-email" not in r.text
+    r = client.post(A + "message", json={"content": "OTP 123456 private", "extra": "field"})
+    assert r.status_code == 422 and "123456" not in r.text
+
+
+def test_message_content_is_not_logged(client, caplog):
+    caplog.set_level(logging.DEBUG)
+    client.post(A + "message", json={"content": "giraffe-marker OTP 482913"})
+    assert "giraffe-marker" not in caplog.text
+
+
+@pytest.mark.parametrize("body", [{"content": ""}, {"content": "   "}, {"content": "x" * 10_001}, {}, {"content": 5}])
+def test_bad_input_is_refused(client, body):
+    assert client.post(A + "message", json=body).status_code == 422
+
+
+def test_oversized_and_injected_requests(client):
+    assert client.post(A + "message", content=b"x" * 70_000, headers={"Content-Type": "application/json"}).status_code == 413
+    assert client.post(A + "message", content=iter([b"x" * 40_000] * 3), headers={"Content-Type": "application/json"}).status_code in (400, 413, 422)
+    for t in ("'; DROP TABLE users; --", "<script>alert(1)</script>", "\x00\x00abc", "🙂" * 500, "a" * 9_999, "(" * 5000):
+        for k in ("message", "url", "phone", "qr"):
+            assert client.post(A + k, json={"content": t}).status_code == 200
+
+
+def test_rate_limit():
+    r = security.RateLimiter()
+    for _ in range(3):
+        r.check("k", 3)
+    with pytest.raises(HTTPException) as e:
+        r.check("k", 3)
+    assert e.value.status_code == 429 and int(e.value.headers["Retry-After"]) > 0
+    r.check("other", 3)
+
+
+def test_security_headers(client):
+    h = client.get("/health").headers
+    assert h["x-content-type-options"] == "nosniff" and h["cache-control"] == "no-store"
+
+
+def test_production_refuses_to_start_without_secrets():
+    with pytest.raises(ValueError):
+        Settings(environment="production", jwt_secret="short", data_key="")
+
+
+def test_untrusted_urls_are_never_requested(client, monkeypatch):
+    """The analyser may contact a registry or an official list, never the address being checked."""
+    seen = []
+    monkeypatch.setattr(intel.httpx, "get", lambda u, **k: seen.append(u) or (_ for _ in ()).throw(intel.httpx.ConnectError("blocked")))
+    monkeypatch.setattr(intel, "settings", lambda: Settings(rdap_enabled=True))
+    intel.domain_age.cache_clear()
+    client.post(A + "url", json={"content": "http://evil-site.example.org/login"})
+    client.post(A + "message", json={"content": "go to http://evil-site.example.org/login"})
+    assert seen == ["https://rdap.org/domain/example.org"]
+
+
+def test_llm_cannot_change_the_score_and_never_sees_the_message(client, monkeypatch):
+    r = client.post(A + "message", json={"content": "Tahniah! Anda menang RM5000 walrus-marker, bayar RM50 duit proses"}).json()["result"]
+    assert client.post(A + "explain", json={"result": r}).status_code == 404
+    sent = {}
+
+    class Reply:
+        def raise_for_status(self): ...
+        def json(self): return {"response": "It asks for money first."}
+    monkeypatch.setattr(llm, "settings", lambda: Settings(llm_provider="ollama"))
+    monkeypatch.setattr(llm.httpx, "post", lambda u, **k: sent.update(k["json"]) or Reply())
+    e = client.post(A + "explain", json={"result": r, "language": "ms"}).json()
+    assert e["text"] == "It asks for money first." and "does not affect the score" in e["note"] and "walrus" not in sent["prompt"]
+
+
+def test_status_is_honest_about_official_services(client):
+    a = {x["id"]: x for x in client.get("/api/v1/system/status").json()["adapters"]}
+    assert all(a[k]["access"] == "manual_only" for k in ("semak_mule", "nsrc", "cyber999")) and a["bnm_fca"]["access"] == "open_data"
+    e = client.get("/api/v1/guidance/emergency").json(); assert e["hotline"]["number"] == "997" and e["verified_on"]
+
+
+def test_edge_mode_needs_no_database(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app.main as m
+    s = Settings(edge_mode=True, environment="production", rdap_enabled=False, database_url="postgresql+psycopg://nobody@127.0.0.1:1/none")
+    from app.api import public
+    for mod in (m, public):
+        monkeypatch.setattr(mod, "settings", lambda: s)
+    with TestClient(m.create_app()) as c:
+        r = c.post(A + "message", json={"content": "Tahniah! Anda menang RM5000, bayar RM50 duit proses"})
+        assert r.status_code == 200 and r.json()["result"]["score"] >= 50 and c.post(A + "message", json={"content": "hi there", "save": True}).status_code == 400
+        st = c.get("/api/v1/system/status").json(); assert st["edge"] is True and st["database"] == "not used" and st["status"] == "ok"
+        assert c.post("/api/v1/auth/login", json={"email": "a@b.co", "password": "x"}).status_code == 404
+
+
+def test_thresholds_are_configurable():
+    a = get_analyzer(); t = "Hi can you transfer RM50 to me for lunch?"; s = a.message(t)["score"]
+    assert a.message(t, thresholds={"caution": 1, "high": 2, "critical": 3})["level"] == "critical" and a.message(t, thresholds={"caution": s + 1, "high": 98, "critical": 99})["level"] == "low"
