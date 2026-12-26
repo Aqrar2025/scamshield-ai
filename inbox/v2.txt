@@ -1,0 +1,697 @@
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Home.kt
+package com.scamshield.ai.ui.screens
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import java.time.LocalTime
+import javax.inject.Inject
+
+val toolIcons = listOf(Icons.Rounded.Sms, Icons.Rounded.Link, Icons.Rounded.QrCodeScanner, Icons.Rounded.Phone)
+
+data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val alerts: Int = 0, val lastFetch: Long? = null, val settings: Settings = Settings(), val name: String = "")
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(scans: ScanRepository, intel: IntelRepository, store: SettingsStore, val engine: Analyzer) : ViewModel() {
+    val state = combine(scans.history(3), scans.levels, combine(intel.count, intel.lastFetch) { n, t -> n to t }, store.settings, store.session) { r, l, (c, f), s, u -> HomeState(r, l, c, f, s, u?.name.orEmpty()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+}
+
+@Composable
+fun HomeScreen(vm: HomeViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResult: (String) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        val hello = stringResource(when (LocalTime.now().hour) { in 5..11 -> R.string.morning; in 12..18 -> R.string.afternoon; else -> R.string.evening })
+        Text(if (s.name.isBlank()) hello else "$hello, ${s.name}", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
+        Status(s, onSettings)
+        Spacer(Modifier.height(18.dp))
+        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Brush.verticalGradient(listOf(shield.heroTop, shield.heroBottom))).padding(24.dp)) {
+            Text(stringResource(R.string.hero_title), color = Color.White, style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.hero_body), color = Color(0xFFDCE7FF), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(20.dp))
+            BigButton(stringResource(R.string.scan_now), { onScan("message") }, Modifier.testTag("scan_now"), Icons.Rounded.Search, color = Color.White, onColor = Color(0xFF0B2B86))
+        }
+        Spacer(Modifier.height(14.dp))
+        val tools = listOf(R.string.tool_message to { onScan("message") }, R.string.tool_url to { onScan("url") }, R.string.tool_qr to onQr, R.string.tool_phone to { onScan("phone") })
+        for (r in 0..1) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { for (i in 0..1) { val k = r * 2 + i; Tool(toolIcons[k], stringResource(tools[k].first), Modifier.weight(1f).testTag("tool_$k"), tools[k].second) } }; if (r == 0) Spacer(Modifier.height(12.dp)) }
+        Spacer(Modifier.height(14.dp))
+        Panel(color = shield.critical.copy(alpha = .12f), border = shield.critical.copy(alpha = .6f), padding = 14.dp, onClick = onHelp, modifier = Modifier.testTag("help")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Sos, null, Modifier.size(28.dp), shield.critical); Column(Modifier.padding(start = 14.dp)) { Text(stringResource(R.string.lost_money), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.lost_money_body)) } } }
+
+        Heading(stringResource(R.string.recent))
+        if (s.recent.isEmpty()) Panel { Soft(stringResource(if (s.settings.autoSave) R.string.recent_empty_auto else R.string.recent_empty)) }
+        else { Panel(padding = 8.dp) { s.recent.forEach { ScanRow(it, vm.engine) { onResult(it.id) } } }; TextButton(onHistory) { Text(stringResource(R.string.see_all), color = shield.cyan, style = MaterialTheme.typography.labelLarge) } }
+        if (s.levels.isNotEmpty()) { Heading(stringResource(R.string.overview)); Panel { LevelStrip(s.levels, vm.engine.d.levels.mapValues { it.value.show() }); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.overview_note), color = shield.soft, style = MaterialTheme.typography.bodySmall) } }
+        Heading(stringResource(R.string.habits))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Row2(Icons.Rounded.Password, stringResource(R.string.habit1), stringResource(R.string.habit1b)); Row2(Icons.Rounded.PhoneCallback, stringResource(R.string.habit2), stringResource(R.string.habit2b)); Row2(Icons.Rounded.Android, stringResource(R.string.habit3), stringResource(R.string.habit3b)) }
+    }
+}
+
+/** States only what is true right now: where scans run and how fresh the official list is. */
+@Composable
+private fun Status(s: HomeState, onSettings: () -> Unit) {
+    val where = stringResource(when (s.settings.mode) { ScanMode.DEVICE -> R.string.status_device; ScanMode.EDGE -> R.string.status_edge; ScanMode.CLOUD -> R.string.status_cloud })
+    val list = s.lastFetch?.let { stringResource(R.string.status_list, s.alerts, ago(it)) } ?: stringResource(R.string.status_nolist)
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onSettings).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.VerifiedUser, null, Modifier.size(20.dp), shield.cyan); Text("$where $list", Modifier.padding(start = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium) }
+}
+
+@Composable
+private fun Tool(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) = Column(modifier.clip(MaterialTheme.shapes.large).background(shield.panel).clickable(role = Role.Button, onClick = onClick).heightIn(min = 104.dp).padding(16.dp), Arrangement.SpaceBetween) {
+    Icon(icon, null, Modifier.size(30.dp), shield.cyan); Spacer(Modifier.height(12.dp)); Text(label, style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+fun ScanRow(s: Scan, engine: Analyzer, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick).padding(10.dp).testTag("scan_row"), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(shield.level(s.analysis.level).copy(alpha = .18f)), Alignment.Center) { Text("${s.analysis.score}", color = shield.level(s.analysis.level), style = MaterialTheme.typography.titleMedium) }
+    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Text(s.content.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+        Text("${engine.d.levels[s.analysis.level]?.show()}, ${ago(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Qr.kt
+package com.scamshield.ai.ui.screens
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ExperimentalGetImage
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.common.InputImage
+import com.scamshield.ai.R
+import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.data.ScanType
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.QrAnalyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.io.IOException
+import java.util.concurrent.Executors
+import javax.inject.Inject
+
+data class QrState(val payload: String? = null, val kind: String = "", val busy: Boolean = false, val error: Int? = null, val done: String? = null)
+
+@HiltViewModel
+class QrViewModel @Inject constructor(private val repo: ScanRepository, @ApplicationContext private val ctx: Context) : ViewModel() {
+    val scanner = BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
+    private val _s = MutableStateFlow(QrState()); val state = _s.asStateFlow()
+    fun found(p: String) { if (_s.value.payload == null && p.isNotBlank()) _s.value = QrState(p.take(4000), QrAnalyzer.classify(p).kind) }
+    fun reset() { _s.value = QrState() }
+    fun image(uri: Uri) = viewModelScope.launch {
+        val v = try { scanner.process(InputImage.fromFilePath(ctx, uri)).await().firstOrNull()?.rawValue } catch (_: IOException) { null } catch (_: com.google.mlkit.common.MlKitException) { null }
+        if (v != null) found(v) else _s.update { it.copy(error = R.string.err_noqr) }
+    }
+    fun check() = viewModelScope.launch { val p = _s.value.payload ?: return@launch; if (_s.value.busy) return@launch; _s.update { it.copy(busy = true) }; val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } }
+    override fun onCleared() = scanner.close()
+}
+
+@Composable
+fun QrScreen(onBack: () -> Unit, vm: QrViewModel = hiltViewModel(), onDone: (String) -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current
+    LaunchedEffect(s.done) { s.done?.let { vm.reset(); onDone(it) } }
+    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }; var denied by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; denied = !it }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { it?.let(vm::image) }
+    val gallery = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    Page(stringResource(R.string.tool_qr), onBack) {
+        val payload = s.payload
+        if (payload != null) {
+            Text(stringResource(R.string.qr_found), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(when (s.kind) { "url" -> R.string.qr_is_url; "payment" -> R.string.qr_is_payment; "phone" -> R.string.qr_is_phone; "wifi" -> R.string.qr_is_wifi; else -> R.string.qr_is_text }), Modifier.padding(vertical = 8.dp))
+            Evidence(payload, emptyList(), shield.high, mono = true, maxChars = 400); Spacer(Modifier.height(20.dp))
+            BigButton(stringResource(R.string.qr_check), { vm.check() }, Modifier.testTag("qr_check"), Icons.Rounded.Search, busy = s.busy); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.qr_again), vm::reset, Modifier.fillMaxWidth())
+        } else if (granted) {
+            Soft(stringResource(R.string.qr_hint)); Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().aspectRatio(.8f).clip(MaterialTheme.shapes.extraLarge), Alignment.Center) { Camera(vm); Box(Modifier.fillMaxWidth(.68f).aspectRatio(1f).border(3.dp, shield.cyan, MaterialTheme.shapes.large)) }
+            Spacer(Modifier.height(14.dp)); QuietButton(stringResource(R.string.from_gallery), gallery, Modifier.fillMaxWidth(), Icons.Rounded.Image)
+        } else {
+            Empty(Icons.Rounded.PhotoCamera, stringResource(R.string.cam_title), stringResource(if (denied) R.string.cam_denied else R.string.cam_body)) {
+                BigButton(stringResource(if (denied) R.string.open_settings else R.string.cam_allow), { if (denied) ctx.startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null))) else ask.launch(Manifest.permission.CAMERA) }, Modifier.testTag("cam_allow")); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.from_gallery), gallery, Modifier.fillMaxWidth(), Icons.Rounded.Image)
+            }
+        }
+        s.error?.let { Notice(stringResource(it), modifier = Modifier.padding(top = 14.dp), icon = Icons.Rounded.ErrorOutline) }
+    }
+}
+
+@androidx.annotation.OptIn(ExperimentalGetImage::class)
+@Composable
+private fun Camera(vm: QrViewModel) {
+    val owner = LocalLifecycleOwner.current; val ctx = LocalContext.current; val exec = remember { Executors.newSingleThreadExecutor() }; val view = remember { PreviewView(ctx).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
+    var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    LaunchedEffect(Unit) {
+        val f = ProcessCameraProvider.getInstance(ctx)
+        f.addListener({
+            val p = f.get(); provider = p
+            val preview = Preview.Builder().build().also { it.surfaceProvider = view.surfaceProvider }
+            val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build().also { a ->
+                a.setAnalyzer(exec) { proxy -> val img = proxy.image; if (img == null) proxy.close() else vm.scanner.process(InputImage.fromMediaImage(img, proxy.imageInfo.rotationDegrees)).addOnSuccessListener { l -> l.firstOrNull()?.rawValue?.let(vm::found) }.addOnCompleteListener { proxy.close() } }
+            }
+            val cam = if (runCatching { p.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+            runCatching { p.unbindAll(); p.bindToLifecycle(owner, cam, preview, analysis) }
+        }, ContextCompat.getMainExecutor(ctx))
+    }
+    DisposableEffect(Unit) { onDispose { provider?.unbindAll(); exec.shutdown() } }
+    AndroidView({ view }, Modifier.fillMaxSize())
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Result.kt
+package com.scamshield.ai.ui.screens
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.Indicator
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+import javax.inject.Inject
+
+sealed interface ResultState { data object Loading : ResultState; data object Gone : ResultState; data class Ready(val scan: Scan) : ResultState }
+
+@HiltViewModel
+class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, private val reports: ReportRepository, private val work: WorkScheduler, val engine: Analyzer) : ViewModel() {
+    private val id: String = checkNotNull(h["id"])
+    private val _s = MutableStateFlow<ResultState>(ResultState.Loading); val state = _s.asStateFlow()
+    init { viewModelScope.launch { _s.value = repo.get(id)?.let { ResultState.Ready(it) } ?: ResultState.Gone } }
+    fun toggleSave() = viewModelScope.launch { val r = _s.value as? ResultState.Ready ?: return@launch; repo.setSaved(id, !r.scan.saved); _s.value = ResultState.Ready(r.scan.copy(saved = !r.scan.saved)) }
+    fun report(category: String, region: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
+        val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
+        val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
+        val sent = reports.submit(kind, value, category, note, region); if (sent) work.uploadReports(); done(sent)
+    }
+}
+
+fun open(ctx: Context, url: String) { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) { } }
+fun dial(ctx: Context, n: String) { try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n"))) } catch (_: ActivityNotFoundException) { } }
+
+@Composable
+fun signalName(k: String) = stringResource(when (k) { "language" -> R.string.sig_language; "rules" -> R.string.sig_rules; "link" -> R.string.sig_link; else -> R.string.sig_number })
+
+/** Whole points per part that always add up to the score shown, giving spare points to the largest remainders. */
+fun wholePoints(parts: List<Double>, score: Int): List<Int> {
+    val sum = parts.sum(); if (sum <= 0) return parts.map { 0 }
+    val exact = parts.map { it / sum * score }; val out = exact.map { it.toInt() }.toMutableList()
+    exact.indices.sortedByDescending { exact[it] - out[it] }.take(score - out.sum()).forEach { out[it]++ }
+    return out
+}
+
+@Composable
+fun Legend(parts: List<Pair<String, Double>>, score: Int) { val t = segmentTints(); val points = wholePoints(parts.map { it.second }, score); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { parts.forEachIndexed { i, (k, _) -> if (points[i] > 0) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(14.dp).clip(MaterialTheme.shapes.extraSmall).background(t[i % t.size])); Text(signalName(k), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); Text("+${points[i]}", style = MaterialTheme.typography.titleSmall) } } } }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = hiltViewModel(), onScan: (String) -> Unit) {
+    val state by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d; val lg = lang
+    var reporting by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf(false) }; var sent by remember { mutableStateOf<Boolean?>(null) }
+    Page(stringResource(R.string.result), onBack) {
+        val r = when (val x = state) { ResultState.Loading -> { CircularProgressIndicator(Modifier.padding(32.dp), shield.cyan); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
+        val a = r.analysis; val color = shield.level(a.level); val levelName = d.levels.getValue(a.level).show(); val parts = a.contributions.toList()
+
+        Text(levelName, Modifier.testTag("level"), color = color, style = MaterialTheme.typography.displayMedium)
+        if (a.category != "none") Text(d.categories[a.category]?.show().orEmpty(), style = MaterialTheme.typography.titleLarge)
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) { Text("${a.score}", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 9.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
+        ScoreBar(a.score, parts, d.thresholds, stringResource(R.string.score_desc, a.score, levelName)); Spacer(Modifier.height(8.dp))
+        if (parts.size > 1) Legend(parts, a.score)
+        Text(stringResource(if (a.basis == "confirmed") R.string.basis_confirmed else if (a.level == "low") R.string.basis_low else R.string.basis_model), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
+        if (a.details["language"] == "unsupported") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Translate)
+        if (r.origin == Origin.DEVICE_FALLBACK || r.origin == Origin.CLOUD_FALLBACK) Notice(stringResource(if (r.origin == Origin.DEVICE_FALLBACK) R.string.fell_back else R.string.fell_cloud), shield.cyan, Icons.Rounded.CloudOff, Modifier.padding(top = 12.dp))
+
+        if (a.level == "high" || a.level == "critical") { Spacer(Modifier.height(18.dp)); Panel(color = shield.critical.copy(alpha = .13f), border = shield.critical.copy(alpha = .6f)) { Text(stringResource(R.string.paid_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.paid_body), Modifier.padding(top = 4.dp, bottom = 12.dp)); BigButton(stringResource(R.string.call_997), { dial(ctx, d.emergency.hotline.number) }, icon = Icons.Rounded.Phone, color = shield.critical, onColor = if (shield.isDark) shield.ink else shield.onElectric); TextButton(onHelp) { Text(stringResource(R.string.all_steps), color = shield.text, style = MaterialTheme.typography.labelLarge) } } }
+
+        Heading(stringResource(when (r.type) { "message" -> R.string.sec_message; "phone" -> R.string.sec_phone; "qr" -> R.string.sec_qr; else -> R.string.sec_url }))
+        Evidence(if (r.type == "phone") a.details["display"] ?: r.content else r.content, a.highlights, color, mono = r.type != "message")
+        if (r.type == "url" || a.details["qr"] == "url") a.details["domain"]?.takeIf { it.isNotEmpty() }?.let { Text(stringResource(R.string.real_domain, it), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall) }
+        if (r.type == "phone") a.details["country"]?.takeIf { it.isNotEmpty() }?.let { Text(stringResource(R.string.phone_where, it, stringResource(kindName(a.details["kind"]))), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleSmall) }
+        if (a.details["qr"] == "payment") PaymentFacts(a.details)
+
+        Group(R.string.g_confirmed, R.string.g_confirmed_b, a.indicators.filter { it.status == "confirmed" }, Icons.Rounded.GppBad, shield.confirmed, r.type)
+        Group(R.string.g_signs, null, a.indicators.filter { it.status == "suspicion" }.sortedByDescending { if (it.source == "model") .8 else it.weight }, Icons.Rounded.Flag, color, r.type)
+        Group(R.string.g_community, R.string.g_community_b, a.indicators.filter { it.status == "unverified" }, Icons.Rounded.Groups, shield.caution, r.type)
+        Group(R.string.g_info, null, a.indicators.filter { it.status == "info" }, Icons.Rounded.Info, shield.cyan, r.type)
+
+        Heading(stringResource(R.string.what_to_do)); Panel(padding = 14.dp) { a.actions.filter { it != "already_paid" }.forEach { d.actions[it]?.let { t -> Row(Modifier.padding(vertical = 7.dp)) { Icon(Icons.Rounded.Check, null, Modifier.padding(top = 2.dp).size(20.dp), shield.cyan); Text(t.show(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge) } } } }
+        Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { r.type != "phone" || it.id == "semakmule" }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+
+        Spacer(Modifier.height(24.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            QuietButton(stringResource(if (r.saved) R.string.saved else R.string.save), { vm.toggleSave() }, Modifier.testTag("save"), if (r.saved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd)
+            QuietButton(stringResource(R.string.share), { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText(ctx, r, vm.engine, lg)), null)) }, icon = Icons.Rounded.Share)
+            QuietButton(stringResource(R.string.report), { reporting = true }, Modifier.testTag("report"), Icons.Rounded.Campaign)
+            if (r.type == "url" || a.details["qr"] == "url") QuietButton(stringResource(R.string.open_link), { opening = true }, icon = Icons.Rounded.OpenInNew)
+        }
+        sent?.let { Notice(stringResource(if (it) R.string.report_sent else R.string.report_local), shield.cyan, Icons.Rounded.CheckCircle, Modifier.padding(top = 14.dp)) }
+        Text(stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+
+        if (opening) Confirm(stringResource(R.string.open_title), stringResource(if (a.level == "low") R.string.open_low else R.string.open_high, a.details["host"].orEmpty()), stringResource(R.string.open_anyway), { open(ctx, if ("://" in r.content) r.content.trim() else "https://${r.content.trim()}") }, { opening = false })
+        if (reporting) ModalBottomSheet({ reporting = false }, containerColor = shield.panel, contentColor = shield.text) { ReportSheet(vm, a.category) { sent = it; reporting = false } }
+    }
+}
+
+private fun kindName(k: String?) = when (k) { "mobile" -> R.string.k_mobile; "landline" -> R.string.k_land; "landline_or_mobile" -> R.string.k_either; "toll_free" -> R.string.k_free; "premium" -> R.string.k_premium; "voip" -> R.string.k_voip; "short_code" -> R.string.k_short; else -> R.string.k_unknown }
+fun originName(o: Origin) = when (o) { Origin.DEVICE, Origin.DEVICE_FALLBACK -> R.string.on_phone; Origin.EDGE -> R.string.on_edge; Origin.CLOUD, Origin.CLOUD_FALLBACK -> R.string.on_cloud }
+
+@Composable
+private fun PaymentFacts(f: Map<String, String>) = Panel(Modifier.padding(top = 12.dp), padding = 14.dp) {
+    listOf(R.string.pay_to to f["name"], R.string.pay_city to f["city"], R.string.pay_amount to f["amount"]).forEach { (l, v) -> Row(Modifier.padding(vertical = 4.dp)) { Text(stringResource(l), Modifier.weight(1f), color = shield.soft, style = MaterialTheme.typography.bodyMedium); Text(v?.ifBlank { null } ?: stringResource(R.string.not_given), Modifier.weight(1.4f), style = MaterialTheme.typography.titleSmall) } }
+}
+
+@Composable
+private fun Group(title: Int, sub: Int?, items: List<Indicator>, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color, type: String) {
+    if (items.isEmpty()) return
+    Heading(stringResource(title)); if (sub != null) Soft(stringResource(sub), Modifier.padding(bottom = 10.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { items.forEach { i -> Row(Modifier.testTag("ind_${i.id}")) { Icon(icon, null, Modifier.padding(top = 1.dp).size(22.dp), tint); Column(Modifier.padding(start = 14.dp)) {
+        Text(i.title.show(), style = MaterialTheme.typography.titleMedium)
+        if (type == "message" && i.source in setOf("rule", "url") && i.evidence.isNotBlank()) Text("“${i.evidence}”", Modifier.padding(vertical = 3.dp), color = tint, style = MaterialTheme.typography.bodyMedium)
+        Soft(i.why.show()) } } } }
+}
+
+private val REGIONS = listOf("Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang", "Perak", "Perlis", "Pulau Pinang", "Sabah", "Sarawak", "Selangor", "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ReportSheet(vm: ResultViewModel, initial: String, done: (Boolean) -> Unit) {
+    val cats = vm.engine.d.categories.filterKeys { it !in setOf("none", "phone", "payment_qr") }; var cat by remember { mutableStateOf(if (initial in cats) initial else "general") }; var region by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+        Text(stringResource(R.string.report_title), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.report_body), Modifier.padding(vertical = 8.dp))
+        Text(stringResource(R.string.report_type), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { cats.forEach { (k, v) -> Chip(v.show(), cat == k) { cat = k } } }
+        Text(stringResource(R.string.report_state), Modifier.padding(top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { REGIONS.forEach { x -> Chip(x, region == x) { region = if (region == x) "" else x } } }
+        Spacer(Modifier.height(14.dp)); Field(note, { note = it.take(500) }, stringResource(R.string.report_note), minLines = 3); Spacer(Modifier.height(16.dp))
+        BigButton(stringResource(R.string.report_send), { vm.report(cat, region, note, done) }, Modifier.testTag("report_send"), Icons.Rounded.Campaign)
+    }
+}
+
+fun shareText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
+    val a = s.analysis
+    appendLine(ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty()); appendLine()
+    // Break links so nobody taps a scam link inside a warning
+    appendLine("\"" + s.content.take(400).replace("://", "[:]//").replace(Regex("(?<=[A-Za-z0-9])\\.(?=[A-Za-z]{2,})"), "[.]") + "\""); appendLine()
+    a.indicators.filter { it.status != "info" }.take(5).forEach { appendLine("- ${it.title.get(lg)}") }; appendLine(); append(ctx.getString(R.string.share_foot))
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Scan.kt
+package com.scamshield.ai.ui.screens
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.ui.Shared
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.io.IOException
+import javax.inject.Inject
+
+data class ScanState(val text: String = "", val language: String = "auto", val busy: Boolean = false, val reading: Boolean = false, val error: Int? = null, val mode: ScanMode = ScanMode.DEVICE, val done: String? = null)
+
+/** Reads text from a picture on the phone. The picture is not stored or uploaded. */
+class ImageText @Inject constructor(@ApplicationContext private val ctx: Context) {
+    suspend fun read(uri: Uri): String = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { it.process(InputImage.fromFilePath(ctx, uri)).await().text }
+}
+
+@HiltViewModel
+class ScanViewModel @Inject constructor(private val repo: ScanRepository, private val ocr: ImageText, store: SettingsStore) : ViewModel() {
+    private val _s = MutableStateFlow(ScanState())
+    val state = combine(_s, store.settings) { s, x -> s.copy(mode = if (x.uploadConsent) x.mode else ScanMode.DEVICE) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScanState())
+    fun text(t: String) = _s.update { it.copy(text = t.take(MAX), error = null) }
+    fun language(l: String) = _s.update { it.copy(language = l) }
+    fun image(uri: Uri) = viewModelScope.launch {
+        _s.update { it.copy(reading = true, error = null) }
+        val t = try { ocr.read(uri) } catch (_: IOException) { "" } catch (_: com.google.mlkit.common.MlKitException) { "" }
+        _s.update { it.copy(reading = false, text = t.take(MAX).ifBlank { it.text }, error = if (t.isBlank()) R.string.err_ocr else null) }
+    }
+    /** The result id goes into the state, not a callback, so a rotation or language change while checking cannot lose it. */
+    fun opened() = _s.update { it.copy(done = null) }
+    fun run(type: ScanType) {
+        val t = _s.value.text.trim()
+        if (t.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
+        if (_s.value.busy) return
+        viewModelScope.launch {
+            _s.update { it.copy(busy = true, error = null) }
+            val real = if (type == ScanType.MESSAGE) detect(t) else type
+            val r = repo.analyze(real, t, _s.value.language)
+            _s.update { it.copy(busy = false, done = r.id) }
+        }
+    }
+    companion object {
+        const val MAX = 10_000
+        /** If the box holds nothing but a link or a phone number, use the matching checker. */
+        fun detect(t: String): ScanType = when {
+            Regex("^(?:https?://|www\\.)\\S+$", RegexOption.IGNORE_CASE).matches(t) || Regex("^[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}(/\\S*)?$").matches(t) -> ScanType.URL
+            Regex("^\\+?[0-9][0-9 ()\\-]{6,18}$").matches(t) -> ScanType.PHONE
+            else -> ScanType.MESSAGE
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -> Unit, vm: ScanViewModel = hiltViewModel(), onDone: (String) -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle(); val clip = LocalClipboardManager.current; val focus = LocalFocusManager.current
+    LaunchedEffect(s.done) { s.done?.let { vm.opened(); onDone(it) } }
+    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { it?.let(vm::image) }
+    LaunchedEffect(shared) { if (shared != null) { shared.text?.let(vm::text); shared.image?.let(vm::image); consumed() } }
+    val (st, title, label, hint) = when (type) {
+        "url" -> Spec(ScanType.URL, R.string.tool_url, R.string.url_label, R.string.url_hint)
+        "phone" -> Spec(ScanType.PHONE, R.string.tool_phone, R.string.phone_label, R.string.phone_hint)
+        else -> Spec(ScanType.MESSAGE, R.string.tool_message, R.string.message_label, R.string.message_hint)
+    }
+    val err = s.error?.let { stringResource(it) }
+    Page(stringResource(title), onBack) {
+        Soft(stringResource(hint)); Spacer(Modifier.height(16.dp))
+        Field(s.text, vm::text, stringResource(label), Modifier.testTag("input"), minLines = if (st == ScanType.MESSAGE) 7 else 1, error = err, mono = st == ScanType.URL,
+            placeholder = when (st) { ScanType.URL -> "example.com/page"; ScanType.PHONE -> "012-345 6789"; else -> null },
+            keyboard = KeyboardOptions(keyboardType = when (st) { ScanType.URL -> KeyboardType.Uri; ScanType.PHONE -> KeyboardType.Phone; else -> KeyboardType.Text }))
+        Spacer(Modifier.height(12.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietButton(stringResource(R.string.paste), { clip.getText()?.text?.let(vm::text) }, icon = Icons.Rounded.ContentPaste)
+            if (st == ScanType.MESSAGE) QuietButton(stringResource(if (s.reading) R.string.reading else R.string.from_screenshot), { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }, icon = Icons.Rounded.Image, enabled = !s.reading)
+            if (s.text.isNotEmpty()) QuietButton(stringResource(R.string.clear), { vm.text("") }, icon = Icons.Rounded.Close)
+        }
+        if (st == ScanType.MESSAGE) {
+            Text(stringResource(R.string.msg_language), Modifier.padding(top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("auto" to R.string.lang_auto, "en" to R.string.lang_en, "ms" to R.string.lang_ms, "other" to R.string.lang_other).forEach { (k, l) -> Chip(stringResource(l), s.language == k) { vm.language(k) } } }
+            if (s.language == "other") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 10.dp), icon = Icons.Rounded.Translate)
+        }
+        Spacer(Modifier.height(24.dp))
+        BigButton(stringResource(if (s.busy) R.string.checking else R.string.check), { focus.clearFocus(); vm.run(st) }, Modifier.testTag("check"), Icons.Rounded.Search, busy = s.busy)
+        Row(Modifier.padding(top = 14.dp)) { Icon(if (s.mode == ScanMode.DEVICE) Icons.Rounded.PhoneAndroid else Icons.Rounded.CloudUpload, null, Modifier.size(20.dp), shield.soft); Soft(stringResource(when (s.mode) { ScanMode.DEVICE -> R.string.stays_here; ScanMode.EDGE -> R.string.goes_edge; ScanMode.CLOUD -> R.string.goes_cloud }), Modifier.padding(start = 10.dp)) }
+    }
+}
+private data class Spec(val type: ScanType, val title: Int, val label: Int, val hint: Int)
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Start.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.Highlight
+import com.scamshield.engine.Thresholds
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+@HiltViewModel
+class StartViewModel @Inject constructor(private val store: SettingsStore, private val engine: Analyzer) : ViewModel() {
+    /** The splash waits for real work: loading the detection model. */
+    suspend fun warm() = withContext(Dispatchers.Default) { engine.message("warm up"); Unit }
+    fun finishOnboarding(done: () -> Unit) = viewModelScope.launch { store.update { it.copy(onboarded = true) }; done() }
+}
+
+@Composable
+fun SplashScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
+    LaunchedEffect(Unit) { val t = System.currentTimeMillis(); vm.warm(); delay((1150 - (System.currentTimeMillis() - t)).coerceAtLeast(0)); onDone() }
+    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        ShieldMark(132.dp, animate = true); Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.tagline), color = shield.cyan, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(36.dp))
+        LinearProgressIndicator(Modifier.width(120.dp).clip(CircleShape), shield.electric, shield.raised); Spacer(Modifier.height(10.dp)); Soft(stringResource(R.string.loading_model))
+    }
+}
+
+@Composable
+fun OnboardingScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
+    val pager = rememberPagerState { 3 }; val scope = rememberCoroutineScope(); val finish = { vm.finishOnboarding(onDone); Unit }
+    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { ShieldMark(36.dp); TextButton(finish, Modifier.testTag("skip")) { Text(stringResource(R.string.skip), color = shield.soft, style = MaterialTheme.typography.labelLarge) } }
+        HorizontalPager(pager, Modifier.weight(1f).widthIn(max = 560.dp)) { page ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.Center) {
+                when (page) {
+                    0 -> { val t = stringResource(R.string.onb_sample); val marks = listOf(R.string.onb_mark1, R.string.onb_mark2, R.string.onb_mark3).map { stringResource(it) }; Evidence(t, marks.mapNotNull { m -> t.indexOf(m).takeIf { it >= 0 }?.let { Highlight(it, it + m.length, "") } }, shield.high) }
+                    1 -> Panel { listOf(R.string.tool_message to R.string.onb_message, R.string.tool_url to R.string.onb_url, R.string.tool_qr to R.string.onb_qr, R.string.tool_phone to R.string.onb_phone).forEachIndexed { i, (a, b) -> Row2(toolIcons[i], stringResource(a), stringResource(b)) } }
+                    else -> Panel { Text(stringResource(R.string.onb_example), color = shield.soft, style = MaterialTheme.typography.bodySmall); Text("82", color = shield.critical, style = MaterialTheme.typography.displayLarge); ScoreBar(82, listOf("a" to 30.0, "b" to 34.0, "c" to 18.0), Thresholds(), stringResource(R.string.onb_example), animate = false); Spacer(Modifier.height(12.dp)); Legend(listOf("language" to 30.0, "rules" to 34.0, "link" to 18.0), 82) }
+                }
+                Spacer(Modifier.height(32.dp))
+                Text(stringResource(listOf(R.string.onb_t1, R.string.onb_t2, R.string.onb_t3)[page]), style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(12.dp))
+                Text(stringResource(listOf(R.string.onb_b1, R.string.onb_b2, R.string.onb_b3)[page]), color = shield.soft, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        Row(Modifier.padding(vertical = 18.dp), Arrangement.spacedBy(8.dp)) { repeat(3) { Box(Modifier.height(8.dp).width(if (it == pager.currentPage) 28.dp else 8.dp).clip(CircleShape).background(if (it == pager.currentPage) shield.cyan else shield.raised)) } }
+        BigButton(stringResource(if (pager.currentPage == 2) R.string.start else R.string.next), { if (pager.currentPage == 2) finish() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, Modifier.widthIn(max = 560.dp).padding(bottom = 16.dp).testTag("next"))
+    }
+}
+
+fun canLock(a: android.content.Context) = BiometricManager.from(a).canAuthenticate(BIOMETRIC_WEAK or DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS
+
+fun prompt(a: AppCompatActivity, ok: () -> Unit) {
+    val p = BiometricPrompt(a, ContextCompat.getMainExecutor(a), object : BiometricPrompt.AuthenticationCallback() { override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) = ok() })
+    p.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle(a.getString(R.string.lock_title)).setSubtitle(a.getString(R.string.lock_body)).setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL).build())
+}
+
+@Composable
+fun LockScreen(a: AppCompatActivity, onUnlock: () -> Unit) {
+    LaunchedEffect(Unit) { if (canLock(a)) prompt(a, onUnlock) else onUnlock() }
+    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) { ShieldMark(96.dp); Spacer(Modifier.height(20.dp)); Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(24.dp)); BigButton(stringResource(R.string.unlock), { prompt(a, onUnlock) }) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Threats.kt
+package com.scamshield.ai.ui.screens
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.Count
+import com.scamshield.ai.data.remote.Overview
+import com.scamshield.ai.data.remote.Trends
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+enum class Load { NONE, LOADING, READY, OFFLINE }
+data class ThreatState(val count: Int = 0, val last: Long? = null, val syncing: Boolean = false, val syncError: Boolean = false, val q: String = "", val hits: List<AlertEntity>? = null, val server: Load = Load.NONE, val overview: Overview? = null, val trends: Trends? = null, val levels: Map<String, Int> = emptyMap(), val cats: List<CategoryCount> = emptyList())
+
+@HiltViewModel
+class ThreatsViewModel @Inject constructor(private val intel: IntelRepository, scans: ScanRepository, store: SettingsStore, val engine: Analyzer) : ViewModel() {
+    private val m = MutableStateFlow(ThreatState())
+    val state = combine(m, intel.count, intel.lastFetch, scans.levels, scans.categories) { s, c, l, lv, ct -> s.copy(count = c, last = l, levels = lv, cats = ct) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThreatState())
+    init { viewModelScope.launch { store.settings.map { it.cloudUrl + it.edgeUrl + it.mode }.distinctUntilChanged().collect { load() } } }
+    fun load() = viewModelScope.launch {
+        m.update { it.copy(server = Load.LOADING) }
+        try { val o = intel.overview(); if (o == null) m.update { it.copy(server = Load.NONE) } else { val t = intel.trends(); m.update { it.copy(server = Load.READY, overview = o, trends = t) } } }
+        catch (_: IOException) { off() } catch (_: HttpException) { off() } catch (_: SerializationException) { off() }
+    }
+    private fun off() = m.update { it.copy(server = Load.OFFLINE) }
+    fun sync() = viewModelScope.launch { m.update { it.copy(syncing = true, syncError = false) }; val ok = try { intel.syncBnm(); true } catch (_: IOException) { false } catch (_: HttpException) { false } catch (_: SerializationException) { false }; m.update { it.copy(syncing = false, syncError = !ok) } }
+    fun search(q: String) { m.update { it.copy(q = q) }; viewModelScope.launch { val r = if (q.trim().length < 3) null else intel.search(q); m.update { if (it.q == q) it.copy(hits = r) else it } } }
+}
+
+/** Three kinds of evidence, never mixed: official lists, unverified user reports, and model output. */
+@Composable
+fun ThreatsScreen(vm: ThreatsViewModel = hiltViewModel(), onServer: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d
+    val cat: @Composable (String) -> String = { d.categories[it]?.show() ?: it }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.threats_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.threats_sub), Modifier.padding(top = 4.dp))
+
+        Heading(stringResource(R.string.official)); Panel(border = shield.cyan.copy(alpha = .5f)) {
+            Text(stringResource(R.string.bnm_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.bnm_body), Modifier.padding(vertical = 6.dp))
+            val last = s.last
+            if (last == null) Text(stringResource(R.string.bnm_none), style = MaterialTheme.typography.bodyMedium) else Text(stringResource(R.string.bnm_have, s.count, ago(last)), Modifier.testTag("bnm_count"), style = MaterialTheme.typography.titleSmall)
+            if (s.syncError) Notice(stringResource(R.string.bnm_error), icon = Icons.Rounded.CloudOff, modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(12.dp)); BigButton(stringResource(if (last == null) R.string.bnm_get else R.string.bnm_update), { vm.sync() }, Modifier.testTag("bnm_sync"), Icons.Rounded.Download, busy = s.syncing)
+            if (last != null) { Spacer(Modifier.height(14.dp)); Field(s.q, vm::search, stringResource(R.string.bnm_search)); s.hits?.let { h ->
+                if (h.isEmpty()) Soft(stringResource(R.string.bnm_nohit), Modifier.padding(top = 10.dp)) else h.take(20).forEach { a -> Column(Modifier.padding(vertical = 8.dp)) { Text(a.name, style = MaterialTheme.typography.titleSmall); Text(listOf(a.website, a.addedOn).filter { it.isNotBlank() }.joinToString("\n"), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
+        }
+        d.emergency.links.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+
+        val o = s.overview
+        Heading(stringResource(R.string.community)); Notice(stringResource(R.string.community_note), icon = Icons.Rounded.Groups); Spacer(Modifier.height(10.dp))
+        when {
+            s.server == Load.LOADING -> LinearProgressIndicator(Modifier.fillMaxWidth(), shield.electric, shield.raised)
+            s.server == Load.NONE -> { Soft(stringResource(R.string.need_server)); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.set_server), onServer, icon = Icons.Rounded.Dns) }
+            s.server == Load.OFFLINE -> { Notice(stringResource(R.string.server_off), icon = Icons.Rounded.CloudOff); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.retry), { vm.load() }, icon = Icons.Rounded.Refresh) }
+            o != null -> Panel { if (o.demo) Notice(stringResource(R.string.demo_data), icon = Icons.Rounded.Science, modifier = Modifier.padding(bottom = 12.dp)); if (o.community.total == 0) Soft(stringResource(R.string.no_reports)) else { Text(stringResource(R.string.n_reports, o.community.total), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); BarList(o.community.byCategory.take(6).map { cat(it.key) to it.count }, shield.caution)
+                Text(stringResource(R.string.by_state), Modifier.padding(top = 18.dp, bottom = 8.dp), style = MaterialTheme.typography.titleSmall); if (o.community.byRegion.isEmpty()) Soft(stringResource(R.string.region_hidden, o.community.minGroup)) else { BarList(o.community.byRegion.take(8).map { it.key to it.count }, shield.caution); Text(stringResource(R.string.region_hidden, o.community.minGroup), Modifier.padding(top = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } }
+        }
+
+        Heading(stringResource(R.string.predictions)); Soft(stringResource(R.string.predictions_note), Modifier.padding(bottom = 10.dp))
+        if (o != null && s.server == Load.READY && o.model.total > 0) { Panel { if (o.demo) Notice(stringResource(R.string.demo_data), icon = Icons.Rounded.Science, modifier = Modifier.padding(bottom = 12.dp)); Text(stringResource(R.string.n_model, o.model.total), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); BarList(o.model.byCategory.take(6).map { cat(it.key) to it.count }, shield.electric) }; s.trends?.let { Spacer(Modifier.height(12.dp)); TrendChart(it) }; Spacer(Modifier.height(12.dp)) }
+        Panel { Text(stringResource(R.string.this_phone), style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(10.dp)); if (s.levels.isEmpty()) Soft(stringResource(R.string.no_saved)) else { LevelStrip(s.levels, d.levels.mapValues { it.value.show() }); if (s.cats.isNotEmpty()) { Spacer(Modifier.height(14.dp)); BarList(s.cats.take(5).map { cat(it.category) to it.n }, shield.electric) } } }
+    }
+}
+
+@Composable
+private fun TrendChart(t: Trends) {
+    val c = shield; val max = t.series.maxOfOrNull { it.model + it.community }?.coerceAtLeast(1) ?: 1; val total = t.series.sumOf { it.model + it.community }; val desc = stringResource(R.string.trend_desc, t.days, total, max)
+    Panel { Text(stringResource(R.string.trend_title, t.days), style = MaterialTheme.typography.titleMedium); Text(stringResource(R.string.trend_peak, max), color = c.soft, style = MaterialTheme.typography.bodySmall); Spacer(Modifier.height(12.dp))
+        Canvas(Modifier.fillMaxWidth().height(110.dp).clearAndSetSemantics { contentDescription = desc }) {
+            val n = t.series.size.coerceAtLeast(1); val gap = 2.dp.toPx(); val w = (size.width - gap * (n - 1)) / n
+            t.series.forEachIndexed { i, p -> val x = i * (w + gap); val a = size.height * p.model / max; val b = size.height * p.community / max; val r = CornerRadius(minOf(w / 3, 4.dp.toPx()))
+                if (a > 0) drawRoundRect(c.electric, Offset(x, size.height - a), Size(w, a), r); if (b > 0) drawRoundRect(c.caution, Offset(x, size.height - a - b - if (a > 0) gap else 0f), Size(w, b), r); if (a + b == 0f) drawRect(c.raised, Offset(x, size.height - 2.dp.toPx()), Size(w, 2.dp.toPx())) } }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.SpaceBetween) { listOf(t.series.firstOrNull(), t.series.lastOrNull()).forEach { Text(it?.date.orEmpty(), color = c.soft, style = MaterialTheme.typography.labelSmall) } }
+        Spacer(Modifier.height(8.dp)); listOf(c.electric to R.string.predictions, c.caution to R.string.community).forEach { (k, l) -> Row(Modifier.padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Box(Modifier.size(12.dp).background(k, MaterialTheme.shapes.extraSmall)); Text(stringResource(l), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall) } }
+    }
+}
