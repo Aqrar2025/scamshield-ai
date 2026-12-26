@@ -1,0 +1,1067 @@
+=====FILE backend/app/main.py
+"""ScamShield AI API. Run: uvicorn app.main:app  (docs at /docs)"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from .config import settings
+from .engine import get_analyzer
+from .services import language_models
+
+log = logging.getLogger("scamshield")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    log.info("model %s", language_models.install(get_analyzer()))
+    yield
+
+
+class BodyLimit:
+    """Rejects oversized requests, including chunked ones that hide their size."""
+
+    def __init__(self, app, limit: int):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        size = dict(scope["headers"]).get(b"content-length", b"0")
+        if size.isdigit() and int(size) > self.limit:
+            return await JSONResponse({"detail": "Request is too large"}, 413)(scope, receive, send)
+        seen = 0
+
+        async def counted():
+            nonlocal seen
+            m = await receive()
+            seen += len(m.get("body", b""))
+            return {"type": "http.disconnect"} if seen > self.limit else m
+        await self.app(scope, counted, send)
+
+
+def create_app() -> FastAPI:
+    s = settings()
+    app = FastAPI(title="ScamShield AI", version="1.0.0", lifespan=lifespan,
+                  description="Explainable scam detection for Malaysia. Scores are estimates, never proof, and a low score does not mean safe.")
+    app.add_middleware(BodyLimit, limit=s.max_body_bytes)
+    if s.cors_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",")], allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        r = await call_next(request)
+        r.headers["X-Content-Type-Options"] = "nosniff"
+        r.headers["Referrer-Policy"] = "no-referrer"
+        r.headers["Cache-Control"] = "no-store"
+        if s.environment == "production":
+            r.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return r
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, e: RequestValidationError):
+        # Never echo the input back or into logs: it may hold a password or a private message.
+        return JSONResponse({"detail": [{"field": ".".join(str(x) for x in i["loc"][1:]), "problem": i["type"]} for i in e.errors()]}, 422)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database(_: Request, e: SQLAlchemyError):
+        log.error("database error: %s", type(e).__name__)
+        return JSONResponse({"detail": "The server had a problem"}, 503)
+
+    from .api import analyze, public
+    app.include_router(public.system)
+    if s.edge_mode:
+        app.include_router(analyze.edge)
+    else:
+        from .api import auth, records
+        for r in (analyze.router, auth.router, auth.me, records.scans, records.reports, public.intelligence):
+            app.include_router(r)
+    return app
+
+
+app = create_app()
+=====FILE backend/app/cli.py
+"""Maintenance commands: python -m app.cli sync | purge | register-model | demo | demo-clear"""
+import hashlib
+import json
+import random
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from sqlalchemy import delete
+
+from .db import factory
+from .engine import get_analyzer
+from .engine.data import shared_dir
+from .models import AuditLog, CommunityReport, ModelEvaluation, ModelVersion, OneTimeCode, RefreshToken, ResearchRecord, ScanRecord
+from .security import keyed_hash, seal, utcnow
+from .services import intel
+
+
+def sync():
+    """Refresh official lists. Schedule daily."""
+    with factory()() as db:
+        print("Bank Negara Malaysia:", intel.BNM.sync(db), "entries")
+        print("Phishing feeds:", intel.FEEDS.sync(db), "entries")
+
+
+def purge():
+    """Apply retention. Schedule daily."""
+    n = utcnow()
+    with factory()() as db:
+        print("scans", db.execute(delete(ScanRecord).where(ScanRecord.expires_at < n)).rowcount)
+        print("sessions", db.execute(delete(RefreshToken).where(RefreshToken.expires_at < n)).rowcount)
+        print("codes", db.execute(delete(OneTimeCode).where(OneTimeCode.expires_at < n)).rowcount)
+        print("audit", db.execute(delete(AuditLog).where(AuditLog.created_at < n - timedelta(days=90))).rowcount)
+        db.commit()
+
+
+def register_model():
+    """Record the shipped model and its measured results."""
+    f = shared_dir() / "model.json"
+    ver = get_analyzer().M["version"]
+    rep = shared_dir().parent / "ml/reports/evaluation.json"
+    with factory()() as db:
+        db.merge(ModelVersion(version=ver, description="n-gram logistic regression with calibrated fusion", checksum=hashlib.sha256(f.read_bytes()).hexdigest()))
+        db.execute(delete(ModelEvaluation).where(ModelEvaluation.version == ver))
+        if rep.exists():
+            r = json.loads(rep.read_text())
+            db.add(ModelEvaluation(version=ver, dataset="held-out test", metrics=r["test"]["fusion_logistic (shipped)"]))
+            db.add(ModelEvaluation(version=ver, dataset="frozen challenge", metrics=r["challenge_frozen"]["fusion_logistic (shipped)"]))
+        db.commit()
+    print("registered", ver)
+
+
+def demo():
+    """Fill the dashboard with rows marked demo=true. The API and app label them as demonstration data."""
+    demo_clear()
+    rng, an = random.Random(7), get_analyzer()
+    lines = [x.split("\t")[2] for n in ("challenge_dev", "challenge_frozen") for x in (Path(shared_dir()).parent / f"ml/data/{n}.tsv").read_text().splitlines()]
+    states = ["Selangor"] * 5 + ["Kuala Lumpur"] * 4 + ["Johor"] * 3 + ["Pulau Pinang"] * 2 + ["Perak", "Sabah", "Kedah"]
+    with factory()() as db:
+        for _ in range(400):
+            r = an.message(rng.choice(lines))
+            db.add(ResearchRecord(day=date.today() - timedelta(days=int(rng.triangular(0, 29, 6))), type="message", score=r["score"], level=r["level"], category=r["category"], indicators=[i["id"] for i in r["indicators"]], model_version=r["model_version"], demo=True))
+        for i in range(90):
+            t = rng.choice(lines)
+            c = an.message(t)["category"]
+            db.add(CommunityReport(user_id=None, kind="message", value_hash=keyed_hash(f"demo:{i}"), payload=seal({"value": t, "note": "demo"}), category=c if c != "none" else "general", region=rng.choice(states), demo=True, created_at=datetime.now(timezone.utc) - timedelta(days=rng.random() * 29)))
+        db.commit()
+    print("demo rows added")
+
+
+def demo_clear():
+    with factory()() as db:
+        for m in (ResearchRecord, CommunityReport):
+            db.execute(delete(m).where(m.demo))
+        db.commit()
+
+
+if __name__ == "__main__":
+    {"sync": sync, "purge": purge, "register-model": register_model, "demo": demo, "demo-clear": demo_clear}[sys.argv[1]]()
+=====FILE backend/app/db.py
+from functools import lru_cache
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from .config import settings
+
+
+@lru_cache
+def factory() -> sessionmaker:
+    return sessionmaker(create_engine(settings().database_url, pool_pre_ping=True), expire_on_commit=False)
+
+
+def get_db():
+    with factory()() as s:
+        yield s
+
+
+__all__ = ["Session", "factory", "get_db"]
+=====FILE backend/app/api/analyze.py
+import statistics
+import time
+from collections import deque
+from datetime import date, timedelta
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from ..config import settings
+from ..db import Session, get_db
+from ..engine import Intel, get_analyzer
+from ..models import ResearchRecord, ScanIndicator, ScanRecord, User, UserPreference
+from ..schemas import Analysis, AnalyzeIn, AnalyzeOut
+from ..security import limit_analyze, optional_user, seal, utcnow
+from ..services import intel, llm
+
+router = APIRouter(prefix="/api/v1/analyze", tags=["analysis"], dependencies=[Depends(limit_analyze)])
+latency: deque[float] = deque(maxlen=500)
+
+
+def median_latency() -> float | None:
+    return round(statistics.median(latency), 2) if latency else None
+
+
+def run(kind: str, body: AnalyzeIn, evidence: Intel) -> dict:
+    t = time.perf_counter()
+    result = getattr(get_analyzer(), kind)(body.content, evidence, settings().thresholds() or None)
+    latency.append((time.perf_counter() - t) * 1000)
+    return result
+
+
+def store(db: Session, user: User | None, kind: str, body: AnalyzeIn, r: dict) -> str | None:
+    if body.share_anonymous:
+        db.add(ResearchRecord(day=date.today(), type=kind, score=r["score"], level=r["level"], category=r["category"], indicators=sorted({i["id"] for i in r["indicators"]}), model_version=r["model_version"]))
+    scan_id = None
+    if body.save:
+        if user is None:
+            raise HTTPException(401, "Log in to save scans")
+        pref = db.get(UserPreference, user.id)
+        s = ScanRecord(user_id=user.id, type=kind, score=r["score"], level=r["level"], category=r["category"], payload=seal({"content": body.content, "result": r}), model_version=r["model_version"],
+                       expires_at=utcnow() + timedelta(days=pref.retention_days if pref else settings().scan_retention_days))
+        db.add(s)
+        db.flush()
+        db.add_all(ScanIndicator(scan_id=s.id, indicator=i["id"], source=i["source"], status=i["status"], weight=i["weight"]) for i in r["indicators"])
+        scan_id = str(s.id)
+    db.commit()
+    return scan_id
+
+
+def endpoint(kind: str):
+    def analyze(body: AnalyzeIn, db: Session = Depends(get_db), user: User | None = Depends(optional_user)) -> AnalyzeOut:
+        r = run(kind, body, intel.gather(db, kind, body.content))
+        return AnalyzeOut(scan_id=store(db, user, kind, body, r), result=Analysis(**r))
+    analyze.__name__ = f"analyze_{kind}"
+    return analyze
+
+
+SUMMARY = {"message": "Check a message", "url": "Check a web address (never opened)", "qr": "Check decoded QR content", "phone": "Check a phone number"}
+for k in SUMMARY:
+    router.post(f"/{k}", summary=SUMMARY[k], response_model=AnalyzeOut)(endpoint(k))
+
+edge = APIRouter(prefix="/api/v1/analyze", tags=["analysis"], dependencies=[Depends(limit_analyze)])
+
+
+def edge_endpoint(kind: str):
+    def analyze(body: AnalyzeIn) -> AnalyzeOut:
+        if body.save:
+            raise HTTPException(400, "This device does not store scans")
+        return AnalyzeOut(result=Analysis(**run(kind, body, intel.gather(None, kind, body.content))))
+    analyze.__name__ = f"edge_{kind}"
+    return analyze
+
+
+for k in SUMMARY:
+    edge.post(f"/{k}", summary=SUMMARY[k], response_model=AnalyzeOut)(edge_endpoint(k))
+
+
+class ExplainIn(BaseModel):
+    result: Analysis
+    language: str = "en"
+
+
+class ExplainOut(BaseModel):
+    text: str
+    model: str
+    note: str = "Written by a language model from the findings. It does not affect the score."
+
+
+def explain(body: ExplainIn) -> ExplainOut:
+    if not llm.enabled():
+        raise HTTPException(404, "No language model is configured")
+    try:
+        return ExplainOut(text=llm.explain(body.result.model_dump(), body.language), model=settings().llm_model)
+    except (httpx.HTTPError, KeyError):
+        raise HTTPException(503, "The language model did not answer") from None
+
+
+for r in (router, edge):
+    r.post("/explain", summary="Rephrase the findings in plain words (optional LLM)", response_model=ExplainOut)(explain)
+=====FILE backend/app/api/records.py
+"""Saved scans and community reports. Every query is filtered by owner."""
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
+
+from ..db import Session, get_db
+from ..engine.data import detection
+from ..models import CommunityReport, ScanRecord, User
+from ..schemas import Analysis, Msg, ReportIn, ReportOut, ScanList, ScanOut
+from ..security import audit, current_user, keyed_hash, limit_auth, seal, unseal, utcnow
+from ..services.intel import match_values
+
+scans = APIRouter(prefix="/api/v1/scans", tags=["history"])
+reports = APIRouter(prefix="/api/v1/reports", tags=["reports"])
+
+
+def out(s: ScanRecord) -> ScanOut:
+    p = unseal(s.payload)
+    return ScanOut(id=str(s.id), type=s.type, score=s.score, level=s.level, category=s.category, created_at=s.created_at.isoformat(), content=p["content"], result=Analysis(**p["result"]))
+
+
+def mine(db: Session, u: User, scan_id: uuid.UUID) -> ScanRecord:
+    s = db.scalar(select(ScanRecord).where(ScanRecord.id == scan_id, ScanRecord.user_id == u.id, ScanRecord.expires_at > utcnow()))
+    if s is None:
+        raise HTTPException(404, "Scan not found")  # same answer for someone else's scan
+    return s
+
+
+@scans.get("", response_model=ScanList)
+def list_scans(type: str | None = Query(None, max_length=10), level: str | None = Query(None, max_length=10), limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    w = [ScanRecord.user_id == u.id, ScanRecord.expires_at > utcnow()] + ([ScanRecord.type == type] if type else []) + ([ScanRecord.level == level] if level else [])
+    return ScanList(total=db.scalar(select(func.count()).select_from(ScanRecord).where(*w)), items=[out(s) for s in db.scalars(select(ScanRecord).where(*w).order_by(ScanRecord.created_at.desc()).limit(limit).offset(offset))])
+
+
+@scans.get("/{scan_id}", response_model=ScanOut)
+def get_scan(scan_id: uuid.UUID, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return out(mine(db, u, scan_id))
+
+
+@scans.delete("/{scan_id}", response_model=Msg)
+def delete_scan(scan_id: uuid.UUID, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(mine(db, u, scan_id))
+    db.commit()
+    return Msg(message="Deleted")
+
+
+@scans.delete("", response_model=Msg)
+def delete_all(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    n = db.execute(delete(ScanRecord).where(ScanRecord.user_id == u.id)).rowcount
+    db.commit()
+    return Msg(message=f"Deleted {n}")
+
+
+@reports.post("", status_code=201, response_model=Msg, dependencies=[Depends(limit_auth)])
+def create_report(b: ReportIn, u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Needs a verified email. One report per person per item, so one account cannot inflate a count."""
+    if u.email_verified_at is None:
+        raise HTTPException(403, "Verify your email first")
+    if b.category not in detection()["categories"]:
+        raise HTTPException(422, "Unknown category")
+    keys, number = match_values(b.kind, b.value)
+    subject = f"phone:{number}" if number else f"url:{keys[0]}" if keys else f"message:{b.value.strip().lower()}"
+    db.add(CommunityReport(user_id=u.id, kind=b.kind, value_hash=keyed_hash(subject), payload=seal({"value": b.value, "note": b.note}), category=b.category, region=b.region))
+    audit(db, str(u.id), "report")
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return Msg(message="You already reported this")
+    return Msg(message="Report saved as unverified")
+
+
+@reports.get("", response_model=list[ReportOut])
+def my_reports(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    return [ReportOut(id=str(r.id), kind=r.kind, category=r.category, region=r.region, status=r.status, created_at=r.created_at.isoformat(), value=unseal(r.payload)["value"]) for r in db.scalars(select(CommunityReport).where(CommunityReport.user_id == u.id).order_by(CommunityReport.created_at.desc()).limit(200))]
+
+
+@reports.post("/{report_id}/status", response_model=Msg)
+def moderate(report_id: uuid.UUID, status: str = Query(pattern="^(reviewed|rejected|unverified)$"), u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Moderators can mark a report reviewed or rejected. Reviewed is still not an official confirmation."""
+    r = db.get(CommunityReport, report_id) if u.is_moderator else None
+    if r is None:
+        raise HTTPException(404, "Report not found")
+    r.status = status
+    audit(db, str(u.id), f"report_{status}")
+    db.commit()
+    return Msg(message="Updated")
+=====FILE backend/app/api/public.py
+"""Aggregates, service status and emergency guidance. No personal data leaves through here."""
+import time
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from ..config import settings
+from ..db import Session, factory, get_db
+from ..engine import get_analyzer
+from ..engine.analyzer import ENGINE_VERSION
+from ..engine.data import detection
+from ..models import CommunityReport, ResearchRecord, ThreatIntelligence
+from ..security import utcnow
+from ..services import intel, llm
+from .analyze import median_latency
+
+STARTED = time.time()
+intelligence = APIRouter(prefix="/api/v1/intelligence", tags=["intelligence"])
+system = APIRouter(tags=["system"])
+
+
+def counts(db: Session, col, *where) -> list[dict]:
+    return [{"key": k, "count": n} for k, n in db.execute(select(col, func.count()).where(*where).group_by(col).order_by(func.count().desc(), col)) if k]
+
+
+@intelligence.get("/overview")
+def overview(db: Session = Depends(get_db)):
+    """Three separate blocks: verified lists, unverified user reports, and model predictions. They are never added together."""
+    k = settings().region_min_group
+    live = CommunityReport.status != "rejected"
+    demo = bool(db.scalar(select(func.count()).select_from(ResearchRecord).where(ResearchRecord.demo)) or db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.demo)))
+    src = db.execute(select(ThreatIntelligence.source, func.count(), func.max(ThreatIntelligence.fetched_at)).group_by(ThreatIntelligence.source)).all()
+    com = db.scalar(select(func.count()).select_from(CommunityReport).where(live))
+    risky = ResearchRecord.level != "low"
+    return {"generated_at": utcnow().isoformat(), "demo": demo,
+            "verified": {"total": sum(n for _, n, _ in src), "by_source": [{"source": s, "count": n, "last_sync": t.isoformat()} for s, n, t in src]},
+            "community": {"total": com, "by_category": counts(db, CommunityReport.category, live), "by_region": [c for c in counts(db, CommunityReport.region, live) if c["count"] >= k], "min_group": k},
+            "model": {"total": db.scalar(select(func.count()).select_from(ResearchRecord)), "by_category": counts(db, ResearchRecord.category, risky), "by_level": counts(db, ResearchRecord.level)}}
+
+
+@intelligence.get("/trends")
+def trends(days: int = Query(30, ge=7, le=180), db: Session = Depends(get_db)):
+    start = date.today() - timedelta(days=days - 1)
+    m = dict(db.execute(select(ResearchRecord.day, func.count()).where(ResearchRecord.day >= start, ResearchRecord.level != "low").group_by(ResearchRecord.day)).all())
+    d = func.date(CommunityReport.created_at)
+    c = {str(k): n for k, n in db.execute(select(d, func.count()).where(CommunityReport.created_at >= start, CommunityReport.status != "rejected").group_by(d))}
+    return {"days": days, "series": [{"date": str(x), "community": c.get(str(x), 0), "model": m.get(x, 0)} for x in (start + timedelta(days=i) for i in range(days))]}
+
+
+@system.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@system.get("/api/v1/system/status")
+def status():
+    db_state, adapters = "not used", []
+    if settings().edge_mode:
+        adapters = [a.status(None).__dict__ for a in intel.ADAPTERS if a.status(None).access == "manual_only"]
+    else:
+        try:
+            with factory()() as db:
+                db.execute(text("select 1"))
+                adapters, db_state = [a.status(db).__dict__ for a in intel.ADAPTERS], "ok"
+        except SQLAlchemyError:
+            db_state = "unavailable"
+    a = get_analyzer()
+    return {"status": "ok" if db_state != "unavailable" else "degraded", "edge": settings().edge_mode, "database": db_state, "engine_version": ENGINE_VERSION, "model_version": a.M["version"] if a.M else "rules-only",
+            "rules_version": detection()["version"], "uptime_seconds": int(time.time() - STARTED), "median_latency_ms": median_latency(), "llm": settings().llm_provider if llm.enabled() else "none", "adapters": adapters}
+
+
+@system.get("/api/v1/guidance/emergency")
+def emergency():
+    return detection()["emergency"]
+=====FILE backend/app/services/intel.py
+"""Intelligence adapters.
+
+Only sources with permitted access are queried. Where an authority has no public API, the adapter says so and
+points to the official page for a manual check. Nothing here invents an endpoint or scrapes a portal.
+"""
+import logging
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from functools import lru_cache
+from typing import Protocol
+
+import httpx
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..engine import Intel
+from ..engine import features, phone, urls
+from ..engine.data import detection
+from ..models import CommunityReport, ThreatIntelligence
+from ..security import keyed_hash
+
+log = logging.getLogger("scamshield.intel")
+SHARED = {"facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee"}
+
+
+def site_key(url: str) -> str:
+    """Domain for ordinary sites; host + path for shared platforms, so one listed page never condemns the platform."""
+    p = urls.parse(url)
+    if not p.ok:
+        return ""
+    D = detection()
+    if p.domain in SHARED or p.domain in D["shorteners"] or any(p.host == d or p.host.endswith("." + d) for b in D["brands"] for d in b["domains"]):
+        return p.host.removeprefix("www.") + p.path.rstrip("/").lower() if p.path.strip("/") else ""
+    return p.domain
+
+
+@dataclass
+class Status:
+    id: str
+    name: str
+    access: str   # open_api | licensed_feed | manual_only | internal
+    status: str   # active | empty | disabled | manual
+    records: int = 0
+    note: str = ""
+
+
+class Adapter(Protocol):
+    def status(self, db: Session | None) -> Status: ...
+
+
+class BnmConsumerAlert:
+    """Bank Negara Malaysia Open API: Financial Consumer Alert list. Public, no key."""
+    id, name = "bnm_fca", "Bank Negara Malaysia"
+
+    def fetch(self) -> list[dict]:
+        r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
+        r.raise_for_status()
+        return r.json()["data"]
+
+    def store(self, db: Session, rows: list[dict]) -> int:
+        if not rows:
+            raise ValueError("empty list, keeping the previous copy")
+        seen, out = set(), []
+        for a in rows:
+            name = (a.get("name") or "").strip()[:500]
+            for w in ([x for x in (a.get("websites") or []) if x and x.strip()] or [""]):
+                key = site_key(w)
+                kind, value = ("url", key) if key else ("name", re.sub(r"\s+", " ", name.lower()))
+                if value and (kind, value[:500]) not in seen:
+                    seen.add((kind, value[:500]))
+                    out.append(ThreatIntelligence(id=uuid.uuid4(), kind=kind, value=value[:500], name=name, source=self.name, added_on=str(a.get("added_date") or "")[:20]))
+        db.execute(delete(ThreatIntelligence).where(ThreatIntelligence.source == self.name))
+        db.add_all(out)
+        db.commit()
+        return len(out)
+
+    def sync(self, db: Session) -> int:
+        return self.store(db, self.fetch())
+
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source == self.name)) if db else 0
+        return Status(self.id, "Bank Negara Malaysia Financial Consumer Alert", "open_api", "disabled" if not settings().bnm_enabled else "active" if n else "empty", n or 0, "Public Open API")
+
+
+class PhishingFeeds:
+    """Plain-text URL or domain lists, one per line. Off until you configure feeds you are licensed to use."""
+    id, name = "phishing_feeds", "Phishing feed"
+
+    def sync(self, db: Session) -> int:
+        n = 0
+        for u in [x.strip() for x in settings().feed_urls.split(",") if x.strip()]:
+            src = f"Feed: {urls.parse(u).host}"[:80]
+            r = httpx.get(u, timeout=60, follow_redirects=True)
+            r.raise_for_status()
+            keys = {k for line in r.text.splitlines()[:200_000] if line.strip() and not line.startswith("#") and (k := site_key(line.strip()))}
+            if not keys:
+                continue
+            db.execute(delete(ThreatIntelligence).where(ThreatIntelligence.source == src))
+            db.add_all(ThreatIntelligence(id=uuid.uuid4(), kind="url", value=k[:500], name=k[:500], source=src) for k in keys)
+            db.commit()
+            n += len(keys)
+        return n
+
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source.like("Feed:%"))) if db else 0
+        return Status(self.id, "Phishing and malware feeds", "licensed_feed", "active" if n else "disabled", n or 0, "Set FEED_URLS to a feed you may use")
+
+
+@dataclass
+class ManualOnly:
+    """An authority without a public API. Users are sent to the official page."""
+    id: str
+    name: str
+    note: str
+
+    def status(self, db):
+        return Status(self.id, self.name, "manual_only", "manual", 0, self.note)
+
+
+class Community:
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.demo.is_(False))) if db else 0
+        return Status("community", "User reports (unverified)", "internal", "active" if n else "empty", n or 0)
+
+
+BNM, FEEDS = BnmConsumerAlert(), PhishingFeeds()
+ADAPTERS: list[Adapter] = [
+    BNM, FEEDS, Community(),
+    ManualOnly("semak_mule", "PDRM Semak Mule", "No public API. Check at semakmule.rmp.gov.my"),
+    ManualOnly("nsrc", "National Scam Response Centre", "Phone service only. Call 997"),
+    ManualOnly("cyber999", "Cyber999, CyberSecurity Malaysia", "Reports by form or email at mycert.org.my. No public API"),
+]
+
+
+@lru_cache(maxsize=4096)
+def domain_age(domain: str, _day: int) -> int | None:
+    """Days since registration, from the public registry service (RDAP). Contacts the registry, never the website."""
+    try:
+        r = httpx.get(f"https://rdap.org/domain/{domain}", timeout=4, follow_redirects=True)
+        if r.status_code != 200:
+            return None
+        for e in r.json().get("events", []):
+            if e.get("eventAction") == "registration":
+                return max(0, (datetime.now(timezone.utc) - datetime.fromisoformat(e["eventDate"].replace("Z", "+00:00"))).days)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        log.info("rdap lookup failed")
+    return None
+
+
+def match_values(kind: str, content: str) -> tuple[list[str], str | None]:
+    """(site keys, E.164 number) found in the content."""
+    if kind == "phone":
+        return [], phone.analyze(content).e164
+    found = [content] if kind == "url" else [m.group(0) for m in features.URL_RE.finditer(features.clean_map(content)[0])][:5]
+    if kind == "qr" and not found:
+        return [], None
+    return [k for k in dict.fromkeys(site_key(u) for u in found) if k], None
+
+
+def gather(db: Session | None, kind: str, content: str) -> Intel:
+    keys, number = match_values(kind, content)
+    intel = Intel()
+    if db is not None and (keys or number):
+        q = select(ThreatIntelligence).where(or_(*( [(ThreatIntelligence.kind == "url") & ThreatIntelligence.value.in_(keys)] if keys else []), *([(ThreatIntelligence.kind == "phone") & (ThreatIntelligence.value == number)] if number else []))).limit(3)
+        intel.confirmed = [{"source": t.source, "name": t.name} for t in db.scalars(q)]
+        hashes = [keyed_hash("url:" + k) for k in keys] + ([keyed_hash("phone:" + number)] if number else [])
+        intel.community_reports = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.value_hash.in_(hashes), CommunityReport.status != "rejected", CommunityReport.demo.is_(False))) or 0
+    if kind in ("url", "qr") and keys and settings().rdap_enabled:
+        p = urls.parse(content)
+        if p.ok and not urls.is_ip(p.host) and not urls.find_brand(p)[1]:
+            intel.domain_age_days = domain_age(p.domain, datetime.now(timezone.utc).toordinal())
+    return intel
+=====FILE backend/app/services/mail.py
+"""Sends one-time codes by SMTP. Without SMTP in development, mail is written to a local folder instead."""
+import logging
+import smtplib
+import uuid
+from email.message import EmailMessage
+from pathlib import Path
+
+from ..config import settings
+
+log = logging.getLogger("scamshield.mail")
+TEXT = {
+    "verify": ("Your ScamShield AI verification code", "Your code is {code}. It works for 15 minutes.\n\nIf you did not create an account, ignore this email.\n\nKod anda ialah {code}. Ia sah selama 15 minit.\n"),
+    "reset": ("Reset your ScamShield AI password", "Your code is {code}. It works for 15 minutes.\n\nIf you did not ask for this, ignore this email. Your password has not changed.\n\nKod anda ialah {code}. Ia sah selama 15 minit.\n"),
+}
+
+
+def send_code(to: str, purpose: str, code: str) -> None:
+    s = settings()
+    subject, body = TEXT[purpose]
+    m = EmailMessage()
+    m["Subject"], m["From"], m["To"] = subject, s.smtp_from, to
+    m.set_content(body.format(code=code))
+    if s.smtp_host:
+        try:
+            with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as c:
+                c.starttls()
+                if s.smtp_user:
+                    c.login(s.smtp_user, s.smtp_password)
+                c.send_message(m)
+        except (smtplib.SMTPException, OSError):
+            log.error("mail delivery failed")  # no address, no code
+    elif s.environment != "production":
+        d = Path(s.mail_outbox)
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{uuid.uuid4()}.eml").write_bytes(m.as_bytes())
+    else:
+        log.error("SMTP_HOST is not set; codes cannot be delivered")
+=====FILE backend/app/services/language_models.py
+"""Swappable language models. "portable" is the small n-gram model the phone also uses. "transformer" loads a
+fine-tuned checkpoint from ml/transformer.py. Both feed the same fusion layer; neither decides the score alone."""
+import math
+from pathlib import Path
+
+from ..config import settings
+
+
+def install(analyzer) -> str:
+    if settings().language_model != "transformer":
+        return analyzer.M["version"] if analyzer.M else "rules-only"
+    import torch
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    d = Path(settings().transformer_dir)
+    tok, net = AutoTokenizer.from_pretrained(d), AutoModelForSequenceClassification.from_pretrained(d).eval()
+    base = analyzer.signals
+
+    def signals(text: str) -> dict:
+        s = base(text)
+        with torch.no_grad():
+            a, b = net(**tok(text, truncation=True, max_length=96, return_tensors="pt")).logits[0].tolist()
+        s["logit"] = max(-6.0, min(6.0, b - a if math.isfinite(b - a) else 0.0))
+        return s
+
+    analyzer.signals = signals
+    analyzer.M = {**analyzer.M, "version": f"transformer:{d.name}"}
+    return analyzer.M["version"]
+=====FILE backend/app/engine/analyzer.py
+"""Turns raw input into an explainable analysis.
+
+Pipeline: rules + language model + link analysis -> calibrated logistic fusion -> score 0-100.
+Confirmed intelligence matches are handled separately and labelled as confirmed, never mixed with suspicion.
+"""
+import math
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from functools import lru_cache
+
+from . import features, phone, qr, signals, urls
+from .data import detection, model
+
+ENGINE_VERSION = "1.0.0"
+
+
+@dataclass
+class Intel:
+    """External evidence supplied by the caller."""
+    confirmed: list[dict] = field(default_factory=list)   # {source, name}
+    community_reports: int = 0
+    domain_age_days: int | None = None
+
+
+def _fill(t: dict, params: dict) -> dict:
+    out = {}
+    for lang, s in t.items():
+        for k, v in params.items():
+            s = s.replace("{" + k + "}", str(v))
+        out[lang] = s
+    return out
+
+
+def sigmoid(x: float) -> float:
+    return 1 / (1 + math.exp(-x)) if x >= 0 else math.exp(x) / (1 + math.exp(x))
+
+
+class Analyzer:
+    def __init__(self):
+        self.D = detection()
+        self.M = model()
+        self.rules = [(r, [re.compile(p) for p in r["patterns"]], [re.compile(p) for p in r["suppress"]]) for r in self.D["rules"]]
+
+    # ---------- signals ----------
+    def rule_hits(self, text: str) -> list[dict]:
+        """Matches on cleaned text, reported as offsets into the original so the UI can highlight them."""
+        low, idx = features.clean_map(text)
+        hits = []
+        for r, pats, sup in self.rules:
+            spans = []
+            for s0, s1 in sentences(low):
+                seg = low[s0:s1]
+                if any(x.search(seg) for x in sup):
+                    continue
+                for p in pats:
+                    spans += [(idx[s0 + m.start()][0], idx[s0 + m.end() - 1][1]) for m in p.finditer(seg) if m.end() > m.start()]
+            if spans:
+                hits.append({"rule": r, "spans": sorted(set(spans))})
+        return hits if any(not h["rule"]["contextOnly"] for h in hits) else []
+
+    def signals(self, text: str) -> dict:
+        return signals.collect(self, text)
+
+    def fuse(self, s: dict) -> tuple[float, dict[str, float]]:
+        f = self.M["fusion"] if self.M else {"intercept": -2.5, "language": 0.0, "rules": 1.6, "link": 2.0, "has_link": .3}
+        parts = {"language": f["language"] * max(-6.0, min(6.0, s["logit"])), "rules": f["rules"] * min(s["rule_sum"], 5.0),
+                 "link": f["link"] * s["url"] + f["has_link"] * s["has_url"]}
+        return sigmoid(f["intercept"] + sum(parts.values())), parts
+
+    # ---------- public API ----------
+    def message(self, text: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        s = self.signals(text)
+        p, parts = self.fuse(s)
+        ind = []
+        cat: dict[str, float] = {}
+        for h in s["hits"]:
+            r = h["rule"]
+            ind.append(self._ind(r["id"], "rule", "suspicion", r["title"], r["why"], slice16(text, *h["spans"][0]), r["weight"]))
+            for c, w in r["categories"].items():
+                cat[c] = cat.get(c, 0) + w * r["weight"]
+        for u in s["urls"]:
+            for i, params in u.indicators:
+                if i in ("https_note",):
+                    continue
+                d = self.D["urlIndicators"][i]
+                ind.append(self._ind(i, "url", "suspicion" if d["weight"] else "info", d["title"], _fill(d["why"], params), u.url, d["weight"]))
+            if u.score >= 50:
+                cat["phishing"] = cat.get("phishing", 0) + u.score / 200
+        mp = sigmoid(s["logit"])
+        if self.M and mp >= .6 and s["words"]:
+            top = ", ".join(w for w, v in [x for x in s["words"] if len(x[0]) > 2 and not x[0].startswith("xx")][:4] if v > 0)
+            t = self.D["intelText"]
+            ind.append(self._ind("model_language", "model", "suspicion", t["model_language"], _fill(t["model_language_why"], {"words": top}), top, round(mp, 2)))
+        score = round(100 * p)
+        category = max(sorted(cat), key=lambda c: cat[c]) if cat and score >= 25 else ("general" if score >= 25 else "none")
+        rule_p = 1 - math.exp(-s["rule_sum"])
+        agree = abs(mp - rule_p) < .4
+        conf = "low" if s["n_tokens"] < 5 or (not agree and .25 < p < .75) else "high" if agree and abs(p - .5) > .3 else "medium"
+        spans = [{"start": a, "end": b, "indicator": h["rule"]["id"]} for h in s["hits"] for a, b in h["spans"]]
+        return self._result("message", text, score, category, conf, ind, spans, parts, intel, thresholds)
+
+    def url(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        u = urls.analyze(raw, intel.domain_age_days if intel else None)
+        ind = []
+        for i, params in u.indicators:
+            d = self.D["urlIndicators"][i]
+            ind.append(self._ind(i, "url", "suspicion" if d["weight"] else "info", d["title"], _fill(d["why"], params), u.parsed.host, d["weight"]))
+        th = {**self.D["thresholds"], **(thresholds or {})}
+        category = "phishing" if u.score >= th["caution"] else "none"
+        if any(i == "apk_download" for i, _ in u.indicators):
+            category = "malware"
+        if not u.parsed.ok:
+            category = "none"
+        conf = "high" if u.official or u.score >= 80 else "medium" if u.score >= 40 else "low"
+        out = self._result("url", raw, u.score, category, conf, ind, [], {"link": 1.0}, intel, thresholds)
+        out["details"] = {"host": u.parsed.host, "domain": u.parsed.domain, "scheme": u.parsed.scheme or "none", "official": u.official or ""}
+        return out
+
+    def phone(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        r = phone.analyze(raw)
+        items = [x for x in r.indicators if not (x[0] == "unknown_number" and intel and (intel.confirmed or intel.community_reports))]
+        ind = [self._ind(i, "phone", "suspicion" if self.D["phoneIndicators"][i]["weight"] else "info", self.D["phoneIndicators"][i]["title"],
+                         _fill(self.D["phoneIndicators"][i]["why"], params), r.display, self.D["phoneIndicators"][i]["weight"]) for i, params in items]
+        out = self._result("phone", raw, r.score, "phone" if r.score >= 25 else "none", "low", ind, [], {"number": 1.0}, intel, thresholds)
+        out["details"] = {"e164": r.e164, "display": r.display, "country": r.country, "kind": r.kind, "valid": str(r.valid).lower()}
+        return out
+
+    def qr(self, payload: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        kind, info = qr.classify(payload)
+        if kind == "url":
+            out = self.url(payload.strip(), intel, thresholds)
+            out["type"], out["details"]["qr"] = "qr", "url"
+            return out
+        q, items = self.D["qrIndicators"], []
+        if kind == "payment":
+            if not info["crc_ok"]:
+                items.append(("qr_crc_bad", {}))
+            items.append(("qr_payment", {"name": info["name"]}) if info["name"] else ("qr_no_name", {}))
+            if info["country"] and info["country"] != "MY":
+                items.append(("qr_foreign", {"country": phone.COUNTRY.get(info["country"], info["country"])}))
+        elif kind == "phone":
+            items.append(("qr_phone", info))
+        elif kind == "wifi":
+            items.append(("qr_wifi", info))
+        else:
+            out = self.message(payload, intel, thresholds)
+            out["type"], out["details"] = "qr", {"qr": "text"}
+            out["indicators"].append(self._ind("qr_text", "qr", "info", q["qr_text"]["title"], q["qr_text"]["why"], "", 0))
+            return out
+        ind = [self._ind(i, "qr", "suspicion" if q[i]["weight"] else "info", q[i]["title"], _fill(q[i]["why"], params), "", q[i]["weight"]) for i, params in items]
+        score = round(100 * (1 - math.exp(-sum(q[i]["weight"] for i, _ in items))))
+        out = self._result("qr", payload, score, "payment_qr" if kind == "payment" else "none", "medium" if score >= 50 else "low", ind, [], {"link": 1.0}, intel, thresholds)
+        out["details"] = {"qr": kind, **{k: str(v).lower() if isinstance(v, bool) else v for k, v in info.items()}}
+        return out
+
+    # ---------- helpers ----------
+    @staticmethod
+    def _ind(id, source, status, title, why, evidence, weight):
+        return {"id": id, "source": source, "status": status, "title": title, "why": why, "evidence": evidence[:160], "weight": weight}
+
+    def _result(self, type_, content, score, category, conf, ind, spans, parts, intel, thresholds):
+        t = self.D["intelText"]
+        status = "model"
+        if intel and intel.community_reports:
+            n = intel.community_reports
+            ind.insert(0, self._ind("community_report", "intel", "unverified", t["community_report"], _fill(t["community_report_why"], {"count": n}), str(n), .5))
+            score = min(max(score, 30) + min(5 * n, 20), 74) if score < 74 else score
+            if category == "none":
+                category = "phone" if type_ == "phone" else "general"
+        if intel and intel.confirmed:
+            for c in reversed(intel.confirmed):
+                ind.insert(0, self._ind("confirmed_match", "intel", "confirmed", t["confirmed_match"], _fill(t["confirmed_match_why"], c), c["name"], 3))
+            score, status, conf = max(score, 90), "confirmed", "high"
+            category = category if category not in ("none", "phone") else "general"
+        th = {**self.D["thresholds"], **(thresholds or {})}
+        level = "critical" if score >= th["critical"] else "high" if score >= th["high"] else "caution" if score >= th["caution"] else "low"
+        acts = list(self.D["categoryActions"]["none"] if level == "low" else self.D["categoryActions"].get(category, self.D["categoryActions"]["general"]))
+        if level == "low" and type_ == "phone":
+            acts = ["semak_mule"]
+        if category == "payment_qr":
+            acts = list(self.D["categoryActions"]["payment_qr"])
+        if level in ("high", "critical"):
+            acts.append("already_paid")
+        pos = {k: max(v, 0.0) for k, v in parts.items()}
+        total = sum(pos.values())
+        contrib = {k: round(score * v / total, 1) if total else 0.0 for k, v in pos.items()}
+        return {"type": type_, "score": score, "level": level, "category": category, "confidence": conf, "basis": status, "indicators": ind,
+                "highlights": spans, "contributions": contrib, "actions": acts, "details": {}, "engine_version": ENGINE_VERSION,
+                "model_version": self.M["version"] if self.M else "rules-only", "analyzed_at": datetime.now(timezone.utc).isoformat()}
+
+
+def slice16(t: str, a: int, b: int) -> str:
+    return t.encode("utf-16-le")[2 * a:2 * b].decode("utf-16-le", "ignore")
+
+
+def sentences(t: str):
+    """Split on newline or ./!/? followed by whitespace, keeping offsets."""
+    start = 0
+    for m in re.finditer(r"[.!?]+\s+|\n+", t):
+        if m.start() > start:
+            yield start, m.start()
+        start = m.end()
+    if start < len(t):
+        yield start, len(t)
+
+
+@lru_cache
+def get_analyzer() -> Analyzer:
+    return Analyzer()
+=====FILE backend/alembic.ini
+[alembic]
+script_location = alembic
+prepend_sys_path = .
+path_separator = os
+[loggers]
+keys = root
+[handlers]
+keys = console
+[formatters]
+keys = generic
+[logger_root]
+level = WARNING
+handlers = console
+[handler_console]
+class = StreamHandler
+args = (sys.stderr,)
+level = NOTSET
+formatter = generic
+[formatter_generic]
+format = %(levelname)s %(name)s %(message)s
+=====FILE backend/alembic/env.py
+from sqlalchemy import create_engine
+
+from alembic import context
+from app.config import settings
+from app.models import Base
+
+if context.is_offline_mode():
+    context.configure(url=settings().database_url, target_metadata=Base.metadata, literal_binds=True)
+    with context.begin_transaction():
+        context.run_migrations()
+else:
+    with create_engine(settings().database_url).connect() as c:
+        context.configure(connection=c, target_metadata=Base.metadata, compare_type=True)
+        with context.begin_transaction():
+            context.run_migrations()
+=====FILE backend/alembic/script.py.mako
+"""${message}
+
+Revision ID: ${up_revision}
+Revises: ${down_revision | comma,n}
+"""
+import sqlalchemy as sa
+
+from alembic import op
+${imports if imports else ""}
+revision = ${repr(up_revision)}
+down_revision = ${repr(down_revision)}
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    ${upgrades if upgrades else "pass"}
+
+
+def downgrade() -> None:
+    ${downgrades if downgrades else "pass"}
+=====FILE backend/Dockerfile
+# Build from the repository root: docker build -f backend/Dockerfile -t scamshield-api .
+FROM python:3.13-slim
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 SHARED_DIR=/srv/shared
+WORKDIR /srv/backend
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt && useradd --system --uid 10001 app
+COPY shared/detection.json shared/model.json /srv/shared/
+COPY ml/reports/evaluation.json /srv/ml/reports/
+COPY ml/data/challenge_dev.tsv ml/data/challenge_frozen.tsv /srv/ml/data/
+COPY backend/app app
+COPY backend/alembic alembic
+COPY backend/alembic.ini .
+USER app
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-server-header"]
+=====FILE .dockerignore
+**
+!backend/requirements.txt
+!backend/app
+!backend/alembic
+!backend/alembic.ini
+!shared/detection.json
+!shared/model.json
+!ml/reports/evaluation.json
+!ml/data/challenge_dev.tsv
+!ml/data/challenge_frozen.tsv
+**/__pycache__
+=====FILE edge/docker-compose.yml
+# Raspberry Pi 5 edge service: analysis only. No database, no accounts, nothing stored.
+services:
+  edge:
+    build: { context: .., dockerfile: backend/Dockerfile }
+    environment: { EDGE_MODE: "true", ENVIRONMENT: production, RDAP_ENABLED: "false", LLM_PROVIDER: "${LLM_PROVIDER:-none}", LLM_URL: "http://host.docker.internal:11434", LLM_MODEL: "${LLM_MODEL:-qwen2.5:1.5b}" }
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["${EDGE_BIND:-127.0.0.1}:8000:8000"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+=====FILE edge/README.md
+# Raspberry Pi 5 edge service
+
+Runs the same detection engine as the phone and the server, on your own network. The app works without it.
+
+## Set up
+
+```bash
+git clone <this repository> && cd scamshield-ai
+docker compose -f edge/docker-compose.yml up -d --build
+curl http://127.0.0.1:8000/api/v1/system/status
+```
+
+The release app only accepts HTTPS. The simplest way to get a trusted certificate on a home network is Tailscale:
+
+```bash
+sudo tailscale serve --bg 8000
+```
+
+It prints an address such as `https://pi.your-tailnet.ts.net`. In the app open Settings, Where checks run, On my own device, enter that address, tap Test connection, tick the consent box and save.
+
+For development only, the debug build also accepts plain HTTP: start with `EDGE_BIND=0.0.0.0` and use `http://<pi address>:8000`.
+
+## What it does
+
+- **Offline:** analysis needs no internet. `RDAP_ENABLED` is off, so nothing is looked up.
+- **Health:** the app shows model version, uptime and typical check time from `/api/v1/system/status`.
+- **Fallback:** if the Pi is unreachable the phone checks locally. A cloud server is used only if you turned that on.
+- **Optional local LLM:** install Ollama on the Pi, pull a small model, and start with `LLM_PROVIDER=ollama`. It rephrases findings through `/api/v1/analyze/explain` and cannot change a score.
+- **Hailo-8L:** not needed. The shipped model takes well under a millisecond of CPU per message on a cloud core. An accelerator would only matter for the transformer, which this project has not ported to Hailo.
+
+Speed on a real Pi 5 has not been measured yet. Run `python ml/bench.py` on the device and add the result to the research report.
+=====FILE ml/bench.py
+"""Measure inference time on this machine. python ml/bench.py"""
+import json, platform, statistics, sys, time
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "backend"))
+from app.engine import get_analyzer  # noqa: E402
+a = get_analyzer(); texts = [l.split("\t")[2] for f in ("challenge_dev", "challenge_frozen") for l in (ROOT / f"ml/data/{f}.tsv").read_text().splitlines()]
+for t in texts: a.message(t)
+ms = []
+for _ in range(10):
+    for t in texts: s = time.perf_counter(); a.message(t); ms.append((time.perf_counter() - s) * 1000)
+ms.sort(); print(json.dumps({"machine": platform.machine(), "python": platform.python_version(), "messages": len(ms), "median_ms": round(statistics.median(ms), 3), "p95_ms": round(ms[int(.95 * len(ms))], 3)}))
+=====FILE backend/requirements.txt
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32
+pydantic>=2.9,<3
+pydantic-settings>=2.6
+email-validator>=2.2
+SQLAlchemy>=2.0,<3
+alembic>=1.14
+psycopg[binary]>=3.2
+PyJWT>=2.10
+argon2-cffi>=23.1
+cryptography>=43
+httpx>=0.27
+phonenumbers>=9.0
+=====FILE backend/requirements-dev.txt
+-r requirements.txt
+pytest>=8
