@@ -1,0 +1,23 @@
+name: Unpack bundle
+# Source files arrive as a compressed bundle on the "inbox" branch; this expands them into a normal commit on main.
+on: { push: { branches: [inbox] } }
+permissions: { contents: write, actions: write }
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -e
+          git fetch origin inbox
+          git show FETCH_HEAD:bundle/manifest.txt > /tmp/m
+          for p in $(cut -d' ' -f1 /tmp/m); do git show "FETCH_HEAD:bundle/$p"; done | tr -d '\n' | base64 -d > /tmp/b.tar.xz
+          echo "$(tail -1 /tmp/m | cut -d' ' -f2)  /tmp/b.tar.xz" | sha256sum -c
+          tar xJf /tmp/b.tar.xz -C .
+          if [ -f .deleted ]; then xargs -r rm -f < .deleted; rm .deleted; fi
+          git config user.name "ScamShield build"; git config user.email "noreply@users.noreply.github.com"
+          git add -A; git diff --cached --quiet && exit 0
+          git commit -qm "$(git log -1 --format=%B FETCH_HEAD)"; git push origin HEAD:main
+          for w in $(cat .github/run-after-push 2>/dev/null || echo android.yml); do gh workflow run "$w" --ref main; done
