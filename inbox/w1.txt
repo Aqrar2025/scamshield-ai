@@ -1,0 +1,449 @@
+=====FILE .github/device-test.sh
+#!/usr/bin/env bash
+# Runs on an emulator: UI tests on the debug build, then a launch and scan check on the shrunk release build.
+set -uo pipefail
+mkdir -p shots
+adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb logcat -c
+adb shell am instrument -w -r -e notClass com.scamshield.ai.LiveServerTest com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+echo "--- app against the live server"
+adb shell am instrument -w -r -e class com.scamshield.ai.LiveServerTest -e server http://10.0.2.2:8000 -e outbox http://10.0.2.2:8025 com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/live.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run)|Error|Exception" | head -40
+docker exec pg psql -U scamshield -c "select (select count(*) from users) users, (select count(*) from scan_records) scans, (select count(*) from community_reports) reports" | tee shots/live_db.txt; cp server.log shots/ 2>/dev/null
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt; adb logcat -d -s UITREE > shots/uitree.txt; adb logcat -d | grep -iE "scamshield|ActivityTaskManager" | tail -400 > shots/logcat.txt
+adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+rc=0; grep -q "^OK (" shots/instrument.txt || rc=1; grep -q "^OK (1 test)" shots/live.txt || rc=1
+adb uninstall com.scamshield.ai.debug >/dev/null
+if adb install -r out/ScamShield-release.apk; then
+  adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
+  adb exec-out screencap -p > shots/release_launch.png
+  adb shell pidof com.scamshield.ai || { echo "release build is not running"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E | tee shots/release_crash.txt | head -40; [ "$(grep -c FATAL shots/release_crash.txt)" = 0 ] || rc=1
+else echo "release APK did not install (unsigned?)"; rc=1; fi
+exit $rc
+=====FILE README.md
+# ScamShield AI
+
+**Detect. Verify. Protect.** A native Android app that explains why a message, link, QR code or phone number looks like a scam, in English and Malay. Detection runs on the phone, offline. A FastAPI server and a Raspberry Pi service are optional.
+
+An independent research prototype for the Global Innovation Hackathon Malaysia 2027. Not run or endorsed by Bank Negara Malaysia, PDRM, NSRC, CyberSecurity Malaysia or any bank.
+
+| Folder | Contents |
+|---|---|
+| `android/` | The app (`:app`) and the on-device detection engine (`:engine`) |
+| `backend/` | FastAPI server, PostgreSQL schema, tests |
+| `shared/` | Rules, brands, advice and the trained model, used by both |
+| `ml/` | Dataset, training, evaluation, transformer comparison |
+| `edge/` | Raspberry Pi 5 deployment |
+| `docs/` | [Install](docs/INSTALL.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security and privacy](docs/SECURITY_AND_PRIVACY.md), [integrations](docs/INTEGRATIONS.md), [research report](docs/RESEARCH_REPORT.md), [demo script](docs/DEMO_SCRIPT.md) |
+
+**Get the APK:** open the latest *Android* run under Actions and download `apks`.
+
+**What it cannot do:** it misses new kinds of scams and sometimes flags honest messages. The [research report](docs/RESEARCH_REPORT.md) has the measured numbers, good and bad.
+
+Fonts: Atkinson Hyperlegible Next (SIL OFL 1.1). Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0), Financial Consumer Alert list by Bank Negara Malaysia, copy by OpenSanctions (CC BY-NC 4.0).
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/AppTest.kt
+package com.scamshield.ai
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Runs the real app on an emulator: real Room, Keystore, DataStore and detection model. Also takes the screenshots. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AppTest {
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    /** On failure, keeps a picture and the element tree so the cause can be seen. */
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_${d.methodName}") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun home() {
+        c.waitUntil(30_000) { c.onAllNodes(hasTestTag("skip") or hasTestTag("scan_now")).fetchSemanticsNodes().isNotEmpty() }
+        if (c.onAllNodes(hasTestTag("skip")).fetchSemanticsNodes().isNotEmpty()) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now"))
+    }
+    private fun scan(tool: String, text: String) { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")) }
+
+    @Test fun a_onboardingThenHome() {
+        await(hasTestTag("skip"), 30_000); shot("01_onboarding1"); c.onNodeWithTag("next").performClick(); shot("02_onboarding2"); c.onNodeWithTag("next").performClick(); shot("03_onboarding3"); c.onNodeWithTag("next").performClick()
+        await(hasTestTag("scan_now")); shot("04_home_empty")
+    }
+    @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
+        home(); scan("scan_now", "Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("05_result_message")
+        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("06_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("07_result_actions")
+        c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; home(); shot("08_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("09_history")
+        c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
+    }
+    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); scan("scan_now", "Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("10_result_low") }
+    @Test fun d_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("11_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
+    @Test fun e_unknownNumberIsNotAScam() { home(); scan("tool_3", "012-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("12_result_phone") }
+    @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
+        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("13_qr_permission")
+        val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE)) assertFalse(p, p in asked)
+    }
+    @Test fun g_everyTabAndHelpOpens() {
+        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("14_help"); c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; await(hasTestTag("scan_now"))
+        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("bnm_sync")); shot("15_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("16_settings")
+    }
+    @Test fun h_reportWithoutServerStaysLocal() { home(); scan("scan_now", "Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("17_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    @Test fun i_malayAndLightTheme() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("18_settings_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("19_home_malay_light"); scan("scan_now", "Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("20_result_malay_light")
+        c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/remote/AlertFeed.kt
+package com.scamshield.ai.data.remote
+
+import com.scamshield.engine.EngineJson
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class AlertEntry(val name: String, val websites: List<String>, val addedOn: String = "")
+
+/**
+ * Bank Negara Malaysia's Financial Consumer Alert list.
+ *
+ * Bank Negara's own API address is tried first. It answered 404 when checked in December 2026, so the app falls back
+ * to the copy OpenSanctions republishes daily (CC BY-NC 4.0: attribution, non-commercial use). See docs/INTEGRATIONS.md.
+ */
+@Singleton
+class AlertFeed @Inject constructor(private val api: ApiProvider) {
+    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+
+    /** Blocking parts run on the caller's IO dispatcher. */
+    suspend fun download(): List<AlertEntry> {
+        val official = try { api.bnm.alerts("public/consumer-alert").data.map { AlertEntry(it.name, it.websites.orEmpty(), it.added) } } catch (_: HttpException) { emptyList() } catch (_: IOException) { emptyList() } catch (_: SerializationException) { emptyList() }
+        if (official.isNotEmpty()) return official
+        return http.newCall(Request.Builder().url(COPY).build()).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+            r.body!!.charStream().buffered().useLines { parse(it) }
+        }
+    }
+
+    companion object {
+        const val COPY = "https://data.opensanctions.org/datasets/latest/my_consumer_alert_list/targets.nested.json"
+
+        /** One JSON object per line. Unknown fields are ignored and unreadable lines are skipped. */
+        fun parse(lines: Sequence<String>): List<AlertEntry> = lines.filter { it.isNotBlank() }.mapNotNull { line ->
+            try {
+                val o = EngineJson.parseToJsonElement(line).jsonObject; val p = o["properties"] as? JsonObject
+                val name = (o["caption"] as? JsonPrimitive)?.contentOrNull ?: p.texts("name").firstOrNull()
+                if (name.isNullOrBlank()) null else AlertEntry(name.trim(), p.texts("website"), p.texts("createdAt").firstOrNull().orEmpty())
+            } catch (_: SerializationException) { null } catch (_: IllegalArgumentException) { null }
+        }.toList()
+
+        private fun JsonObject?.texts(k: String) = (this?.get(k) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null } }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/components/Components.kt
+package com.scamshield.ai.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.scamshield.ai.R
+import com.scamshield.ai.ui.theme.AtkinsonMono
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Highlight
+import com.scamshield.engine.LocalText
+import com.scamshield.engine.Thresholds
+
+val lang: String @Composable get() = if (LocalConfiguration.current.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
+@Composable fun LocalText.show() = get(lang)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Page(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, bottom: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                navigationIcon = { if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
+                actions = actions, colors = TopAppBarDefaults.topAppBarColors(containerColor = shield.ink, scrolledContainerColor = shield.panel))
+        },
+        bottomBar = bottom, containerColor = shield.ink,
+    ) { pad -> Body(Modifier.padding(pad), content) }
+}
+
+/** One column, capped at a readable width on tablets and foldables. */
+@Composable
+fun Body(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Box(modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 32.dp), content = content)
+    }
+}
+
+@Composable fun Heading(text: String, modifier: Modifier = Modifier) = Text(text, modifier.padding(top = 28.dp, bottom = 10.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+@Composable fun Soft(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = shield.soft, style = MaterialTheme.typography.bodyMedium)
+
+@Composable
+fun Panel(modifier: Modifier = Modifier, color: Color = shield.panel, border: Color? = null, padding: Dp = 18.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val s = MaterialTheme.shapes.large
+    Column(modifier.fillMaxWidth().clip(s).background(color).then(if (border != null) Modifier.border(1.5.dp, border, s) else Modifier).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
+}
+
+@Composable
+fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, busy: Boolean = false, color: Color = shield.electric, onColor: Color = shield.onElectric) {
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled && !busy, MaterialTheme.shapes.medium, ButtonDefaults.buttonColors(color, onColor, shield.raised, shield.soft)) {
+        if (busy) CircularProgressIndicator(Modifier.size(22.dp), onColor, 2.5.dp) else if (icon != null) Icon(icon, null, Modifier.size(22.dp))
+        if (busy || icon != null) Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+    FilledTonalButton(onClick, modifier.heightIn(min = 50.dp), enabled, MaterialTheme.shapes.medium, ButtonDefaults.filledTonalButtonColors(shield.raised, shield.text), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, minLines: Int = 1, singleLine: Boolean = minLines == 1, error: String? = null, mono: Boolean = false, placeholder: String? = null,
+          keyboard: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default, visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, trailing: @Composable (() -> Unit)? = null) {
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = placeholder?.let { { Text(it, color = shield.soft) } }, minLines = minLines, maxLines = if (singleLine) 1 else 14, singleLine = singleLine, isError = error != null,
+        supportingText = error?.let { { Text(it, color = shield.critical) } }, shape = MaterialTheme.shapes.medium, keyboardOptions = keyboard, visualTransformation = visual, trailingIcon = trailing,
+        textStyle = MaterialTheme.typography.bodyLarge.let { if (mono) it.copy(fontFamily = AtkinsonMono) else it },
+        colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = shield.panel, focusedContainerColor = shield.panel, errorContainerColor = shield.panel, unfocusedBorderColor = shield.line, focusedBorderColor = shield.cyan, focusedLabelColor = shield.cyan, cursorColor = shield.cyan))
+}
+
+@Composable
+fun Row2(icon: ImageVector, title: String, body: String? = null, tint: Color = shield.cyan, onClick: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).heightIn(min = 56.dp).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(24.dp), tint); Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleSmall); if (body != null) Text(body, color = shield.soft, style = MaterialTheme.typography.bodySmall) }
+        if (trailing != null) { Spacer(Modifier.width(10.dp)); trailing() }
+    }
+}
+
+@Composable
+fun Toggle(icon: ImageVector, title: String, body: String, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) = Row2(icon, title, body, onClick = if (enabled) ({ onChange(!on) }) else null) {
+    Switch(on, onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedThumbColor = shield.onElectric, checkedTrackColor = shield.electric, uncheckedTrackColor = shield.raised, uncheckedBorderColor = shield.soft, uncheckedThumbColor = shield.soft))
+}
+
+@Composable
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) = FilterChip(selected, onClick, { Text(text, style = MaterialTheme.typography.labelMedium) }, Modifier.heightIn(min = 44.dp), shape = MaterialTheme.shapes.small,
+    colors = FilterChipDefaults.filterChipColors(containerColor = shield.panel, labelColor = shield.text, selectedContainerColor = shield.electric, selectedLabelColor = shield.onElectric), border = FilterChipDefaults.filterChipBorder(true, selected, borderColor = shield.line, selectedBorderColor = shield.electric))
+
+@Composable
+fun Empty(icon: ImageVector, title: String, body: String, action: @Composable (() -> Unit)? = null) = Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.Start) {
+    Icon(icon, null, Modifier.size(34.dp), shield.cyan); Spacer(Modifier.height(10.dp))
+    Text(title, style = MaterialTheme.typography.titleMedium); Soft(body, Modifier.padding(top = 4.dp)); if (action != null) { Spacer(Modifier.height(14.dp)); action() }
+}
+
+@Composable
+fun Notice(text: String, color: Color = shield.caution, icon: ImageVector? = null, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(color.copy(alpha = .13f)).padding(14.dp)) {
+    if (icon != null) { Icon(icon, null, Modifier.size(20.dp), color); Spacer(Modifier.width(10.dp)) }
+    Text(text, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable fun LevelDot(level: String, size: Dp = 12.dp) = Box(Modifier.size(size).clip(CircleShape).background(shield.level(level)))
+
+/**
+ * The score, taken apart. The filled length is the score out of 100; each segment is what one signal added.
+ * Ticks mark where the risk level changes.
+ */
+@Composable
+fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, description: String, animate: Boolean = true) {
+    val c = shield; val tints = segmentTints()
+    val grow = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+    Column(Modifier.clearAndSetSemantics { contentDescription = description }) {
+        Canvas(Modifier.fillMaxWidth().height(34.dp)) {
+            val r = CornerRadius(10.dp.toPx()); val h = 26.dp.toPx()
+            drawRoundRect(c.raised, size = Size(size.width, h), cornerRadius = r)
+            val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, maxOf(size.width * score / 100f, 6.dp.toPx()) * grow.value, h, r)) }
+            clipPath(clip) {
+                var x = 0f; val total = parts.sumOf { it.second }.coerceAtLeast(.01)
+                parts.forEachIndexed { i, (_, v) -> val w = (size.width * score / 100f * (v / total)).toFloat(); drawRect(tints[i % tints.size], Offset(x, 0f), Size(w, h)); if (i > 0 && w > 0 && x > 0) drawRect(c.panel, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), h)); x += w }
+            }
+            for (t in listOf(th.caution, th.high, th.critical)) { val x = size.width * t / 100f; drawLine(c.soft, Offset(x, h + 2.dp.toPx()), Offset(x, size.height), 2.dp.toPx(), StrokeCap.Round) }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            for (t in listOf(th.caution, th.high, th.critical)) Text("$t", Modifier.offset(x = maxWidth * (t / 100f) - 9.dp), color = c.soft, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+@Composable fun segmentTints() = listOf(shield.electric, shield.cyan, if (shield.isDark) Color(0xFFB9A7FF) else Color(0xFF6A4FD0))
+
+/** The user's own message in a bubble, with the phrases that raised the score marked in place. */
+@Composable
+fun Evidence(text: String, marks: List<Highlight>, color: Color, mono: Boolean = false, maxChars: Int = 1500) {
+    val shown = if (text.length > maxChars) text.take(maxChars) + "…" else text
+    val fg = shield.text
+    val styled: AnnotatedString = remember(shown, marks, color) {
+        buildAnnotatedString {
+            append(shown)
+            merge(marks.filter { it.start < shown.length }).forEach { (a, b) -> addStyle(SpanStyle(background = color.copy(alpha = .30f), fontWeight = FontWeight.Bold, color = fg), a, minOf(b, shown.length)) }
+        }
+    }
+    Column {
+        SelectionContainer { Text(styled, Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)).background(shield.raised).padding(16.dp), style = MaterialTheme.typography.bodyLarge.let { if (mono) it.copy(fontFamily = AtkinsonMono) else it }) }
+    }
+}
+fun merge(marks: List<Highlight>): List<Pair<Int, Int>> {
+    val out = mutableListOf<Pair<Int, Int>>()
+    for (m in marks.sortedBy { it.start }) { val l = out.lastOrNull(); if (l != null && m.start <= l.second) out[out.lastIndex] = l.first to maxOf(l.second, m.end) else out += m.start to m.end }
+    return out
+}
+
+/** Counts across the four risk levels as one strip. */
+@Composable
+fun LevelStrip(counts: Map<String, Int>, names: Map<String, String>) {
+    val order = listOf("low", "caution", "high", "critical"); val total = counts.values.sum(); val c = shield
+    Column {
+        Row(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(6.dp)), horizontalArrangement = Arrangement.spacedBy(2.dp)) { order.forEach { l -> val n = counts[l] ?: 0; if (n > 0) Box(Modifier.weight(n.toFloat()).fillMaxHeight().background(c.level(l))) } }
+        Spacer(Modifier.height(12.dp))
+        order.forEach { l -> Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) { LevelDot(l); Text(names[l].orEmpty(), Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodyMedium); Text("${counts[l] ?: 0}", style = MaterialTheme.typography.titleSmall) } }
+        if (total == 0) Spacer(Modifier.height(0.dp))
+    }
+}
+
+@Composable
+fun BarList(items: List<Pair<String, Int>>, color: Color) {
+    val max = items.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items.forEach { (n, v) -> Column(Modifier.semantics(true) {}) { Row { Text(n, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text("$v", style = MaterialTheme.typography.titleSmall) }
+            Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(8.dp).clip(CircleShape).background(shield.raised)) { Box(Modifier.fillMaxWidth(v / max.toFloat()).fillMaxHeight().clip(CircleShape).background(color)) } } }
+    }
+}
+
+const val SHIELD_PATH = "M54,29 L77,36 V54 C77,68 68,76 54,81 C40,76 31,68 31,54 V36 Z"
+/** The shield draws itself once, then fills. Used on the splash screen only. */
+@Composable
+fun ShieldMark(size: Dp, animate: Boolean = false) {
+    val p = remember { Animatable(if (animate) 0f else 1f) }; val c = shield
+    LaunchedEffect(Unit) { if (animate) p.animateTo(1f, tween(1000, easing = FastOutSlowInEasing)) }
+    val outline = remember { PathParser().parsePathString(SHIELD_PATH).toPath() }; val right = remember { PathParser().parsePathString("M54,29 L77,36 V54 C77,68 68,76 54,81 Z").toPath() }
+    Canvas(Modifier.size(size).clearAndSetSemantics {}) {
+        val k = this.size.width / 54f
+        drawContext.transform.scale(k, k, Offset.Zero); drawContext.transform.translate(-27f, -28f)
+        val fill = ((p.value - .55f) / .45f).coerceIn(0f, 1f)
+        drawPath(outline, Color(0xFF2F6BFF), fill); drawPath(right, Color(0xFF4FDCF5), fill)
+        val m = PathMeasure().apply { setPath(outline, true) }; val seg = Path(); m.getSegment(0f, m.length * (p.value / .6f).coerceAtMost(1f), seg, true)
+        if (fill < 1f) drawPath(seg, Color(0xFF4FDCF5), style = Stroke(1.6f, cap = StrokeCap.Round))
+        val bar = Color(0xFF071330).copy(alpha = fill)
+        drawRoundRect(bar, Offset(39.5f, 47f), Size(29f * fill, 5f), CornerRadius(2.5f)); drawRoundRect(bar, Offset(39.5f, 57f), Size(20f * fill, 5f), CornerRadius(2.5f))
+    }
+}
+
+@Composable
+fun Confirm(title: String, body: String, yes: String, onYes: () -> Unit, onNo: () -> Unit, danger: Boolean = true) = AlertDialog(onNo, { TextButton({ onYes(); onNo() }) { Text(yes, color = if (danger) shield.critical else shield.cyan, style = MaterialTheme.typography.labelLarge) } }, dismissButton = { TextButton(onNo) { Text(stringResource(R.string.cancel), color = shield.text, style = MaterialTheme.typography.labelLarge) } },
+    title = { Text(title, style = MaterialTheme.typography.titleLarge) }, text = { Text(body, style = MaterialTheme.typography.bodyMedium) }, containerColor = shield.panel)
+
+/** "Just now" for the first minute, then the phone's own wording. */
+@Composable
+fun ago(t: Long): String = if (System.currentTimeMillis() - t < 60_000) stringResource(R.string.just_now) else android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/ScanRepositoryTest.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.AnalyzeResponse
+import com.scamshield.engine.Analyzer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.IOException
+
+class ScanRepositoryTest {
+    private val engine = Analyzer(); private val dao = FakeScanDao(); private val scam = "Tahniah! Anda menang RM5000. Bayar RM50 duit proses sekarang"
+    private fun repo(s: Settings = Settings(), alerts: FakeAlertDao = FakeAlertDao(), remote: FakeRemote = FakeRemote { _, _ -> throw IOException() }) = ScanRepository(dao, alerts, FakeCrypto(), FakeStore(s), remote, engine) to remote
+
+    @Test fun deviceModeNeverCallsAServer() = runTest { val (r, net) = repo(Settings(cloudUrl = "https://x/")); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(Origin.DEVICE, s.origin); assertTrue(net.calls.isEmpty()); assertTrue(s.analysis.score >= 50) }
+    @Test fun serverModeWithoutConsentStaysOnDevice() = runTest { val (r, net) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = false)); r.analyze(ScanType.MESSAGE, scam); assertTrue(net.calls.isEmpty()) }
+    @Test fun serverResultIsUsedWithConsent() = runTest { val net = FakeRemote { _, q -> AnalyzeResponse(result = engine.message(q.content).copy(modelVersion = "remote")) }; val (r, _) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = true), remote = net); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(Origin.CLOUD, s.origin); assertEquals("remote", s.analysis.modelVersion) }
+    @Test fun offlineServerFallsBackToPhoneAndSaysSo() = runTest { val (r, net) = repo(Settings(mode = ScanMode.CLOUD, cloudUrl = "https://x/", uploadConsent = true)); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(1, net.calls.size); assertEquals(Origin.DEVICE_FALLBACK, s.origin); assertTrue(s.analysis.score >= 50) }
+    @Test fun edgeUsesCloudOnlyWhenFallbackIsAllowed() = runTest {
+        val base = Settings(mode = ScanMode.EDGE, edgeUrl = "https://pi/", cloudUrl = "https://x/", uploadConsent = true)
+        val a = FakeRemote { u, q -> if (u == "https://pi/") throw IOException() else AnalyzeResponse(result = engine.message(q.content)) }
+        assertEquals(Origin.DEVICE_FALLBACK, repo(base, remote = a).first.analyze(ScanType.MESSAGE, scam).origin); assertEquals(listOf("https://pi/"), a.calls.map { it.first })
+        assertEquals(Origin.CLOUD_FALLBACK, repo(base.copy(cloudFallback = true), remote = a).first.analyze(ScanType.MESSAGE, scam).origin)
+    }
+    @Test fun contentIsSealedBeforeStorage() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertFalse(String(dao.rows.value.getValue(id).content).contains("Tahniah")); assertEquals(scam, r.get(id)!!.content) }
+    @Test fun scansAreKeptOnlyWhenSaved() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertTrue(r.history().first().isEmpty()); r.setSaved(id, true); assertEquals(1, r.history().first().size); r.delete(id); assertNull(r.get(id)) }
+    @Test fun autoSaveKeepsScans() = runTest { val (r, _) = repo(Settings(autoSave = true)); r.analyze(ScanType.PHONE, "0123456789"); assertEquals(1, r.history().first().size) }
+    @Test fun officialListMatchIsConfirmed() = runTest {
+        val (key, _) = repo().first.let { it.siteKey("https://fake-fund-demo.example.com/join") to it }
+        val alerts = FakeAlertDao(listOf(AlertEntity("k", "Example Fund", "https://fake-fund-demo.example.com", key, "Bank Negara Malaysia", "2025-01-01", 1)))
+        val a = repo(alerts = alerts).first.analyze(ScanType.URL, "https://example.com/x").analysis; assertEquals("confirmed", a.basis); assertTrue(a.score >= 90); assertEquals("confirmed", a.indicators.first().status)
+    }
+    @Test fun listedFacebookPageDoesNotCondemnFacebook() { val r = repo().first; assertEquals("", r.siteKey("https://www.facebook.com/")); assertNotEquals(r.siteKey("https://facebook.com/some.scheme"), r.siteKey("https://facebook.com/other")) }
+    @Test fun shownPointsAlwaysAddUpToTheScore() {
+        for ((p, n) in listOf(listOf(22.7, 56.6, 20.7) to 100, listOf(33.3, 33.3, 33.4) to 99, listOf(.2, 45.5) to 46, listOf(.0, .0) to 0)) assertEquals(n, com.scamshield.ai.ui.screens.wholePoints(p, n).sum())
+    }
+    @Test fun alertFeedIsParsedAndBadLinesAreSkipped() {
+        val l = sequenceOf("""{"id":"x","caption":"Example Gold","schema":"LegalEntity","properties":{"name":["Example Gold"],"website":["https://gold.example.net/join","https://t.me/example"],"topics":["reg.warn"]},"target":true}""", "", "not json", """{"id":"y","caption":"No Site","properties":{}}""", "[1]")
+        val r = com.scamshield.ai.data.remote.AlertFeed.parse(l); assertEquals(listOf("Example Gold", "No Site"), r.map { it.name }); assertEquals(2, r[0].websites.size); assertTrue(r[1].websites.isEmpty())
+    }
+    @Test fun otherLanguagesGetLowConfidence() = runTest { val s = repo().first.analyze(ScanType.MESSAGE, "恭喜您中奖了，请立即付款"); assertEquals("low", s.analysis.confidence); assertEquals("unsupported", s.analysis.details["language"]) }
+    @Test fun historyFilters() = runTest { val r = repo(Settings(autoSave = true)).first; r.analyze(ScanType.MESSAGE, scam); r.analyze(ScanType.URL, "https://example.com"); val all = r.history().first(); assertEquals(1, ScanRepository.filter(all, "tahniah", null, null).size); assertEquals(1, ScanRepository.filter(all, "", "url", null).size); assertEquals(1, ScanRepository.filter(all, "", null, "low").size) }
+}
