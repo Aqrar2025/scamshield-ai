@@ -1,0 +1,342 @@
+=====FILE backend/app/engine/__init__.py
+"""ScamShield detection engine (Python). Mirrored by android/engine (Kotlin); shared/parity.json keeps them equal."""
+from .analyzer import Analyzer, Intel, get_analyzer  # noqa: F401
+=====FILE backend/app/engine/analyzer.py
+"""Turns raw input into an explainable analysis.
+
+Pipeline: rules + language model + link analysis -> calibrated logistic fusion -> score 0-100.
+Confirmed intelligence matches are handled separately and labelled as confirmed, never mixed with suspicion.
+"""
+import math
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from functools import lru_cache
+
+from . import features, phone, qr, signals, urls
+from .data import detection, model
+
+ENGINE_VERSION = "1.0.0"
+
+
+@dataclass
+class Intel:
+    """External evidence supplied by the caller."""
+    confirmed: list[dict] = field(default_factory=list)   # {source, name}
+    community_reports: int = 0
+    domain_age_days: int | None = None
+
+
+def _fill(t: dict, params: dict) -> dict:
+    out = {}
+    for lang, s in t.items():
+        for k, v in params.items():
+            s = s.replace("{" + k + "}", str(v))
+        out[lang] = s
+    return out
+
+
+def sigmoid(x: float) -> float:
+    return 1 / (1 + math.exp(-x)) if x >= 0 else math.exp(x) / (1 + math.exp(x))
+
+
+class Analyzer:
+    def __init__(self):
+        self.D = detection()
+        self.M = model()
+        self.rules = [(r, [re.compile(p) for p in r["patterns"]], [re.compile(p) for p in r["suppress"]]) for r in self.D["rules"]]
+
+    # ---------- signals ----------
+    def rule_hits(self, text: str) -> list[dict]:
+        """Matches on cleaned text, reported as offsets into the original so the UI can highlight them."""
+        low, idx = features.clean_map(text)
+        hits = []
+        for r, pats, sup in self.rules:
+            spans = []
+            for s0, s1 in sentences(low):
+                seg = low[s0:s1]
+                if any(x.search(seg) for x in sup):
+                    continue
+                for p in pats:
+                    spans += [(idx[s0 + m.start()][0], idx[s0 + m.end() - 1][1]) for m in p.finditer(seg) if m.end() > m.start()]
+            if spans:
+                hits.append({"rule": r, "spans": sorted(set(spans))})
+        return hits if any(not h["rule"]["contextOnly"] for h in hits) else []
+
+    def signals(self, text: str) -> dict:
+        return signals.collect(self, text)
+
+    def fuse(self, s: dict) -> tuple[float, dict[str, float]]:
+        f = self.M["fusion"] if self.M else {"intercept": -2.5, "language": 0.0, "rules": 1.6, "link": 2.0, "has_link": .3}
+        parts = {"language": f["language"] * max(-6.0, min(6.0, s["logit"])), "rules": f["rules"] * min(s["rule_sum"], 5.0),
+                 "link": f["link"] * s["url"] + f["has_link"] * s["has_url"]}
+        return sigmoid(f["intercept"] + sum(parts.values())), parts
+
+    # ---------- public API ----------
+    def message(self, text: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        s = self.signals(text)
+        p, parts = self.fuse(s)
+        ind = []
+        cat: dict[str, float] = {}
+        for h in s["hits"]:
+            r = h["rule"]
+            ind.append(self._ind(r["id"], "rule", "suspicion", r["title"], r["why"], slice16(text, *h["spans"][0]), r["weight"]))
+            for c, w in r["categories"].items():
+                cat[c] = cat.get(c, 0) + w * r["weight"]
+        for u in s["urls"]:
+            for i, params in u.indicators:
+                if i in ("https_note",):
+                    continue
+                d = self.D["urlIndicators"][i]
+                ind.append(self._ind(i, "url", "suspicion" if d["weight"] else "info", d["title"], _fill(d["why"], params), u.url, d["weight"]))
+            if u.score >= 50:
+                cat["phishing"] = cat.get("phishing", 0) + u.score / 200
+        mp = sigmoid(s["logit"])
+        if self.M and mp >= .6 and s["words"]:
+            top = ", ".join(w for w, v in [x for x in s["words"] if len(x[0]) > 2 and not x[0].startswith("xx")][:4] if v > 0)
+            t = self.D["intelText"]
+            ind.append(self._ind("model_language", "model", "suspicion", t["model_language"], _fill(t["model_language_why"], {"words": top}), top, round(mp, 2)))
+        score = round(100 * p)
+        category = max(sorted(cat), key=lambda c: cat[c]) if cat and score >= 25 else ("general" if score >= 25 else "none")
+        rule_p = 1 - math.exp(-s["rule_sum"])
+        agree = abs(mp - rule_p) < .4
+        conf = "low" if s["n_tokens"] < 5 or (not agree and .25 < p < .75) else "high" if agree and abs(p - .5) > .3 else "medium"
+        spans = [{"start": a, "end": b, "indicator": h["rule"]["id"]} for h in s["hits"] for a, b in h["spans"]]
+        return self._result("message", text, score, category, conf, ind, spans, parts, intel, thresholds)
+
+    def url(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        u = urls.analyze(raw, intel.domain_age_days if intel else None)
+        ind = []
+        for i, params in u.indicators:
+            d = self.D["urlIndicators"][i]
+            ind.append(self._ind(i, "url", "suspicion" if d["weight"] else "info", d["title"], _fill(d["why"], params), u.parsed.host, d["weight"]))
+        th = {**self.D["thresholds"], **(thresholds or {})}
+        category = "phishing" if u.score >= th["caution"] else "none"
+        if any(i == "apk_download" for i, _ in u.indicators):
+            category = "malware"
+        if not u.parsed.ok:
+            category = "none"
+        conf = "high" if u.official or u.score >= 80 else "medium" if u.score >= 40 else "low"
+        out = self._result("url", raw, u.score, category, conf, ind, [], {"link": 1.0}, intel, thresholds)
+        out["details"] = {"host": u.parsed.host, "domain": u.parsed.domain, "scheme": u.parsed.scheme or "none", "official": u.official or ""}
+        return out
+
+    def phone(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        r = phone.analyze(raw)
+        items = [x for x in r.indicators if not (x[0] == "unknown_number" and intel and (intel.confirmed or intel.community_reports))]
+        ind = [self._ind(i, "phone", "suspicion" if self.D["phoneIndicators"][i]["weight"] else "info", self.D["phoneIndicators"][i]["title"],
+                         _fill(self.D["phoneIndicators"][i]["why"], params), r.display, self.D["phoneIndicators"][i]["weight"]) for i, params in items]
+        out = self._result("phone", raw, r.score, "phone" if r.score >= 25 else "none", "low", ind, [], {"number": 1.0}, intel, thresholds)
+        out["details"] = {"e164": r.e164, "display": r.display, "country": r.country, "kind": r.kind, "valid": str(r.valid).lower()}
+        return out
+
+    def qr(self, payload: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
+        kind, info = qr.classify(payload)
+        if kind == "url":
+            out = self.url(payload.strip(), intel, thresholds)
+            out["type"], out["details"]["qr"] = "qr", "url"
+            return out
+        q, items = self.D["qrIndicators"], []
+        if kind == "payment":
+            if not info["crc_ok"]:
+                items.append(("qr_crc_bad", {}))
+            items.append(("qr_payment", {"name": info["name"]}) if info["name"] else ("qr_no_name", {}))
+            if info["country"] and info["country"] != "MY":
+                items.append(("qr_foreign", {"country": phone.COUNTRY.get(info["country"], info["country"])}))
+        elif kind == "phone":
+            items.append(("qr_phone", info))
+        elif kind == "wifi":
+            items.append(("qr_wifi", info))
+        else:
+            out = self.message(payload, intel, thresholds)
+            out["type"], out["details"] = "qr", {"qr": "text"}
+            out["indicators"].append(self._ind("qr_text", "qr", "info", q["qr_text"]["title"], q["qr_text"]["why"], "", 0))
+            return out
+        ind = [self._ind(i, "qr", "suspicion" if q[i]["weight"] else "info", q[i]["title"], _fill(q[i]["why"], params), "", q[i]["weight"]) for i, params in items]
+        score = round(100 * (1 - math.exp(-sum(q[i]["weight"] for i, _ in items))))
+        out = self._result("qr", payload, score, "payment_qr" if kind == "payment" else "none", "medium" if score >= 50 else "low", ind, [], {"link": 1.0}, intel, thresholds)
+        out["details"] = {"qr": kind, **{k: str(v).lower() if isinstance(v, bool) else v for k, v in info.items()}}
+        return out
+
+    # ---------- helpers ----------
+    @staticmethod
+    def _ind(id, source, status, title, why, evidence, weight):
+        return {"id": id, "source": source, "status": status, "title": title, "why": why, "evidence": evidence[:160], "weight": weight}
+
+    def _result(self, type_, content, score, category, conf, ind, spans, parts, intel, thresholds):
+        t = self.D["intelText"]
+        status = "model"
+        if intel and intel.community_reports:
+            n = intel.community_reports
+            ind.insert(0, self._ind("community_report", "intel", "unverified", t["community_report"], _fill(t["community_report_why"], {"count": n}), str(n), .5))
+            score = min(max(score, 30) + min(5 * n, 20), 74) if score < 74 else score
+            if category == "none":
+                category = "phone" if type_ == "phone" else "general"
+        if intel and intel.confirmed:
+            for c in reversed(intel.confirmed):
+                ind.insert(0, self._ind("confirmed_match", "intel", "confirmed", t["confirmed_match"], _fill(t["confirmed_match_why"], c), c["name"], 3))
+            score, status, conf = max(score, 90), "confirmed", "high"
+            category = category if category not in ("none", "phone") else "general"
+        th = {**self.D["thresholds"], **(thresholds or {})}
+        level = "critical" if score >= th["critical"] else "high" if score >= th["high"] else "caution" if score >= th["caution"] else "low"
+        acts = list(self.D["categoryActions"]["none"] if level == "low" else self.D["categoryActions"].get(category, self.D["categoryActions"]["general"]))
+        if level == "low" and type_ == "phone":
+            acts = ["semak_mule"]
+        if category == "payment_qr":
+            acts = list(self.D["categoryActions"]["payment_qr"])
+        if level in ("high", "critical"):
+            acts.append("already_paid")
+        pos = {k: max(v, 0.0) for k, v in parts.items()}
+        total = sum(pos.values())
+        contrib = {k: round(score * v / total, 1) if total else 0.0 for k, v in pos.items()}
+        return {"type": type_, "score": score, "level": level, "category": category, "confidence": conf, "basis": status, "indicators": ind,
+                "highlights": spans, "contributions": contrib, "actions": acts, "details": {}, "engine_version": ENGINE_VERSION,
+                "model_version": self.M["version"] if self.M else "rules-only", "analyzed_at": datetime.now(timezone.utc).isoformat()}
+
+
+def slice16(t: str, a: int, b: int) -> str:
+    return t.encode("utf-16-le")[2 * a:2 * b].decode("utf-16-le", "ignore")
+
+
+def sentences(t: str):
+    """Split on newline or ./!/? followed by whitespace, keeping offsets."""
+    start = 0
+    for m in re.finditer(r"[.!?]+\s+|\n+", t):
+        if m.start() > start:
+            yield start, m.start()
+        start = m.end()
+    if start < len(t):
+        yield start, len(t)
+
+
+@lru_cache
+def get_analyzer() -> Analyzer:
+    return Analyzer()
+=====FILE backend/app/engine/data.py
+"""Loads the shared rule file and the exported model."""
+import json
+import os
+from functools import lru_cache
+from pathlib import Path
+
+
+def shared_dir() -> Path:
+    if env := os.environ.get("SHARED_DIR"):
+        return Path(env)
+    for p in Path(__file__).resolve().parents:
+        if (p / "shared" / "detection.json").exists():
+            return p / "shared"
+    raise FileNotFoundError("shared/detection.json not found; set SHARED_DIR")
+
+
+@lru_cache
+def detection() -> dict:
+    return json.loads((shared_dir() / "detection.json").read_text("utf-8"))
+
+
+@lru_cache
+def model() -> dict | None:
+    p = shared_dir() / "model.json"
+    return json.loads(p.read_text("utf-8")) if p.exists() else None
+=====FILE backend/app/engine/phone.py
+"""Phone number analysis using libphonenumber metadata. Mirrored by PhoneAnalyzer.kt."""
+import math
+import re
+from dataclasses import dataclass, field
+
+import phonenumbers as pn
+
+from .data import detection
+
+COUNTRY = {"MY": "Malaysia", "SG": "Singapore", "ID": "Indonesia", "TH": "Thailand", "PH": "Philippines", "VN": "Vietnam", "KH": "Cambodia", "MM": "Myanmar", "LA": "Laos", "BN": "Brunei", "CN": "China", "HK": "Hong Kong", "TW": "Taiwan", "JP": "Japan", "KR": "South Korea", "IN": "India", "BD": "Bangladesh", "PK": "Pakistan", "NP": "Nepal", "LK": "Sri Lanka", "AU": "Australia", "NZ": "New Zealand", "GB": "United Kingdom", "US": "United States", "CA": "Canada", "AE": "United Arab Emirates", "SA": "Saudi Arabia", "NG": "Nigeria", "GH": "Ghana", "KE": "Kenya", "ZA": "South Africa", "RU": "Russia", "TR": "Türkiye", "DE": "Germany", "FR": "France", "IT": "Italy", "ES": "Spain", "NL": "Netherlands", "BR": "Brazil", "MX": "Mexico"}
+
+
+@dataclass
+class PhoneResult:
+    raw: str
+    e164: str
+    display: str
+    region: str
+    country: str
+    kind: str
+    valid: bool
+    score: int
+    indicators: list = field(default_factory=list)
+
+
+def analyze(raw: str) -> PhoneResult:
+    D = detection()
+    digits = re.sub(r"\D", "", raw)
+    for line in D["officialLines"]:
+        nums = {re.sub(r"\D", "", line["number"]), line.get("alt", "")}
+        if digits and digits in nums:
+            return PhoneResult(raw, line["number"], line.get("alt") or line["number"], "MY", "Malaysia", "short_code", True, 0, [("official_line", {"name": line["name"]})])
+    ind = []
+    region, e164, display, kind, valid = "", raw.strip(), raw.strip(), "unknown", False
+    try:
+        n = pn.parse(raw, "MY")
+        valid = pn.is_valid_number(n)
+        region = pn.region_code_for_number(n) or pn.region_code_for_country_code(n.country_code) or ""
+        e164 = pn.format_number(n, pn.PhoneNumberFormat.E164)
+        display = pn.format_number(n, pn.PhoneNumberFormat.INTERNATIONAL)
+        kind = {0: "landline", 1: "mobile", 2: "landline_or_mobile", 3: "toll_free", 4: "premium", 5: "shared_cost", 6: "voip"}.get(pn.number_type(n), "unknown")
+    except pn.NumberParseException:
+        pass
+    country = COUNTRY.get(region, region)
+    if not valid:
+        ind.append(("invalid_number", {}))
+    if region and region not in ("MY", "ZZ", "001"):
+        ind.append(("foreign_number", {"country": country}))
+    if kind == "premium":
+        ind.append(("premium_rate", {}))
+    if re.search(r"(\d)\1{4,}", digits):
+        ind.append(("repeated_digits", {}))
+    s = sum(D["phoneIndicators"][i]["weight"] for i, _ in ind)
+    # A pattern alone can never push a number past "Caution": unknown is not the same as scam.
+    score = min(round(100 * (1 - math.exp(-s))), D["thresholds"]["high"] - 1)
+    ind.append(("unknown_number", {}))
+    return PhoneResult(raw, e164, display, region, country, kind, valid, score, ind)
+=====FILE backend/app/engine/qr.py
+"""QR payload identification, including EMVCo / DuitNow payment codes. Mirrored by QrAnalyzer.kt."""
+import re
+
+
+def crc16(s: str) -> str:
+    c = 0xFFFF
+    for b in s.encode("utf-8"):
+        c ^= b << 8
+        for _ in range(8):
+            c = ((c << 1) ^ 0x1021) & 0xFFFF if c & 0x8000 else (c << 1) & 0xFFFF
+    return f"{c:04X}"
+
+
+def tlv(s: str) -> dict[str, str] | None:
+    out, i = {}, 0
+    while i + 4 <= len(s):
+        tag, ln = s[i:i + 2], s[i + 2:i + 4]
+        if not (tag.isdigit() and ln.isdigit()) or i + 4 + int(ln) > len(s):
+            return None
+        out[tag] = s[i + 4:i + 4 + int(ln)]
+        i += 4 + int(ln)
+    return out if i == len(s) else None
+
+
+def classify(payload: str) -> tuple[str, dict]:
+    p = payload.strip()
+    low = p.lower()
+    if p.startswith("000201"):
+        f = tlv(p)
+        if f is None:
+            return "payment", {"crc_ok": False, "name": "", "city": "", "country": "", "amount": "", "currency": ""}
+        ok = p[-8:-4] == "6304" and crc16(p[:-4]) == p[-4:].upper()
+        return "payment", {"crc_ok": ok, "name": f.get("59", "").strip(), "city": f.get("60", "").strip(), "country": f.get("58", ""), "amount": f.get("54", ""), "currency": f.get("53", "")}
+    if low.startswith(("http://", "https://", "www.")):
+        return "url", {}
+    if re.match(r"^(?:tel|sms|smsto):", low):
+        return "phone", {"name": re.split(r"[:?]", p)[1]}
+    if low.startswith("wifi:"):
+        m = re.search(r"S:([^;]*)", p)
+        return "wifi", {"name": m.group(1) if m else ""}
+    if re.match(r"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(/\S*)?$", low):
+        return "url", {}
+    return "text", {}
