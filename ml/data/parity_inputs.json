@@ -1,0 +1,32 @@
+{
+ "urls": [
+  "https://www.maybank2u.com.my/home",
+  "http://maybank2u.com.my.secure-login.top/verify",
+  "https://m\u0430ybank.com",
+  "maybnak2u.com",
+  "https://bit.ly/3x",
+  "https://github.com/foo",
+  "http://192.168.1.5:8080/login",
+  "https://xn--mybank-3nf.com",
+  "https://google.com@evil.example/login",
+  "https://hasil.gov.my/ezhasil?redirect=https://a.b/c",
+  "https://a.b.c.d.example.com/x",
+  "https://files.example.com/JPJ.apk",
+  "hello world",
+  "http://3232235777/",
+  "https://example.com/?email=a@b.com&next=//evil.com/",
+  "https://shopee-rewards-claim-my.online/",
+  "https://www.pos.com.my/",
+  "https://p0s-malaysia.info/bayar",
+  "https://tnb.com.my.pay-bill.cc:8443/a",
+  "https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "qr": [
+  "https://maybank2u-my.top/pay",
+  "tel:+60123456789",
+  "WIFI:T:WPA;S:Free_KLIA;P:abc;;",
+  "Tahniah! Anda menang RM5000, bayar yuran proses RM50 dahulu",
+  "HTTPS://EXAMPLE.COM",
+  "0002010102xx"
+ ]
+}
