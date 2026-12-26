@@ -1,0 +1,646 @@
+=====FILE android/engine/build.gradle.kts
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
+}
+kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+
+// The rule file and the trained model come from /shared, the same files the backend reads.
+val sharedDir = rootProject.file("../shared")
+sourceSets {
+    main { resources.srcDir(sharedDir); resources.include("detection.json", "model.json") }
+    test { resources.srcDir(sharedDir); resources.include("parity.json") }
+}
+dependencies {
+    api(libs.kotlinx.serialization.json)
+    implementation(libs.libphonenumber)
+    testImplementation(libs.junit)
+}
+=====FILE android/engine/src/main/kotlin/com/scamshield/engine/Analyzer.kt
+package com.scamshield.engine
+
+import java.time.Instant
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.rint
+
+/**
+ * Rules + language model + link analysis -> calibrated logistic fusion -> 0-100 score with reasons.
+ * Runs fully on the phone. Mirrors backend/app/engine/analyzer.py; shared/parity.json keeps the two equal.
+ */
+class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: ModelData = DetectionAssets.model) {
+    private class Compiled(val rule: Rule, val patterns: List<Regex>, val suppress: List<Regex>)
+    private class Hit(val rule: Rule, val spans: List<Pair<Int, Int>>)
+    class Signals internal constructor(internal val hits: List<Any>, val ruleSum: Double, val urls: List<UrlResult>, val url: Double, val logit: Double, val words: List<Pair<String, Double>>, val hasUrl: Double, val tokenCount: Int)
+
+    private val rules = d.rules.map { r -> Compiled(r, r.patterns.map { rx(it) }, r.suppress.map { rx(it) }) }
+    val urlAnalyzer = UrlAnalyzer(d)
+    val phoneAnalyzer = PhoneAnalyzer(d)
+    private val sentenceEnd = rx("[.!?]+\\s+|\\n+")
+
+    private fun sentences(t: String): List<IntRange> {
+        val out = mutableListOf<IntRange>(); var start = 0
+        for (x in sentenceEnd.findAll(t)) { if (x.range.first > start) out += start until x.range.first; start = x.range.last + 1 }
+        if (start < t.length) out += start until t.length
+        return out
+    }
+
+    private fun ruleHits(c: TextFeatures.Clean): List<Hit> {
+        val segs = sentences(c.text).map { it.first to c.text.substring(it.first, it.last + 1) }
+        val hits = rules.mapNotNull { r ->
+            val spans = LinkedHashSet<Pair<Int, Int>>()
+            for ((s0, seg) in segs) {
+                if (r.suppress.any { it.containsMatchIn(seg) }) continue
+                for (p in r.patterns) for (x in p.findAll(seg)) if (!x.range.isEmpty()) spans += c.start[s0 + x.range.first] to c.end[s0 + x.range.last]
+            }
+            if (spans.isEmpty()) null else Hit(r.rule, spans.sortedWith(compareBy({ it.first }, { it.second })))
+        }
+        return if (hits.any { !it.rule.contextOnly }) hits else emptyList()
+    }
+
+    fun signals(text: String): Signals {
+        val c = TextFeatures.clean(text)
+        val hits = ruleHits(c)
+        val urls = TextFeatures.URL.findAll(c.text).map { it.value.trimEnd(*TextFeatures.TRAILING) }.distinct().take(5).map { urlAnalyzer.analyze(it) }.toList()
+        val toks = TextFeatures.tokens(text)
+        val (logit, words) = TextFeatures.score(toks, m.language)
+        return Signals(hits, hits.sumOf { it.rule.weight }, urls, (urls.maxOfOrNull { it.score } ?: 0) / 100.0, logit, words, if (urls.isNotEmpty() && !urls.all { it.official != null }) 1.0 else 0.0, toks.size)
+    }
+
+    private fun sigmoid(x: Double) = if (x >= 0) 1 / (1 + exp(-x)) else exp(x) / (1 + exp(x))
+
+    fun message(text: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
+        val s = signals(text)
+        @Suppress("UNCHECKED_CAST") val hits = s.hits as List<Hit>
+        val f = m.fusion
+        val parts = linkedMapOf("language" to f.language * s.logit.coerceIn(-6.0, 6.0), "rules" to f.rules * min(s.ruleSum, 5.0), "link" to f.link * s.url + f.hasLink * s.hasUrl)
+        val p = sigmoid(f.intercept + parts.values.sum())
+        val ind = mutableListOf<Indicator>(); val cat = sortedMapOf<String, Double>()
+        for (h in hits) {
+            val (a, b) = h.spans[0]
+            ind += ind(h.rule.id, "rule", "suspicion", h.rule.title, h.rule.why, text.substring(a, b), h.rule.weight)
+            h.rule.categories.forEach { (c, w) -> cat[c] = (cat[c] ?: 0.0) + w * h.rule.weight }
+        }
+        for (u in s.urls) {
+            for ((i, q) in u.indicators) if (i != "https_note") { val x = d.urlIndicators.getValue(i); ind += ind(i, "url", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), u.url, x.weight) }
+            if (u.score >= 50) cat["phishing"] = (cat["phishing"] ?: 0.0) + u.score / 200.0
+        }
+        val mp = sigmoid(s.logit)
+        if (mp >= .6 && s.words.isNotEmpty()) {
+            val top = s.words.filter { it.first.length > 2 && !it.first.startsWith("xx") }.take(4).filter { it.second > 0 }.joinToString(", ") { it.first }
+            ind += ind("model_language", "model", "suspicion", d.intelText.getValue("model_language"), d.intelText.getValue("model_language_why").fill(mapOf("words" to top)), top, rint(mp * 100) / 100)
+        }
+        val score = rint(100 * p).toInt()
+        val category = if (score < 25) "none" else cat.maxByOrNull { it.value }?.key ?: "general"
+        val ruleP = 1 - exp(-s.ruleSum); val agree = abs(mp - ruleP) < .4
+        val conf = if (s.tokenCount < 5 || (!agree && p > .25 && p < .75)) "low" else if (agree && abs(p - .5) > .3) "high" else "medium"
+        val spans = hits.flatMap { h -> h.spans.map { Highlight(it.first, it.second, h.rule.id) } }
+        return result("message", score, category, conf, ind, spans, parts, intel, thresholds)
+    }
+
+    fun url(raw: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
+        val u = urlAnalyzer.analyze(raw, intel?.domainAgeDays)
+        val ind = u.indicators.map { (i, q) -> val x = d.urlIndicators.getValue(i); ind(i, "url", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), u.parsed.host, x.weight) }.toMutableList()
+        val th = thresholds ?: d.thresholds
+        val category = when { !u.parsed.ok -> "none"; u.indicators.any { it.first == "apk_download" } -> "malware"; u.score >= th.caution -> "phishing"; else -> "none" }
+        val conf = if (u.official != null || u.score >= 80) "high" else if (u.score >= 40) "medium" else "low"
+        return result("url", u.score, category, conf, ind, emptyList(), mapOf("link" to 1.0), intel, thresholds)
+            .copy(details = mapOf("host" to u.parsed.host, "domain" to u.parsed.domain, "scheme" to u.parsed.scheme.ifEmpty { "none" }, "official" to u.official.orEmpty()))
+    }
+
+    fun phone(raw: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
+        val r = phoneAnalyzer.analyze(raw)
+        val known = intel != null && (intel.confirmed.isNotEmpty() || intel.communityReports > 0)
+        val ind = r.indicators.filter { !(it.first == "unknown_number" && known) }.map { (i, q) -> val x = d.phoneIndicators.getValue(i); ind(i, "phone", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), r.display, x.weight) }.toMutableList()
+        return result("phone", r.score, if (r.score >= 25) "phone" else "none", "low", ind, emptyList(), mapOf("number" to 1.0), intel, thresholds)
+            .copy(details = mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "kind" to r.kind, "valid" to r.valid.toString()))
+    }
+
+    fun qr(payload: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
+        val c = QrAnalyzer.classify(payload)
+        if (c.kind == "url") return url(payload.trim(), intel, thresholds).let { it.copy(type = "qr", details = it.details + ("qr" to "url")) }
+        val q = d.qrIndicators
+        if (c.kind == "text") return message(payload, intel, thresholds).let { a -> val x = q.getValue("qr_text"); a.copy(type = "qr", details = mapOf("qr" to "text"), indicators = a.indicators + ind("qr_text", "qr", "info", x.title, x.why, "", 0.0)) }
+        val items = mutableListOf<Pair<String, Map<String, String>>>()
+        when (c.kind) {
+            "payment" -> {
+                val name = c.info.getValue("name"); val cc = c.info.getValue("country")
+                if (c.info["crc_ok"] != "true") items += "qr_crc_bad" to emptyMap()
+                items += if (name.isNotEmpty()) "qr_payment" to mapOf("name" to name) else "qr_no_name" to emptyMap()
+                if (cc.isNotEmpty() && cc != "MY") items += "qr_foreign" to mapOf("country" to (Countries.names[cc] ?: cc))
+            }
+            "phone" -> items += "qr_phone" to c.info
+            "wifi" -> items += "qr_wifi" to c.info
+        }
+        val ind = items.map { (i, p) -> val x = q.getValue(i); ind(i, "qr", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(p), "", x.weight) }.toMutableList()
+        val score = rint(100 * (1 - exp(-items.sumOf { q.getValue(it.first).weight }))).toInt()
+        return result("qr", score, if (c.kind == "payment") "payment_qr" else "none", if (score >= 50) "medium" else "low", ind, emptyList(), mapOf("link" to 1.0), intel, thresholds).copy(details = mapOf("qr" to c.kind) + c.info)
+    }
+
+    private fun ind(id: String, source: String, status: String, title: LocalText, why: LocalText, evidence: String, weight: Double) = Indicator(id, source, status, title, why, evidence.take(160), weight)
+
+    private fun result(type: String, score0: Int, category0: String, conf0: String, ind: MutableList<Indicator>, spans: List<Highlight>, parts: Map<String, Double>, intel: Intel?, thresholds: Thresholds?): Analysis {
+        val t = d.intelText; var score = score0; var category = category0; var conf = conf0; var basis = "model"
+        if (intel != null && intel.communityReports > 0) {
+            val n = intel.communityReports
+            ind.add(0, ind("community_report", "intel", "unverified", t.getValue("community_report"), t.getValue("community_report_why").fill(mapOf("count" to "$n")), "$n", .5))
+            if (score < 74) score = min(max(score, 30) + min(5 * n, 20), 74)
+            if (category == "none") category = if (type == "phone") "phone" else "general"
+        }
+        if (intel != null && intel.confirmed.isNotEmpty()) {
+            intel.confirmed.reversed().forEach { ind.add(0, ind("confirmed_match", "intel", "confirmed", t.getValue("confirmed_match"), t.getValue("confirmed_match_why").fill(mapOf("source" to it.source, "name" to it.name)), it.name, 3.0)) }
+            score = max(score, 90); basis = "confirmed"; conf = "high"
+            if (category == "none" || category == "phone") category = "general"
+        }
+        val th = thresholds ?: d.thresholds
+        val level = when { score >= th.critical -> "critical"; score >= th.high -> "high"; score >= th.caution -> "caution"; else -> "low" }
+        var acts = if (level == "low") d.categoryActions.getValue("none") else d.categoryActions[category] ?: d.categoryActions.getValue("general")
+        if (level == "low" && type == "phone") acts = listOf("semak_mule")
+        if (category == "payment_qr") acts = d.categoryActions.getValue("payment_qr")
+        if (level == "high" || level == "critical") acts = acts + "already_paid"
+        val pos = parts.mapValues { max(it.value, 0.0) }; val total = pos.values.sum()
+        val contrib = pos.mapValues { if (total > 0) rint(score * it.value / total * 10) / 10 else 0.0 }
+        return Analysis(type, score, level, category, conf, basis, ind, spans, contrib, acts, emptyMap(), ENGINE_VERSION, m.version, Instant.now().toString())
+    }
+
+    companion object { const val ENGINE_VERSION = "1.0.0" }
+}
+=====FILE android/engine/src/main/kotlin/com/scamshield/engine/Models.kt
+package com.scamshield.engine
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+val EngineJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+@Serializable
+data class LocalText(val en: String, val ms: String) {
+    fun get(lang: String) = if (lang == "ms") ms else en
+    fun fill(params: Map<String, String>): LocalText {
+        var a = en; var b = ms
+        params.forEach { (k, v) -> a = a.replace("{$k}", v); b = b.replace("{$k}", v) }
+        return LocalText(a, b)
+    }
+}
+
+@Serializable data class Thresholds(val caution: Int = 25, val high: Int = 50, val critical: Int = 75)
+@Serializable data class Rule(val id: String, val contextOnly: Boolean = false, val weight: Double, val categories: Map<String, Double>, val patterns: List<String>, val suppress: List<String>, val title: LocalText, val why: LocalText)
+@Serializable data class IndicatorDef(val weight: Double, val title: LocalText, val why: LocalText)
+@Serializable data class OfficialLine(val number: String, val name: String, val alt: String = "")
+@Serializable data class Hotline(val name: String, val number: String, val hours: LocalText)
+@Serializable data class Step(val title: LocalText, val body: LocalText)
+@Serializable data class VerifyLink(val id: String, val name: String, val url: String, val what: LocalText)
+@Serializable data class Police(val number: String)
+@Serializable data class Emergency(@SerialName("verified_on") val verifiedOn: String, val hotline: Hotline, val police: Police, val sources: List<String>, val steps: List<Step>, val links: List<VerifyLink>)
+
+@Serializable
+data class DetectionData(
+    val version: String, val thresholds: Thresholds, val levels: Map<String, LocalText>, val confidence: Map<String, LocalText>,
+    val rules: List<Rule>, val categories: Map<String, LocalText>, val urlIndicators: Map<String, IndicatorDef>,
+    val phoneIndicators: Map<String, IndicatorDef>, val qrIndicators: Map<String, IndicatorDef>, val intelText: Map<String, LocalText>,
+    val brands: List<Brand>, val suffixes: List<String>, val riskyTlds: List<String>, val shorteners: List<String>, val sensitiveWords: List<String>,
+    val redirectParams: List<String>, val personalParams: List<String>, val actions: Map<String, LocalText>, val categoryActions: Map<String, List<String>>,
+    val emergency: Emergency, val officialLines: List<OfficialLine>,
+)
+
+@Serializable data class LanguageModel(val intercept: Double, val vocab: Map<String, List<Double>>)
+@Serializable data class Fusion(val intercept: Double, val language: Double, val rules: Double, val link: Double, @SerialName("has_link") val hasLink: Double)
+@Serializable data class ModelData(val version: String, val language: LanguageModel, val fusion: Fusion)
+
+/** status is one of: confirmed, unverified, suspicion, info. Only an external list can produce "confirmed". */
+@Serializable data class Indicator(val id: String, val source: String, val status: String, val title: LocalText, val why: LocalText, val evidence: String = "", val weight: Double = 0.0)
+@Serializable data class Highlight(val start: Int, val end: Int, val indicator: String)
+
+/** Same JSON shape as the backend response, so local and remote results are interchangeable. */
+@Serializable
+data class Analysis(
+    val type: String, val score: Int, val level: String, val category: String, val confidence: String, val basis: String,
+    val indicators: List<Indicator>, val highlights: List<Highlight>, val contributions: Map<String, Double>, val actions: List<String>,
+    val details: Map<String, String> = emptyMap(), @SerialName("engine_version") val engineVersion: String = "", @SerialName("model_version") val modelVersion: String = "",
+    @SerialName("analyzed_at") val analyzedAt: String = "",
+)
+
+data class ConfirmedMatch(val source: String, val name: String)
+data class Intel(val confirmed: List<ConfirmedMatch> = emptyList(), val communityReports: Int = 0, val domainAgeDays: Int? = null)
+
+object DetectionAssets {
+    private fun read(name: String) = (DetectionAssets::class.java.getResourceAsStream("/$name") ?: error("$name missing from the build")).bufferedReader().use { it.readText() }
+    val data: DetectionData by lazy { EngineJson.decodeFromString(DetectionData.serializer(), read("detection.json")) }
+    val model: ModelData by lazy { EngineJson.decodeFromString(ModelData.serializer(), read("model.json")) }
+}
+=====FILE android/engine/src/main/kotlin/com/scamshield/engine/PhoneAnalyzer.kt
+package com.scamshield.engine
+
+import com.google.i18n.phonenumbers.NumberParseException
+import com.google.i18n.phonenumbers.PhoneNumberUtil
+import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberFormat
+import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
+import kotlin.math.exp
+import kotlin.math.min
+import kotlin.math.rint
+
+data class PhoneResult(val e164: String, val display: String, val region: String, val country: String, val kind: String, val valid: Boolean, val score: Int, val indicators: List<Pair<String, Map<String, String>>>)
+
+/** Mirrors backend/app/engine/phone.py. */
+class PhoneAnalyzer(private val d: DetectionData) {
+    private val util by lazy { PhoneNumberUtil.getInstance() }
+
+    fun analyze(raw: String): PhoneResult {
+        val digits = raw.filter { it.isDigit() }
+        d.officialLines.firstOrNull { l -> digits.isNotEmpty() && (digits == l.number.filter { it.isDigit() } || digits == l.alt) }?.let {
+            return PhoneResult(it.number, it.alt.ifEmpty { it.number }, "MY", "Malaysia", "short_code", true, 0, listOf("official_line" to mapOf("name" to it.name)))
+        }
+        var region = ""; var e164 = raw.trim(); var display = raw.trim(); var kind = "unknown"; var valid = false
+        try {
+            val n = util.parse(raw, "MY")
+            valid = util.isValidNumber(n)
+            region = util.getRegionCodeForNumber(n) ?: util.getRegionCodeForCountryCode(n.countryCode).orEmpty()
+            e164 = util.format(n, PhoneNumberFormat.E164)
+            display = util.format(n, PhoneNumberFormat.INTERNATIONAL)
+            kind = when (util.getNumberType(n)) {
+                PhoneNumberType.FIXED_LINE -> "landline"; PhoneNumberType.MOBILE -> "mobile"; PhoneNumberType.FIXED_LINE_OR_MOBILE -> "landline_or_mobile"
+                PhoneNumberType.TOLL_FREE -> "toll_free"; PhoneNumberType.PREMIUM_RATE -> "premium"; PhoneNumberType.SHARED_COST -> "shared_cost"; PhoneNumberType.VOIP -> "voip"; else -> "unknown"
+            }
+        } catch (_: NumberParseException) { }
+        val country = Countries.names[region] ?: region
+        val ind = mutableListOf<Pair<String, Map<String, String>>>()
+        if (!valid) ind += "invalid_number" to emptyMap()
+        if (region.isNotEmpty() && region !in setOf("MY", "ZZ", "001")) ind += "foreign_number" to mapOf("country" to country)
+        if (kind == "premium") ind += "premium_rate" to emptyMap()
+        if (Regex("(\\d)\\1{4,}").containsMatchIn(digits)) ind += "repeated_digits" to emptyMap()
+        // A pattern alone can never push a number past "Caution": unknown is not the same as scam.
+        val score = min(rint(100 * (1 - exp(-ind.sumOf { d.phoneIndicators.getValue(it.first).weight }))).toInt(), d.thresholds.high - 1)
+        ind += "unknown_number" to emptyMap()
+        return PhoneResult(e164, display, region, country, kind, valid, score, ind)
+    }
+}
+
+object Countries {
+    val names = mapOf("MY" to "Malaysia", "SG" to "Singapore", "ID" to "Indonesia", "TH" to "Thailand", "PH" to "Philippines", "VN" to "Vietnam", "KH" to "Cambodia", "MM" to "Myanmar", "LA" to "Laos", "BN" to "Brunei", "CN" to "China", "HK" to "Hong Kong", "TW" to "Taiwan", "JP" to "Japan", "KR" to "South Korea", "IN" to "India", "BD" to "Bangladesh", "PK" to "Pakistan", "NP" to "Nepal", "LK" to "Sri Lanka", "AU" to "Australia", "NZ" to "New Zealand", "GB" to "United Kingdom", "US" to "United States", "CA" to "Canada", "AE" to "United Arab Emirates", "SA" to "Saudi Arabia", "NG" to "Nigeria", "GH" to "Ghana", "KE" to "Kenya", "ZA" to "South Africa", "RU" to "Russia", "TR" to "Türkiye", "DE" to "Germany", "FR" to "France", "IT" to "Italy", "ES" to "Spain", "NL" to "Netherlands", "BR" to "Brazil", "MX" to "Mexico")
+}
+=====FILE android/engine/src/main/kotlin/com/scamshield/engine/QrAnalyzer.kt
+package com.scamshield.engine
+
+/** QR payload identification, including EMVCo / DuitNow payment codes. Mirrors backend/app/engine/qr.py. */
+object QrAnalyzer {
+    data class Content(val kind: String, val info: Map<String, String> = emptyMap())
+
+    fun crc16(s: String): String {
+        var c = 0xFFFF
+        for (b in s.toByteArray()) { c = c xor ((b.toInt() and 0xFF) shl 8); repeat(8) { c = if (c and 0x8000 != 0) ((c shl 1) xor 0x1021) and 0xFFFF else (c shl 1) and 0xFFFF } }
+        return "%04X".format(c)
+    }
+
+    private fun tlv(s: String): Map<String, String>? {
+        val out = LinkedHashMap<String, String>(); var i = 0
+        while (i + 4 <= s.length) {
+            val tag = s.substring(i, i + 2); val n = s.substring(i + 2, i + 4)
+            if (!(tag + n).all { it in '0'..'9' } || i + 4 + n.toInt() > s.length) return null
+            out[tag] = s.substring(i + 4, i + 4 + n.toInt()); i += 4 + n.toInt()
+        }
+        return if (i == s.length) out else null
+    }
+
+    fun classify(payload: String): Content {
+        val p = payload.trim(); val low = p.lowercase()
+        if (p.startsWith("000201")) {
+            val f = tlv(p) ?: return Content("payment", mapOf("crc_ok" to "false", "name" to "", "city" to "", "country" to "", "amount" to "", "currency" to ""))
+            val ok = p.length > 8 && p.substring(p.length - 8, p.length - 4) == "6304" && crc16(p.dropLast(4)) == p.takeLast(4).uppercase()
+            return Content("payment", mapOf("crc_ok" to ok.toString(), "name" to f["59"].orEmpty().trim(), "city" to f["60"].orEmpty().trim(), "country" to f["58"].orEmpty(), "amount" to f["54"].orEmpty(), "currency" to f["53"].orEmpty()))
+        }
+        if (low.startsWith("http://") || low.startsWith("https://") || low.startsWith("www.")) return Content("url")
+        if (Regex("^(?:tel|sms|smsto):").containsMatchIn(low)) return Content("phone", mapOf("name" to p.split(':', '?')[1]))
+        if (low.startsWith("wifi:")) return Content("wifi", mapOf("name" to (Regex("S:([^;]*)").find(p)?.groupValues?.get(1).orEmpty())))
+        if (Regex("^[a-z0-9\\-]+(\\.[a-z0-9\\-]+)*\\.[a-z]{2,}(/\\S*)?$").matches(low)) return Content("url")
+        return Content("text")
+    }
+}
+=====FILE android/engine/src/main/kotlin/com/scamshield/engine/UrlAnalyzer.kt
+package com.scamshield.engine
+
+import java.text.Normalizer
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.min
+import kotlin.math.rint
+
+data class ParsedUrl(val raw: String, val scheme: String = "", val userinfo: String = "", val host: String = "", val port: String = "", val path: String = "", val query: String = "", val ok: Boolean = false, val domain: String = "")
+data class UrlResult(val url: String, val parsed: ParsedUrl, val score: Int, val indicators: List<Pair<String, Map<String, String>>>, val official: String?)
+
+/** Static analysis only: the address is never opened. Mirrors backend/app/engine/urls.py. */
+class UrlAnalyzer(private val d: DetectionData) {
+    private val homo = mapOf('а' to 'a', 'е' to 'e', 'о' to 'o', 'р' to 'p', 'с' to 'c', 'х' to 'x', 'у' to 'y', 'і' to 'i', 'ӏ' to 'l', 'ո' to 'n', 'ѕ' to 's', 'ԁ' to 'd', 'ɡ' to 'g', 'ь' to 'b', 'к' to 'k', 'м' to 'm', 'т' to 't', 'н' to 'h', 'в' to 'b', 'α' to 'a', 'ο' to 'o', 'ν' to 'v', 'ı' to 'i', 'ḿ' to 'm', 'ḅ' to 'b')
+    private val digits = mapOf('0' to 'o', '1' to 'l', '3' to 'e', '4' to 'a', '5' to 's', '6' to 'g', '7' to 't')
+    private val brandTails = setOf("my", "bank", "online", "secure", "login", "malaysia", "verify", "support", "clicks")
+    private val hostOk = Regex("^[^\\s/?#@:]+\\.[^\\s/?#@:.]{2,}$")
+    private val redirect = Regex("(?:https?(?::|%3a)|//|%2f%2f|\\.[a-z]{2,}/)")
+
+    fun registrable(host: String): String {
+        val l = host.split(".")
+        if (l.size <= 2) return host
+        return if (l.takeLast(2).joinToString(".") in d.suffixes) l.takeLast(3).joinToString(".") else l.takeLast(2).joinToString(".")
+    }
+
+    fun parse(raw: String): ParsedUrl {
+        var s = raw.trim().trimEnd(*TextFeatures.TRAILING)
+        var scheme = ""
+        Regex("^([a-zA-Z][a-zA-Z0-9+.\\-]*)://").find(s)?.let { scheme = it.groupValues[1].lowercase(); s = s.substring(it.range.last + 1) }
+        s = s.substringBefore('#')
+        val cut = s.indexOfFirst { it == '/' || it == '?' }
+        var auth = if (cut >= 0) s.substring(0, cut) else s
+        val rest = if (cut >= 0) s.substring(cut) else ""
+        var user = ""
+        if ('@' in auth) { user = auth.substringBeforeLast('@'); auth = auth.substringAfterLast('@') }
+        var port = ""
+        Regex(":(\\d+)$").find(auth)?.let { port = it.groupValues[1]; auth = auth.substring(0, it.range.first) }
+        val host = auth.lowercase().trim('.')
+        val ok = hostOk.containsMatchIn(host) || isIp(host)
+        return ParsedUrl(raw, scheme, user, host, port, rest.substringBefore('?'), rest.substringAfter('?', ""), ok, if (isIp(host)) host else registrable(host))
+    }
+
+    private fun isIp(h: String): Boolean {
+        if (Regex("^\\d{8,10}$").matches(h) || Regex("^0x[0-9a-f]{8}$").matches(h)) return true
+        val q = h.split(".")
+        return q.size == 4 && q.all { x -> x.isNotEmpty() && x.length < 4 && x.all { it in '0'..'9' } && x.toInt() < 256 }
+    }
+
+    fun decodePuny(host: String) = host.split(".").joinToString(".") { if (it.startsWith("xn--")) Punycode.decode(it.substring(4)) ?: it else it }
+
+    private fun skeleton(s: String): String {
+        val mapped = s.map { homo[it] ?: it }.joinToString("")
+        val base = Normalizer.normalize(mapped, Normalizer.Form.NFD).filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+        return base.replace("rn", "m").replace("vv", "w").map { digits[it] ?: it }.joinToString("")
+    }
+
+    private fun edit1(x: String, y: String): Boolean {
+        if (x == y || abs(x.length - y.length) > 1) return false
+        if (x.length == y.length) {
+            val diff = x.indices.filter { x[it] != y[it] }
+            return diff.size == 1 || (diff.size == 2 && diff[1] == diff[0] + 1 && x[diff[0]] == y[diff[1]] && x[diff[1]] == y[diff[0]])
+        }
+        val a = if (x.length < y.length) x else y; val b = if (x.length < y.length) y else x
+        var i = 0
+        while (i < a.length && a[i] == b[i]) i++
+        return a.substring(i) == b.substring(i + 1)
+    }
+
+    private fun findBrand(p: ParsedUrl): Pair<Brand?, Boolean> {
+        d.brands.firstOrNull { b -> b.domains.any { p.host == it || p.host.endsWith(".$it") } }?.let { return it to true }
+        val skel = skeleton(decodePuny(p.host))
+        val parts = skel.split('.', '-').filter { it.isNotEmpty() }
+        val joined = skel.filter { it != '.' && it != '-' }
+        for (b in d.brands) for (t in b.tokens) {
+            val st = skeleton(t)
+            if (st in parts || (st.length >= 6 && st in joined)) return b to false
+            if (st.length >= 6 && parts.any { edit1(it, st) }) return b to false
+            if (st.length >= 4 && parts.any { it.startsWith(st) && it.substring(st.length) in brandTails }) return b to false
+        }
+        return null to false
+    }
+
+    fun analyze(raw: String, domainAgeDays: Int? = null): UrlResult {
+        val p = parse(raw)
+        val ind = mutableListOf<Pair<String, Map<String, String>>>()
+        fun add(id: String, vararg q: Pair<String, String>) { ind += id to mapOf(*q) }
+        if (!p.ok) return finish(raw, p, listOf("malformed" to emptyMap()), null)
+        val (brand, official) = findBrand(p)
+        val decoded = decodePuny(p.host)
+        if (brand != null) { if (official) add("official_domain", "brand" to brand.name) else add("brand_lookalike", "brand" to brand.name, "official" to brand.domains[0]) }
+        if (decoded.any { it.code > 127 }) add(if (decoded.any { it in homo }) "homograph" else "punycode") else if ("xn--" in p.host) add("punycode")
+        val ip = isIp(p.host)
+        if (ip) add("ip_host")
+        if (p.userinfo.isNotEmpty()) add("userinfo", "host" to p.host)
+        if (p.domain in d.shorteners || p.host in d.shorteners) add("shortener")
+        val tld = p.host.substringAfterLast('.')
+        if (tld in d.riskyTlds) add("risky_tld", "tld" to tld)
+        if (!ip) {
+            if (p.host.dropLast(p.domain.length).trimEnd('.').split(".").count { it.isNotEmpty() } >= 3) add("many_subdomains", "domain" to p.domain)
+            if (p.host.count { it == '-' } >= 2) add("many_hyphens")
+        }
+        if (p.scheme == "http") add("no_https") else if (p.scheme == "https") add("https_note")
+        if (!official) {
+            val chunks = (p.host + p.path).lowercase().split(Regex("[^a-z0-9]+"))
+            val words = d.sensitiveWords.distinct().filter { w -> w in chunks || (w.length >= 5 && chunks.any { w in it }) }.sorted().take(3)
+            if (words.isNotEmpty()) add("sensitive_words", "words" to words.joinToString(", "))
+        }
+        val params = p.query.split("&").filter { it.isNotEmpty() }.map { it.substringBefore('=').lowercase() to it.substringAfter('=', "") }
+        if (params.any { (k, v) -> k in d.redirectParams && redirect.containsMatchIn(v.lowercase()) }) add("redirect_param")
+        if (params.any { (k, v) -> k in d.personalParams && v.isNotEmpty() }) add("personal_param")
+        if (p.port.isNotEmpty() && p.port != "80" && p.port != "443") add("odd_port", "port" to p.port)
+        if (p.path.lowercase().endsWith(".apk")) add("apk_download")
+        if (raw.codePointCount(0, raw.length) > 120) add("very_long")
+        domainAgeDays?.let { add(if (it < 30) "new_domain" else if (it < 180) "young_domain" else "older_domain", "days" to it.toString()) }
+        return finish(raw, p, ind, brand?.name.takeIf { official })
+    }
+
+    private fun finish(raw: String, p: ParsedUrl, ind: List<Pair<String, Map<String, String>>>, official: String?): UrlResult {
+        var score = rint(100 * (1 - exp(-ind.sumOf { d.urlIndicators.getValue(it.first).weight }))).toInt()
+        if (official != null && ind.none { it.first in setOf("redirect_param", "userinfo", "apk_download") }) score = min(score, 10)
+        return UrlResult(raw, p, score, ind, official)
+    }
+}
+
+/** RFC 3492 decoder; java.net.IDN rejects some of the hostile labels we need to look at. */
+internal object Punycode {
+    fun decode(input: String): String? = runCatching {
+        var n = 128; var i = 0; var bias = 72
+        val b = input.lastIndexOf('-')
+        val out = ArrayList<Int>(); if (b > 0) input.substring(0, b).forEach { out.add(it.code) }
+        var pos = if (b >= 0) b + 1 else 0
+        while (pos < input.length) {
+            val old = i; var w = 1; var k = 36
+            while (true) {
+                val c = input[pos++]
+                val digit = when (c) { in 'a'..'z' -> c - 'a'; in 'A'..'Z' -> c - 'A'; in '0'..'9' -> c - '0' + 26; else -> error("bad") }
+                i = Math.addExact(i, Math.multiplyExact(digit, w))
+                val t = if (k <= bias) 1 else if (k >= bias + 26) 26 else k - bias
+                if (digit < t) break
+                w = Math.multiplyExact(w, 36 - t); k += 36
+            }
+            val len = out.size + 1
+            var delta = if (old == 0) (i - old) / 700 else (i - old) / 2
+            delta += delta / len; var q = 0
+            while (delta > 455) { delta /= 35; q += 36 }
+            bias = q + 36 * delta / (delta + 38)
+            n = Math.addExact(n, i / len); i %= len
+            out.add(i++, n)
+        }
+        String(out.toIntArray(), 0, out.size)
+    }.getOrNull()
+}
+=====FILE android/engine/src/test/kotlin/com/scamshield/engine/ParityTest.kt
+package com.scamshield.engine
+
+import kotlinx.serialization.json.*
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The Kotlin engine must reproduce what the Python engine produced for shared/parity.json. */
+class ParityTest {
+    private val an = Analyzer()
+    private val cases = Json.parseToJsonElement(javaClass.getResourceAsStream("/parity.json")!!.bufferedReader().readText()).jsonObject
+
+    private fun check(c: JsonObject, a: Analysis) {
+        val label = "${a.type}: ${c["in"]!!.jsonPrimitive.content}"
+        assertEquals("score $label", c["score"]!!.jsonPrimitive.int, a.score)
+        assertEquals("level $label", c["level"]!!.jsonPrimitive.content, a.level)
+        assertEquals("category $label", c["category"]!!.jsonPrimitive.content, a.category)
+        assertEquals("confidence $label", c["confidence"]!!.jsonPrimitive.content, a.confidence)
+        assertEquals("indicators $label", c["indicators"]!!.jsonArray.map { it.jsonPrimitive.content }, a.indicators.map { it.id })
+        assertEquals("actions $label", c["actions"]!!.jsonArray.map { it.jsonPrimitive.content }, a.actions)
+        assertEquals("highlights $label", c["highlights"]!!.jsonArray.map { h -> Triple(h.jsonArray[0].jsonPrimitive.int, h.jsonArray[1].jsonPrimitive.int, h.jsonArray[2].jsonPrimitive.content) }, a.highlights.map { Triple(it.start, it.end, it.indicator) })
+        c["contributions"]!!.jsonObject.forEach { (k, v) -> assertEquals("contribution $k $label", v.jsonPrimitive.double, a.contributions.getValue(k), .11) }
+        assertEquals("details $label", c["details"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }, a.details)
+    }
+
+    @Test fun messages() = cases["message"]!!.jsonArray.forEach { e ->
+        val c = e.jsonObject; val t = c["in"]!!.jsonPrimitive.content; val s = an.signals(t)
+        assertEquals("logit $t", c["logit"]!!.jsonPrimitive.double, s.logit, 1e-5)
+        assertEquals("rules $t", c["rule_sum"]!!.jsonPrimitive.double, s.ruleSum, 1e-6)
+        check(c, an.message(t))
+    }
+    @Test fun urls() = cases["url"]!!.jsonArray.forEach { check(it.jsonObject, an.url(it.jsonObject["in"]!!.jsonPrimitive.content)) }
+    @Test fun phones() = cases["phone"]!!.jsonArray.forEach { check(it.jsonObject, an.phone(it.jsonObject["in"]!!.jsonPrimitive.content)) }
+    @Test fun qrCodes() = cases["qr"]!!.jsonArray.forEach { check(it.jsonObject, an.qr(it.jsonObject["in"]!!.jsonPrimitive.content)) }
+    @Test fun intelligence() = cases["intel"]!!.jsonArray.forEach { e ->
+        val c = e.jsonObject; val x = c["in"]!!.jsonPrimitive.content
+        check(c, when (c["kind"]!!.jsonPrimitive.content) {
+            "confirmed" -> an.url(x, Intel(confirmed = listOf(ConfirmedMatch("BNM", "Example Fake Fund"))))
+            "community3" -> an.phone(x, Intel(communityReports = 3))
+            else -> an.url(x, Intel(domainAgeDays = 5))
+        })
+    }
+}
+=====FILE android/engine/src/test/kotlin/com/scamshield/engine/ScenarioTest.kt
+package com.scamshield.engine
+
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The ten scenarios from the product brief. */
+class ScenarioTest {
+    private val an = Analyzer()
+    private fun risky(a: Analysis) = assertTrue("expected high risk, got ${a.score}", a.score >= 50)
+    private fun calm(a: Analysis) = assertTrue("expected low risk, got ${a.score} ${a.indicators.map { it.id }}", a.score < 25)
+
+    @Test fun normalMessage() = calm(an.message("Mak, dah sampai rumah. Malam ni masak apa?"))
+    @Test fun genuineBankTac() = calm(an.message("Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone."))
+    @Test fun prizeScamMalay() { val a = an.message("Tahniah! Anda memenangi RM8,888 cabutan bertuah. Bayar RM250 duit proses untuk tuntut hadiah."); risky(a); assertEquals("prize", a.category) }
+    @Test fun bankImpersonationEnglish() { val a = an.message("CIMB: your account has been suspended. Verify within 24 hours at http://cimb-secure.top/login"); risky(a); assertTrue(a.category in setOf("bank_impersonation", "phishing")) }
+    @Test fun fakeDelivery() { val a = an.message("Pos Malaysia: bungkusan anda ditahan. Kemas kini alamat dan bayar RM1.50 di http://pos-my.icu/v"); risky(a) }
+    @Test fun phishingWebsite() = risky(an.url("http://maybank2u.com.my.secure-login.top/verify"))
+    @Test fun suspiciousQr() = risky(an.qr("https://maybank2u-my.top/pay"))
+    @Test fun unknownPhoneIsNotCalledAScam() { val a = an.phone("012-345 6789"); calm(a); assertTrue(a.indicators.none { it.status == "confirmed" }); assertTrue(a.indicators.any { it.id == "unknown_number" }) }
+    @Test fun numberPatternsNeverExceedCaution() = listOf("abc", "+1 900 555 0199", "0123", "+882 1").forEach { assertTrue(an.phone(it).score < 50) }
+    @Test fun ambiguousMessageHasLimitedConfidence() = assertNotEquals("high", an.message("please pay today").confidence)
+    @Test fun onlyListsCanConfirm() = listOf("Send OTP now", "You won RM5000 http://a.xyz").forEach { m -> assertTrue(an.message(m).indicators.none { it.status == "confirmed" }) }
+    @Test fun lowScoreNeverSaysSafe() { val a = an.message("ok see you"); assertEquals(listOf("stay_alert"), a.actions); assertTrue("not proof" in an.d.actions.getValue("stay_alert").en) }
+    @Test fun hugeInputStaysFast() { val t = System.nanoTime(); an.message("Tahniah anda menang ".repeat(500)); assertTrue((System.nanoTime() - t) / 1e6 < 5000) }
+}
+=====FILE android/gradle.properties
+org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8
+org.gradle.parallel=true
+org.gradle.caching=true
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+=====FILE android/gradle/libs.versions.toml
+[versions]
+agp = "8.11.1"
+kotlin = "2.1.21"
+ksp = "2.1.21-2.0.2"
+hilt = "2.56.2"
+hiltx = "1.2.0"
+composeBom = "2025.06.01"
+activity = "1.10.1"
+appcompat = "1.7.1"
+core = "1.16.0"
+lifecycle = "2.9.1"
+navigation = "2.9.0"
+room = "2.7.2"
+datastore = "1.1.7"
+work = "2.10.2"
+camera = "1.4.2"
+barcode = "17.3.0"
+textrec = "16.0.1"
+biometric = "1.1.0"
+retrofit = "3.0.0"
+okhttp = "4.12.0"
+serialization = "1.8.1"
+coroutines = "1.10.2"
+phonenumber = "9.0.9"
+splash = "1.0.1"
+junit = "4.13.2"
+androidxTestExt = "1.2.1"
+espresso = "3.6.1"
+testRunner = "1.6.2"
+
+[libraries]
+androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-splash = { module = "androidx.core:core-splashscreen", version.ref = "splash" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-icons = { module = "androidx.compose.material:material-icons-extended", version = "1.7.8" }
+compose-test-junit = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+navigation-testing = { module = "androidx.navigation:navigation-testing", version.ref = "navigation" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+hiltx-navigation = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltx" }
+hiltx-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltx" }
+hiltx-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hiltx" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camera" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
+mlkit-barcode = { module = "com.google.mlkit:barcode-scanning", version.ref = "barcode" }
+mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "textrec" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
+retrofit-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "phonenumber" }
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-ext = { module = "androidx.test.ext:junit", version.ref = "androidxTestExt" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
+androidx-test-rules = { module = "androidx.test:rules", version = "1.6.1" }
+espresso = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+=====FILE android/settings.gradle.kts
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "ScamShieldAI"
+include(":engine", ":app")
