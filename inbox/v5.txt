@@ -1,0 +1,357 @@
+=====FILE backend/app/services/intel.py
+"""Intelligence adapters.
+
+Only sources with permitted access are queried. Where an authority has no public API, the adapter says so and
+points to the official page for a manual check. Nothing here invents an endpoint or scrapes a portal.
+"""
+import json
+import logging
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from functools import lru_cache
+from typing import Protocol
+
+import httpx
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..engine import Intel
+from ..engine import features, phone, urls
+from ..engine.data import detection
+from ..models import CommunityReport, ThreatIntelligence
+from ..security import keyed_hash
+
+log = logging.getLogger("scamshield.intel")
+COPY_URL = "https://data.opensanctions.org/datasets/latest/my_consumer_alert_list/targets.nested.json"
+SHARED = {"facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee"}
+
+
+def site_key(url: str) -> str:
+    """Domain for ordinary sites; host + path for shared platforms, so one listed page never condemns the platform."""
+    p = urls.parse(url)
+    if not p.ok:
+        return ""
+    D = detection()
+    if p.domain in SHARED or p.domain in D["shorteners"] or any(p.host == d or p.host.endswith("." + d) for b in D["brands"] for d in b["domains"]):
+        return p.host.removeprefix("www.") + p.path.rstrip("/").lower() if p.path.strip("/") else ""
+    return p.domain
+
+
+@dataclass
+class Status:
+    id: str
+    name: str
+    access: str   # open_data | licensed_feed | manual_only | internal
+    status: str   # active | empty | disabled | manual
+    records: int = 0
+    note: str = ""
+
+
+class Adapter(Protocol):
+    def status(self, db: Session | None) -> Status: ...
+
+
+class BnmConsumerAlert:
+    """Bank Negara Malaysia's Financial Consumer Alert list.
+
+    Bank Negara's own Open API address is tried first. It answered 404 when checked in December 2026, so the copy that
+    OpenSanctions republishes daily is used instead (CC BY-NC 4.0: attribution, non-commercial use)."""
+    id, name = "bnm_fca", "Bank Negara Malaysia"
+
+    def fetch(self) -> list[dict]:
+        try:
+            r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
+            if r.status_code == 200 and (rows := r.json().get("data")):
+                return rows
+        except (httpx.HTTPError, ValueError, AttributeError):
+            pass
+        r = httpx.get(COPY_URL, timeout=60)
+        r.raise_for_status()
+        return self.parse(r.text)
+
+    @staticmethod
+    def parse(text: str) -> list[dict]:
+        """One JSON object per line; unreadable lines are skipped."""
+        out = []
+        for line in text.splitlines():
+            try:
+                o = json.loads(line)
+                p = o.get("properties") or {}
+                if name := o.get("caption") or next(iter(p.get("name") or []), None):
+                    out.append({"name": name, "websites": p.get("website") or [], "added_date": next(iter(p.get("createdAt") or []), "")})
+            except (ValueError, AttributeError, TypeError):
+                continue
+        return out
+
+    def store(self, db: Session, rows: list[dict]) -> int:
+        if not rows:
+            raise ValueError("empty list, keeping the previous copy")
+        seen, out = set(), []
+        for a in rows:
+            name = (a.get("name") or "").strip()[:500]
+            for w in ([x for x in (a.get("websites") or []) if x and x.strip()] or [""]):
+                key = site_key(w)
+                kind, value = ("url", key) if key else ("name", re.sub(r"\s+", " ", name.lower()))
+                if value and (kind, value[:500]) not in seen:
+                    seen.add((kind, value[:500]))
+                    out.append(ThreatIntelligence(id=uuid.uuid4(), kind=kind, value=value[:500], name=name, source=self.name, added_on=str(a.get("added_date") or "")[:20]))
+        db.execute(delete(ThreatIntelligence).where(ThreatIntelligence.source == self.name))
+        db.add_all(out)
+        db.commit()
+        return len(out)
+
+    def sync(self, db: Session) -> int:
+        return self.store(db, self.fetch())
+
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source == self.name)) if db else 0
+        return Status(self.id, "Bank Negara Malaysia Financial Consumer Alert", "open_data", "disabled" if not settings().bnm_enabled else "active" if n else "empty", n or 0, "Official list, copy republished daily by OpenSanctions (CC BY-NC 4.0)")
+
+
+class PhishingFeeds:
+    """Plain-text URL or domain lists, one per line. Off until you configure feeds you are licensed to use."""
+    id, name = "phishing_feeds", "Phishing feed"
+
+    def sync(self, db: Session) -> int:
+        n = 0
+        for u in [x.strip() for x in settings().feed_urls.split(",") if x.strip()]:
+            src = f"Feed: {urls.parse(u).host}"[:80]
+            r = httpx.get(u, timeout=60, follow_redirects=True)
+            r.raise_for_status()
+            keys = {k for line in r.text.splitlines()[:200_000] if line.strip() and not line.startswith("#") and (k := site_key(line.strip()))}
+            if not keys:
+                continue
+            db.execute(delete(ThreatIntelligence).where(ThreatIntelligence.source == src))
+            db.add_all(ThreatIntelligence(id=uuid.uuid4(), kind="url", value=k[:500], name=k[:500], source=src) for k in keys)
+            db.commit()
+            n += len(keys)
+        return n
+
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source.like("Feed:%"))) if db else 0
+        return Status(self.id, "Phishing and malware feeds", "licensed_feed", "active" if n else "disabled", n or 0, "Set FEED_URLS to a feed you may use")
+
+
+@dataclass
+class ManualOnly:
+    """An authority without a public API. Users are sent to the official page."""
+    id: str
+    name: str
+    note: str
+
+    def status(self, db):
+        return Status(self.id, self.name, "manual_only", "manual", 0, self.note)
+
+
+class Community:
+    def status(self, db):
+        n = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.demo.is_(False))) if db else 0
+        return Status("community", "User reports (unverified)", "internal", "active" if n else "empty", n or 0)
+
+
+BNM, FEEDS = BnmConsumerAlert(), PhishingFeeds()
+ADAPTERS: list[Adapter] = [
+    BNM, FEEDS, Community(),
+    ManualOnly("semak_mule", "PDRM Semak Mule", "No public API. Check at semakmule.rmp.gov.my"),
+    ManualOnly("nsrc", "National Scam Response Centre", "Phone service only. Call 997"),
+    ManualOnly("cyber999", "Cyber999, CyberSecurity Malaysia", "Reports by form or email at mycert.org.my. No public API"),
+]
+
+
+@lru_cache(maxsize=4096)
+def domain_age(domain: str, _day: int) -> int | None:
+    """Days since registration, from the public registry service (RDAP). Contacts the registry, never the website."""
+    try:
+        r = httpx.get(f"https://rdap.org/domain/{domain}", timeout=4, follow_redirects=True)
+        if r.status_code != 200:
+            return None
+        for e in r.json().get("events", []):
+            if e.get("eventAction") == "registration":
+                return max(0, (datetime.now(timezone.utc) - datetime.fromisoformat(e["eventDate"].replace("Z", "+00:00"))).days)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        log.info("rdap lookup failed")
+    return None
+
+
+def match_values(kind: str, content: str) -> tuple[list[str], str | None]:
+    """(site keys, E.164 number) found in the content."""
+    if kind == "phone":
+        return [], phone.analyze(content).e164
+    found = [content] if kind == "url" else [m.group(0) for m in features.URL_RE.finditer(features.clean_map(content)[0])][:5]
+    if kind == "qr" and not found:
+        return [], None
+    return [k for k in dict.fromkeys(site_key(u) for u in found) if k], None
+
+
+def gather(db: Session | None, kind: str, content: str) -> Intel:
+    keys, number = match_values(kind, content)
+    intel = Intel()
+    if db is not None and (keys or number):
+        q = select(ThreatIntelligence).where(or_(*( [(ThreatIntelligence.kind == "url") & ThreatIntelligence.value.in_(keys)] if keys else []), *([(ThreatIntelligence.kind == "phone") & (ThreatIntelligence.value == number)] if number else []))).limit(3)
+        intel.confirmed = [{"source": t.source, "name": t.name} for t in db.scalars(q)]
+        hashes = [keyed_hash("url:" + k) for k in keys] + ([keyed_hash("phone:" + number)] if number else [])
+        intel.community_reports = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.value_hash.in_(hashes), CommunityReport.status != "rejected", CommunityReport.demo.is_(False))) or 0
+    if kind in ("url", "qr") and keys and settings().rdap_enabled:
+        p = urls.parse(content)
+        if p.ok and not urls.is_ip(p.host) and not urls.find_brand(p)[1]:
+            intel.domain_age_days = domain_age(p.domain, datetime.now(timezone.utc).toordinal())
+    return intel
+=====FILE docs/ARCHITECTURE.md
+# Architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android phone"]
+    UI["Compose screens"] --> VM["ViewModels"] --> Repo["Repositories"]
+    Repo --> Engine[":engine module<br/>rules + language model + link checks + fusion"]
+    Repo --> Room[("Room<br/>sealed content")]
+    Repo --> Alerts[("Official alert list")]
+  end
+  Repo -. "only with consent" .-> Server
+  Repo -. "only with consent" .-> Pi["Raspberry Pi 5<br/>edge mode"]
+  subgraph Server["FastAPI server, optional"]
+    API["REST API"] --> PyEngine["Python engine"]
+    API --> PG[("PostgreSQL")]
+    API --> Adapters["Intelligence adapters"]
+  end
+  Alerts -. "daily, if switched on" .-> BNM["Bank Negara alert list<br/>copy by OpenSanctions"]
+  Adapters --> BNM
+  Adapters --> RDAP["Domain registry (RDAP)"]
+  Shared["shared/detection.json + model.json"] --> Engine
+  Shared --> PyEngine
+```
+
+## One engine, two languages
+
+The rules, brand list, advice, thresholds and trained model live in `shared/`. The phone (Kotlin) and the server (Python) both read those files. `shared/parity.json` holds 164 inputs with the Python engine's outputs, and `ParityTest.kt` fails the Android build if Kotlin gives a different score, level, category, highlight or action.
+
+## How a message becomes a score
+
+1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
+2. **Rules.** 25 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
+3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
+4. **Links.** Every address is parsed and inspected without opening it.
+5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".
+6. **Lists.** An official list match is handled apart from the model: status `confirmed`, score at least 90. User reports are `unverified` and can never push a score past High.
+
+## Evidence has a status
+
+| Status | Meaning | Source |
+|---|---|---|
+| `confirmed` | On an official or licensed list | Bank Negara list, configured feeds |
+| `unverified` | Reported by users | Server reports |
+| `suspicion` | A pattern or model output | The engine |
+| `info` | Context, adds nothing to the score | The engine |
+
+Only a list can produce `confirmed`. Tests enforce this on both sides.
+
+## Android
+
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Room, DataStore, WorkManager, Retrofit, CameraX, ML Kit (bundled, so it works offline), BiometricPrompt.
+- MVVM with repositories. `:engine` is a plain Kotlin module with no Android dependency.
+- Storage, encryption, settings and network calls sit behind interfaces, so repositories and ViewModels are tested without a device.
+
+## Server
+
+FastAPI, SQLAlchemy, Alembic, PostgreSQL. The API reference is generated at `/docs`. `EDGE_MODE=true` starts the analysis routes alone, with no database.
+
+| Table | Holds | Notes |
+|---|---|---|
+| `users`, `user_preferences` | Account | Deleting a user cascades |
+| `refresh_tokens`, `one_time_codes` | Sessions and emailed codes | Hashes only |
+| `scan_records`, `scan_indicators` | Saved scans | Content encrypted, expiry date per row |
+| `threat_intelligence` | Official and licensed lists | Always has a source |
+| `community_reports` | User reports | Value encrypted, matched by keyed hash, one per person per item |
+| `research_records` | Opt-in anonymous results | No user, content or time of day |
+| `model_versions`, `model_evaluations` | Model provenance | Filled by `app.cli register-model` |
+| `audit_logs` | Security events | Actor is a keyed hash, kept 90 days |
+
+## Model abstraction
+
+`LANGUAGE_MODEL=portable` (default) uses the shipped model. `transformer` loads a fine-tuned checkpoint. `LLM_PROVIDER` can add a local Ollama model or any OpenAI-compatible server for one job: rephrasing findings. It never sees the user's message and cannot change the score.
+
+## Decisions made where the brief was open
+
+| Question | Decision | Why |
+|---|---|---|
+| Where to analyse by default | On the phone | Private, instant, works offline, and the demo cannot fail on venue Wi-Fi |
+| Colour for low risk | Blue, never green | Green reads as "safe", which the app must not promise |
+| Saving scans | Off until the user saves or switches it on | Minimal data collection |
+| Redirect chains | Shorteners are flagged, not followed | Following them needs an isolated sandbox, which this project does not have |
+| Domain age | From the public registry through the server | Never contacts the suspicious site |
+| Plain HTTP | Blocked in release, allowed in debug | Lets developers use a laptop or Pi on a LAN |
+=====FILE docs/DEMO_SCRIPT.md
+# Demo script, about five minutes
+
+**Before you start.** Install the release APK. Open Threats and download the Bank Negara list while you have Wi-Fi. Then turn on airplane mode: everything below works offline, and showing that is part of the story. Demo messages use invented senders and web addresses.
+
+**No account is needed.** Guest mode covers the whole demo. If you want to show accounts and the dashboard, run a server, sign up with your own email, and load labelled sample rows with `python -m app.cli demo`.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Show airplane mode, open the app | "Everything you will see runs on this phone, with no internet." |
+| 0:20 | Scan now, paste message 1, tap Check it | "It says Critical. More useful, it shows why." |
+| 0:50 | Point at the coloured bar | "The score comes apart: this much from the wording, this much from warning signs, this much from the link." |
+| 1:20 | Scroll to the marked phrases and What to do | "It marks the exact words, then gives steps for this kind of scam." |
+| 1:50 | Scan message 2 | "A real bank TAC message. It mentions a bank, money and a code, and it stays low, because it tells you *not* to share the code." |
+| 2:20 | Link scanner, address 3 | "It reads maybank2u.com.my, but the site you would reach is secure-login.top." |
+| 2:50 | Phone checker, 012-345 6789 | "No record. We say unknown. We do not call every stranger a scammer." |
+| 3:15 | QR scanner, scan a QR you prepared | "You see what is inside before anything opens." |
+| 3:45 | Home, Already sent money? | "If it is too late, 997 is one tap away." |
+| 4:10 | Settings, switch to Bahasa Melayu | "The whole app, including the reasons." |
+| 4:30 | Show the results table in the report | "On scam types it knows, it finds about 8 in 10. On themes it has never seen, about 4 in 10 as high risk, or 2 in 3 if you count Caution. We publish both." |
+
+**Message 1**
+
+> Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut
+
+**Message 2**
+
+> Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.
+
+**Address 3**
+
+> http://maybank2u.com.my.secure-login.top/verify
+
+## Likely questions
+
+**Is this just ChatGPT?** No. A small trained model, written rules and a link inspector run on the phone. A language model is optional, only rephrases findings, and cannot change the score.
+
+**How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
+
+**Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. We do use Bank Negara's published alert list, through a daily copy from OpenSanctions.
+
+**What if scammers copy "never share your TAC"?** That sentence cancels only the OTP sign inside the same sentence. Links, payment requests and threats still count.
+=====FILE docs/INTEGRATIONS.md
+# Malaysian intelligence sources
+
+Checked on 27 December 2026.
+
+| Source | Public API | What ScamShield does |
+|---|---|---|
+| Bank Negara Malaysia, Financial Consumer Alert | Announced in 2019 as part of the BNM Open API, but `api.bnm.gov.my/public/consumer-alert` answered 404 on 27 December 2026 | Tries that address first, then the copy OpenSanctions republishes daily. Matches websites on the phone and the server |
+| PDRM Semak Mule | None found | Links to semakmule.rmp.gov.my for a manual check |
+| National Scam Response Centre | None, phone service | Shows and dials 997 |
+| Cyber999, CyberSecurity Malaysia | None found | Links to mycert.org.my |
+| Phishing and malware feeds | Depends on the provider | `FEED_URLS` accepts plain-text lists you are licensed to use. Empty by default |
+| Domain registry (RDAP) | Yes | Server looks up registration date. Many .my names return nothing |
+
+## Licence of the alert list
+
+The OpenSanctions copy is CC BY-NC 4.0. It needs attribution, which the app shows, and allows **non-commercial use only**. Before any commercial release, get permission from Bank Negara Malaysia (openapi@bnm.gov.my is its published Open API contact) or buy an OpenSanctions data licence.
+
+## Matching rules
+
+- An ordinary site is matched by its registered domain. A page on a shared platform such as Facebook or Telegram is matched by its full path, so one listed page never condemns the platform.
+- A company name inside a message is **not** matched automatically. Bank Negara lists clones that use the names of genuine firms, so a name match could accuse the real company. Users can search the list by name in the Threats tab instead.
+
+## Adding an authorised source
+
+Implement `fetch`, `store` and `status` as in `BnmConsumerAlert` (`backend/app/services/intel.py`), write rows to `threat_intelligence` with a clear `source`, and add it to `ADAPTERS`. Do not scrape portals or reuse someone else's access.
+
+## Emergency details
+
+Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date they were checked. On 27 December 2026, malaysia.gov.my listed NSRC 997 as open daily for 24 hours and still advised a police report. Check again before each release and update `verified_on`.
