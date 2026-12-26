@@ -36,6 +36,8 @@
 
 **How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
 
+**Why not use a bigger AI model?** We tested one. It caught 79% of new scam themes, against 37.5% for ours, but false alarms on the known set rose from 0.2% to 5.2%, and it is far too large for the phone. Combining the two is our next experiment.
+
 **Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. We do use Bank Negara's published alert list, through a daily copy from OpenSanctions.
 
 **What if scammers copy "never share your TAC"?** That sentence cancels only the OTP sign inside the same sentence. Links, payment requests and threats still count.
