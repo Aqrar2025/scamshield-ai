@@ -20,15 +20,15 @@ jobs:
         working-directory: android
         run: ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Prepare signing key
-        env: { KEYSTORE_B64: "${{ secrets.KEYSTORE_B64 }}" }
-        run: if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "SCAMSHIELD_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"; else echo "::warning::No signing secrets, release build will be unsigned"; fi
+        env: { SIGNING_PEM: "${{ secrets.SIGNING_PEM }}" }
+        run: |
+          if [ -z "$SIGNING_PEM" ]; then echo "::warning::No SIGNING_PEM secret, the release build will be unsigned"; exit 0; fi
+          PW=$(openssl rand -hex 24); echo "::add-mask::$PW"; umask 077; printf '%s\n' "$SIGNING_PEM" > "$RUNNER_TEMP/k.pem"
+          openssl pkcs12 -export -in "$RUNNER_TEMP/k.pem" -name scamshield -passout "pass:$PW" -out "$RUNNER_TEMP/release.p12"; rm "$RUNNER_TEMP/k.pem"
+          { echo "SCAMSHIELD_KEYSTORE=$RUNNER_TEMP/release.p12"; echo "SCAMSHIELD_STORE_PASSWORD=$PW"; echo "SCAMSHIELD_KEY_PASSWORD=$PW"; echo "SCAMSHIELD_KEY_ALIAS=scamshield"; } >> "$GITHUB_ENV"
       - name: Release APK, AAB and lint
         working-directory: android
-        env:
-          SCAMSHIELD_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          SCAMSHIELD_KEY_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          SCAMSHIELD_KEY_ALIAS: scamshield
-          VERSION_CODE: ${{ github.run_number }}
+        env: { VERSION_CODE: "${{ github.run_number }}" }
         run: ./gradlew --console=plain :app:assembleRelease :app:bundleRelease :app:lintRelease
       - name: Verify outputs
         run: |
