@@ -1,0 +1,662 @@
+=====FILE .github/bootstrap.sh
+#!/usr/bin/env bash
+# Rebuilds what is generated: rules, dataset, model, parity vectors, UI strings, fonts, Gradle wrapper.
+# Evaluation takes several minutes and has its own step: python ml/evaluate.py && python ml/make_report.py
+set -euo pipefail
+mkdir -p ml/reports ml/checkpoints ml/data/raw android/app/src/main/res/values android/app/src/main/res/values-ms
+pip install -q "scikit-learn==1.9.1" "lightgbm==4.7.0" "numpy" "scipy" phonenumbers fonttools brotli
+python shared/build_shared.py
+python ml/prepare_data.py
+python ml/train.py
+python ml/export_parity.py > /dev/null
+python android/tools/build_strings.py
+F=android/app/src/main/res/font; mkdir -p $F docs/licences
+if [ ! -f $F/atkinson_mono.ttf ]; then
+  T=$(mktemp -d); (cd "$T" && npm pack --silent @expo-google-fonts/atkinson-hyperlegible-next@0.4.1 @expo-google-fonts/atkinson-hyperlegible-mono@0.4.1 && for f in *.tgz; do mkdir "${f%.tgz}" && tar xzf "$f" -C "${f%.tgz}"; done)
+  sub() { pyftsubset "$(ls "$T"/$1)" --unicodes="U+0020-024F,U+2010-2027,U+2030-203A,U+20AC,U+2212,U+FEFF" --layout-features='*' --output-file="$F/$2.ttf"; }
+  sub "*next*/package/400Regular/*.ttf" atkinson_regular; sub "*next*/package/500Medium/*.ttf" atkinson_medium; sub "*next*/package/700Bold/*.ttf" atkinson_bold; sub "*next*/package/800ExtraBold/*.ttf" atkinson_extrabold; sub "*mono*/package/500Medium/*.ttf" atkinson_mono
+  cp "$T"/*next*/package/LICENSE_FONT docs/licences/AtkinsonHyperlegible-OFL.txt
+fi
+if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then T=$(mktemp -d); (cd "$T" && touch settings.gradle && gradle wrapper --gradle-version 8.13 --distribution-type bin -q); mkdir -p android/gradle/wrapper; cp "$T"/gradle/wrapper/* android/gradle/wrapper/; cp "$T"/gradlew "$T"/gradlew.bat android/; fi
+chmod +x android/gradlew .github/*.sh
+=====FILE .github/device-test.sh
+#!/usr/bin/env bash
+# Runs on an emulator: UI tests on the debug build, then a launch and scan check on the shrunk release build.
+set -uo pipefail
+mkdir -p shots
+adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb logcat -c
+adb shell am instrument -w -r com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt
+adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+rc=0; grep -q "^OK (" shots/instrument.txt || rc=1
+adb uninstall com.scamshield.ai.debug >/dev/null
+if adb install -r out/ScamShield-release.apk; then
+  adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
+  adb exec-out screencap -p > shots/release_launch.png
+  adb shell pidof com.scamshield.ai || { echo "release build is not running"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E | tee shots/release_crash.txt | head -40; [ "$(grep -c FATAL shots/release_crash.txt)" = 0 ] || rc=1
+else echo "release APK did not install (unsigned?)"; rc=1; fi
+exit $rc
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Home.kt
+package com.scamshield.ai.ui.screens
+
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import java.time.LocalTime
+import javax.inject.Inject
+
+val toolIcons = listOf(Icons.Rounded.Sms, Icons.Rounded.Link, Icons.Rounded.QrCodeScanner, Icons.Rounded.Phone)
+
+data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val alerts: Int = 0, val lastFetch: Long? = null, val settings: Settings = Settings(), val name: String = "")
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(scans: ScanRepository, intel: IntelRepository, store: SettingsStore, val engine: Analyzer) : ViewModel() {
+    val state = combine(scans.history(3), scans.levels, combine(intel.count, intel.lastFetch) { n, t -> n to t }, store.settings, store.session) { r, l, (c, f), s, u -> HomeState(r, l, c, f, s, u?.name.orEmpty()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+}
+
+@Composable
+fun HomeScreen(vm: HomeViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResult: (String) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        val hello = stringResource(when (LocalTime.now().hour) { in 5..11 -> R.string.morning; in 12..18 -> R.string.afternoon; else -> R.string.evening })
+        Text(if (s.name.isBlank()) hello else "$hello, ${s.name}", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
+        Status(s, onSettings)
+        Spacer(Modifier.height(18.dp))
+        Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Brush.verticalGradient(listOf(shield.heroTop, shield.heroBottom))).padding(24.dp)) {
+            Text(stringResource(R.string.hero_title), color = Color.White, style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.hero_body), color = Color(0xFFDCE7FF), style = MaterialTheme.typography.bodyLarge); Spacer(Modifier.height(20.dp))
+            BigButton(stringResource(R.string.scan_now), { onScan("message") }, Modifier.testTag("scan_now"), Icons.Rounded.Search, color = Color.White, onColor = Color(0xFF0B2B86))
+        }
+        Spacer(Modifier.height(14.dp))
+        val tools = listOf(R.string.tool_message to { onScan("message") }, R.string.tool_url to { onScan("url") }, R.string.tool_qr to onQr, R.string.tool_phone to { onScan("phone") })
+        for (r in 0..1) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { for (i in 0..1) { val k = r * 2 + i; Tool(toolIcons[k], stringResource(tools[k].first), Modifier.weight(1f).testTag("tool_$k"), tools[k].second) } }; if (r == 0) Spacer(Modifier.height(12.dp)) }
+        Spacer(Modifier.height(14.dp))
+        Panel(color = shield.critical.copy(alpha = .12f), border = shield.critical.copy(alpha = .6f), padding = 14.dp, onClick = onHelp, modifier = Modifier.testTag("help")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Sos, null, Modifier.size(28.dp), shield.critical); Column(Modifier.padding(start = 14.dp)) { Text(stringResource(R.string.lost_money), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.lost_money_body)) } } }
+
+        Heading(stringResource(R.string.recent))
+        if (s.recent.isEmpty()) Panel { Soft(stringResource(if (s.settings.autoSave) R.string.recent_empty_auto else R.string.recent_empty)) }
+        else { Panel(padding = 8.dp) { s.recent.forEach { ScanRow(it, vm.engine) { onResult(it.id) } } }; TextButton(onHistory) { Text(stringResource(R.string.see_all), color = shield.cyan, style = MaterialTheme.typography.labelLarge) } }
+        if (s.levels.isNotEmpty()) { Heading(stringResource(R.string.overview)); Panel { LevelStrip(s.levels, vm.engine.d.levels.mapValues { it.value.show() }); Spacer(Modifier.height(8.dp)); Text(stringResource(R.string.overview_note), color = shield.soft, style = MaterialTheme.typography.bodySmall) } }
+        Heading(stringResource(R.string.habits))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Row2(Icons.Rounded.Password, stringResource(R.string.habit1), stringResource(R.string.habit1b)); Row2(Icons.Rounded.PhoneCallback, stringResource(R.string.habit2), stringResource(R.string.habit2b)); Row2(Icons.Rounded.Android, stringResource(R.string.habit3), stringResource(R.string.habit3b)) }
+    }
+}
+
+/** States only what is true right now: where scans run and how fresh the official list is. */
+@Composable
+private fun Status(s: HomeState, onSettings: () -> Unit) {
+    val where = stringResource(when (s.settings.mode) { ScanMode.DEVICE -> R.string.status_device; ScanMode.EDGE -> R.string.status_edge; ScanMode.CLOUD -> R.string.status_cloud })
+    val list = s.lastFetch?.let { stringResource(R.string.status_list, s.alerts, DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()) } ?: stringResource(R.string.status_nolist)
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onSettings).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.VerifiedUser, null, Modifier.size(20.dp), shield.cyan); Text("$where $list", Modifier.padding(start = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium) }
+}
+
+@Composable
+private fun Tool(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) = Column(modifier.clip(MaterialTheme.shapes.large).background(shield.panel).clickable(role = Role.Button, onClick = onClick).heightIn(min = 104.dp).padding(16.dp), Arrangement.SpaceBetween) {
+    Icon(icon, null, Modifier.size(30.dp), shield.cyan); Spacer(Modifier.height(12.dp)); Text(label, style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+fun ScanRow(s: Scan, engine: Analyzer, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick).padding(10.dp).testTag("scan_row"), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(shield.level(s.analysis.level).copy(alpha = .18f)), Alignment.Center) { Text("${s.analysis.score}", color = shield.level(s.analysis.level), style = MaterialTheme.typography.titleMedium) }
+    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+        Text(s.content.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+        Text("${engine.d.levels[s.analysis.level]?.show()}, ${DateUtils.getRelativeTimeSpanString(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
+    }
+}
+=====FILE README.md
+# ScamShield AI
+
+**Detect. Verify. Protect.** A native Android app that explains why a message, link, QR code or phone number looks like a scam, in English and Malay. Detection runs on the phone, offline. A FastAPI server and a Raspberry Pi service are optional.
+
+An independent research prototype for the Global Innovation Hackathon Malaysia 2027. Not run or endorsed by Bank Negara Malaysia, PDRM, NSRC, CyberSecurity Malaysia or any bank.
+
+| Folder | Contents |
+|---|---|
+| `android/` | The app (`:app`) and the on-device detection engine (`:engine`) |
+| `backend/` | FastAPI server, PostgreSQL schema, tests |
+| `shared/` | Rules, brands, advice and the trained model, used by both |
+| `ml/` | Dataset, training, evaluation, transformer comparison |
+| `edge/` | Raspberry Pi 5 deployment |
+| `docs/` | [Install](docs/INSTALL.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security and privacy](docs/SECURITY_AND_PRIVACY.md), [integrations](docs/INTEGRATIONS.md), [research report](docs/RESEARCH_REPORT.md), [demo script](docs/DEMO_SCRIPT.md) |
+
+**Get the APK:** open the latest *Android* run under Actions and download `apks`.
+
+**What it cannot do:** it misses new kinds of scams and sometimes flags honest messages. The [research report](docs/RESEARCH_REPORT.md) has the measured numbers, good and bad.
+
+Fonts: Atkinson Hyperlegible Next (SIL OFL 1.1). Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0), Financial Consumer Alert list by Bank Negara Malaysia.
+=====FILE docs/ARCHITECTURE.md
+# Architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android phone"]
+    UI["Compose screens"] --> VM["ViewModels"] --> Repo["Repositories"]
+    Repo --> Engine[":engine module<br/>rules + language model + link checks + fusion"]
+    Repo --> Room[("Room<br/>sealed content")]
+    Repo --> Alerts[("Official alert list")]
+  end
+  Repo -. "only with consent" .-> Server
+  Repo -. "only with consent" .-> Pi["Raspberry Pi 5<br/>edge mode"]
+  subgraph Server["FastAPI server, optional"]
+    API["REST API"] --> PyEngine["Python engine"]
+    API --> PG[("PostgreSQL")]
+    API --> Adapters["Intelligence adapters"]
+  end
+  Alerts -. "daily, if switched on" .-> BNM["Bank Negara Malaysia<br/>Open API"]
+  Adapters --> BNM
+  Adapters --> RDAP["Domain registry (RDAP)"]
+  Shared["shared/detection.json + model.json"] --> Engine
+  Shared --> PyEngine
+```
+
+## One engine, two languages
+
+The rules, brand list, advice, thresholds and trained model live in `shared/`. The phone (Kotlin) and the server (Python) both read those files. `shared/parity.json` holds 164 inputs with the Python engine's outputs, and `ParityTest.kt` fails the Android build if Kotlin gives a different score, level, category, highlight or action.
+
+## How a message becomes a score
+
+1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
+2. **Rules.** 25 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
+3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
+4. **Links.** Every address is parsed and inspected without opening it.
+5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".
+6. **Lists.** An official list match is handled apart from the model: status `confirmed`, score at least 90. User reports are `unverified` and can never push a score past High.
+
+## Evidence has a status
+
+| Status | Meaning | Source |
+|---|---|---|
+| `confirmed` | On an official or licensed list | Bank Negara list, configured feeds |
+| `unverified` | Reported by users | Server reports |
+| `suspicion` | A pattern or model output | The engine |
+| `info` | Context, adds nothing to the score | The engine |
+
+Only a list can produce `confirmed`. Tests enforce this on both sides.
+
+## Android
+
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Room, DataStore, WorkManager, Retrofit, CameraX, ML Kit (bundled, so it works offline), BiometricPrompt.
+- MVVM with repositories. `:engine` is a plain Kotlin module with no Android dependency.
+- Storage, encryption, settings and network calls sit behind interfaces, so repositories and ViewModels are tested without a device.
+
+## Server
+
+FastAPI, SQLAlchemy, Alembic, PostgreSQL. The API reference is generated at `/docs`. `EDGE_MODE=true` starts the analysis routes alone, with no database.
+
+| Table | Holds | Notes |
+|---|---|---|
+| `users`, `user_preferences` | Account | Deleting a user cascades |
+| `refresh_tokens`, `one_time_codes` | Sessions and emailed codes | Hashes only |
+| `scan_records`, `scan_indicators` | Saved scans | Content encrypted, expiry date per row |
+| `threat_intelligence` | Official and licensed lists | Always has a source |
+| `community_reports` | User reports | Value encrypted, matched by keyed hash, one per person per item |
+| `research_records` | Opt-in anonymous results | No user, content or time of day |
+| `model_versions`, `model_evaluations` | Model provenance | Filled by `app.cli register-model` |
+| `audit_logs` | Security events | Actor is a keyed hash, kept 90 days |
+
+## Model abstraction
+
+`LANGUAGE_MODEL=portable` (default) uses the shipped model. `transformer` loads a fine-tuned checkpoint. `LLM_PROVIDER` can add a local Ollama model or any OpenAI-compatible server for one job: rephrasing findings. It never sees the user's message and cannot change the score.
+
+## Decisions made where the brief was open
+
+| Question | Decision | Why |
+|---|---|---|
+| Where to analyse by default | On the phone | Private, instant, works offline, and the demo cannot fail on venue Wi-Fi |
+| Colour for low risk | Blue, never green | Green reads as "safe", which the app must not promise |
+| Saving scans | Off until the user saves or switches it on | Minimal data collection |
+| Redirect chains | Shorteners are flagged, not followed | Following them needs an isolated sandbox, which this project does not have |
+| Domain age | From the public registry through the server | Never contacts the suspicious site |
+| Plain HTTP | Blocked in release, allowed in debug | Lets developers use a laptop or Pi on a LAN |
+=====FILE docs/INTEGRATIONS.md
+# Malaysian intelligence sources
+
+Checked on 27 December 2026.
+
+| Source | Public API | What ScamShield does |
+|---|---|---|
+| Bank Negara Malaysia, Financial Consumer Alert | Yes, BNM Open API `consumer-alert`, no key | Downloads the list on the phone (if switched on) and on the server, and matches websites |
+| PDRM Semak Mule | None found | Links to semakmule.rmp.gov.my for a manual check |
+| National Scam Response Centre | None, phone service | Shows and dials 997 |
+| Cyber999, CyberSecurity Malaysia | None found | Links to mycert.org.my |
+| Phishing and malware feeds | Depends on the provider | `FEED_URLS` accepts plain-text lists you are licensed to use. Empty by default |
+| Domain registry (RDAP) | Yes | Server looks up registration date. Many .my names return nothing |
+
+## Matching rules
+
+- An ordinary site is matched by its registered domain. A page on a shared platform such as Facebook or Telegram is matched by its full path, so one listed page never condemns the platform.
+- A company name inside a message is **not** matched automatically. Bank Negara lists clones that use the names of genuine firms, so a name match could accuse the real company. Users can search the list by name in the Threats tab instead.
+
+## Adding an authorised source
+
+Implement `fetch`, `store` and `status` as in `BnmConsumerAlert` (`backend/app/services/intel.py`), write rows to `threat_intelligence` with a clear `source`, and add it to `ADAPTERS`. Do not scrape portals or reuse someone else's access.
+
+## Emergency details
+
+Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date they were checked. On 27 December 2026, malaysia.gov.my listed NSRC 997 as open daily for 24 hours and still advised a police report. Check again before each release and update `verified_on`.
+=====FILE docs/DEMO_SCRIPT.md
+# Demo script, about five minutes
+
+**Before you start.** Install the release APK. Open Threats and download the Bank Negara list while you have Wi-Fi. Then turn on airplane mode: everything below works offline, and showing that is part of the story. Demo messages use invented senders and web addresses.
+
+**No account is needed.** Guest mode covers the whole demo. If you want to show accounts and the dashboard, run a server, sign up with your own email, and load labelled sample rows with `python -m app.cli demo`.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Show airplane mode, open the app | "Everything you will see runs on this phone, with no internet." |
+| 0:20 | Scan now, paste message 1, tap Check it | "It says Critical. More useful, it shows why." |
+| 0:50 | Point at the coloured bar | "The score comes apart: this much from the wording, this much from warning signs, this much from the link." |
+| 1:20 | Scroll to the marked phrases and What to do | "It marks the exact words, then gives steps for this kind of scam." |
+| 1:50 | Scan message 2 | "A real bank TAC message. It mentions a bank, money and a code, and it stays low, because it tells you *not* to share the code." |
+| 2:20 | Link scanner, address 3 | "It reads maybank2u.com.my, but the site you would reach is secure-login.top." |
+| 2:50 | Phone checker, 012-345 6789 | "No record. We say unknown. We do not call every stranger a scammer." |
+| 3:15 | QR scanner, scan a QR you prepared | "You see what is inside before anything opens." |
+| 3:45 | Home, Already sent money? | "If it is too late, 997 is one tap away." |
+| 4:10 | Settings, switch to Bahasa Melayu | "The whole app, including the reasons." |
+| 4:30 | Show the results table in the report | "On scam types it knows, it finds about 8 in 10. On themes it has never seen, about 4 in 10 as high risk, or 2 in 3 if you count Caution. We publish both." |
+
+**Message 1**
+
+> Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut
+
+**Message 2**
+
+> Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.
+
+**Address 3**
+
+> http://maybank2u.com.my.secure-login.top/verify
+
+## Likely questions
+
+**Is this just ChatGPT?** No. A small trained model, written rules and a link inspector run on the phone. A language model is optional, only rephrases findings, and cannot change the score.
+
+**How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
+
+**Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. Bank Negara does, and we use it.
+
+**What if scammers copy "never share your TAC"?** That sentence cancels only the OTP sign inside the same sentence. Links, payment requests and threats still count.
+=====FILE docs/API.md
+# API
+
+Interactive reference: `/docs` on a running server. Schema: `/openapi.json`.
+
+| Method and path | Login | Purpose |
+|---|---|---|
+| POST `/api/v1/analyze/message`, `/url`, `/qr`, `/phone` | No (yes to save) | Analyse `content`. Optional `save`, `share_anonymous` |
+| POST `/api/v1/analyze/explain` | No | Rephrase findings with the optional LLM |
+| POST `/api/v1/auth/register`, `/verify`, `/verify/resend` | No | Sign up and confirm the email |
+| POST `/api/v1/auth/login`, `/refresh`, `/logout` | No | Sessions |
+| POST `/api/v1/auth/forgot`, `/reset` | No | New password by emailed code |
+| GET, PATCH, DELETE `/api/v1/me` | Yes | Profile, preferences, erase account |
+| GET, DELETE `/api/v1/scans` and `/api/v1/scans/{id}` | Yes | Own saved scans only |
+| POST, GET `/api/v1/reports` | Yes, verified email to post | Report an item, list your own |
+| GET `/api/v1/intelligence/overview`, `/trends` | No | Aggregates in three separate blocks |
+| GET `/api/v1/system/status`, `/health` | No | Model, adapters, uptime |
+| GET `/api/v1/guidance/emergency` | No | 997 steps and sources |
+
+```bash
+curl -s localhost:8000/api/v1/analyze/message -H 'Content-Type: application/json' \
+  -d '{"content":"Tahniah! Anda menang RM5000, bayar RM50 duit proses"}'
+```
+
+Highlights use UTF-16 offsets, the unit Android strings use. Errors never repeat what was sent.
+=====FILE docs/RESEARCH_REPORT.md
+# Research report
+
+Generated by `ml/make_report.py` from `ml/reports/*.json`. Model `lr-ngram-1.0.0`.
+
+## Main findings
+
+1. On held-out messages of familiar scam types, the shipped system finds 79.6% of scams and raises 0.2% false alarms (1333 messages).
+2. On scam themes it had never seen, it rates only 37.5% of scams as High or Critical. Counting Caution as a warning, it catches 66.7%, with 12.5% false alarms (48 messages). **This is the number to expect in the field.**
+3. Combining signals beats either one alone on precision. The language model alone finds more unseen scams (75.0%) but raises 16.7% false alarms there.
+4. Malay recall on the authored test (78.0%) is lower than English (91.7%). On the unseen themes the order is reversed, and those sets are small, so no language gap is claimed.
+
+## Data
+
+| Source | Licence | Use | Language |
+|---|---|---|---|
+| Authored Malaysian corpus, this project | CC BY 4.0 | train, validation, test | English, Malay |
+| UCI SMS Spam Collection (Almeida and Hidalgo, 2011) | CC BY 4.0 | train, validation, test | English (UK, 2000s) |
+| Malaya-Dataset, emotion subset | Apache 2.0 | extra everyday Malay, train only | Malay, machine-translated |
+| Malaya-Dataset, tweets and articles | Apache 2.0 | false-alarm check only, never trained on | Malay |
+
+9,782 messages loaded, 7,907 left after removing duplicates and near-duplicates. Split: 5,568 train, 1,006 validation, 1,333 test.
+
+**The Malaysian scam messages were written by this project, not collected from victims.** No openly licensed Malay scam corpus was found. Two public repositories with Malay scam messages were left out because they carry no licence.
+
+**Leakage control.** Authored messages come from templates, and whole templates go to one split, with an English template and its Malay translation kept together. The script stops if a group or a normalised text appears in two splits.
+
+## Method
+
+- **Rules:** 25 bilingual warning signs. A bank or agency name counts only when another sign is present.
+- **Language model:** logistic regression on word 1-2-grams and character 3-5-grams, 14,000 features, about 360 KB. Runs on the phone.
+- **Link analysis:** static checks on the address itself. It is never opened.
+- **Fusion:** logistic regression with non-negative weights, fitted on out-of-fold language scores, so each part of the score can be shown to the user.
+
+## Results on the held-out test
+
+### All sources
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 1333 | 92.1% | 53.3% | 0.675 | 1.0% | 46.7% | 0.764 |
+| Language model only | 1333 | 91.0% | 87.9% | 0.894 | 1.9% | 12.1% | 0.984 |
+| Fusion, logistic (shipped) | 1333 | 99.0% | 79.6% | 0.882 | 0.2% | 20.4% | 0.990 |
+| Fusion, LightGBM | 1333 | 99.0% | 80.8% | 0.890 | 0.2% | 19.2% | 0.987 |
+
+### Authored Malaysian messages, English
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 158 | 96.5% | 91.7% | 0.940 | 2.0% | 8.3% | 0.957 |
+| Language model only | 158 | 89.3% | 83.3% | 0.862 | 6.1% | 16.7% | 0.958 |
+| Fusion, logistic (shipped) | 158 | 100.0% | 91.7% | 0.957 | 0.0% | 8.3% | 1.000 |
+| Fusion, LightGBM | 158 | 100.0% | 91.7% | 0.957 | 0.0% | 8.3% | 0.999 |
+
+### Authored Malaysian messages, Malay
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 153 | 95.9% | 79.7% | 0.870 | 2.1% | 20.3% | 0.896 |
+| Language model only | 153 | 86.2% | 84.8% | 0.855 | 8.5% | 15.2% | 0.957 |
+| Fusion, logistic (shipped) | 153 | 100.0% | 78.0% | 0.876 | 0.0% | 22.0% | 0.997 |
+| Fusion, LightGBM | 153 | 100.0% | 78.0% | 0.876 | 0.0% | 22.0% | 0.991 |
+
+### UK SMS spam
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 1022 | 78.8% | 21.5% | 0.338 | 0.8% | 78.5% | 0.604 |
+| Language model only | 1022 | 94.1% | 91.7% | 0.929 | 0.8% | 8.3% | 0.985 |
+| Fusion, logistic (shipped) | 1022 | 97.8% | 74.4% | 0.845 | 0.2% | 25.6% | 0.985 |
+| Fusion, LightGBM | 1022 | 97.9% | 76.9% | 0.861 | 0.2% | 23.1% | 0.980 |
+
+Much of this older UK spam is premium-rate advertising, which the Malaysian rules do not target.
+
+## Unseen scam themes
+
+48 messages on themes absent from training (fake Umrah packages, eSIM swaps, supplier account changes and others), written and frozen before the second round of model changes. The labels were not used for tuning, but overall results were viewed between rounds, so treat this as a strong check and not a perfect blind test.
+
+### Both languages
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 48 | 75.0% | 25.0% | 0.375 | 8.3% | 75.0% | 0.590 |
+| Language model only | 48 | 81.8% | 75.0% | 0.783 | 16.7% | 25.0% | 0.840 |
+| Fusion, logistic (shipped) | 48 | 90.0% | 37.5% | 0.529 | 4.2% | 62.5% | 0.832 |
+| Fusion, LightGBM | 48 | 100.0% | 37.5% | 0.545 | 0.0% | 62.5% | 0.853 |
+| Shipped, counting Caution (25+) | 48 | 84.2% | 66.7% | 0.744 | 12.5% | 33.3% | 0.832 |
+
+### English
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 24 | 75.0% | 25.0% | 0.375 | 8.3% | 75.0% | 0.590 |
+| Language model only | 24 | 88.9% | 66.7% | 0.762 | 8.3% | 33.3% | 0.806 |
+| Fusion, logistic (shipped) | 24 | 66.7% | 16.7% | 0.267 | 8.3% | 83.3% | 0.778 |
+| Fusion, LightGBM | 24 | 100.0% | 16.7% | 0.286 | 0.0% | 83.3% | 0.830 |
+| Shipped, counting Caution (25+) | 24 | 87.5% | 58.3% | 0.700 | 8.3% | 41.7% | 0.778 |
+
+### Malay
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 24 | 75.0% | 25.0% | 0.375 | 8.3% | 75.0% | 0.590 |
+| Language model only | 24 | 76.9% | 83.3% | 0.800 | 25.0% | 16.7% | 0.910 |
+| Fusion, logistic (shipped) | 24 | 100.0% | 58.3% | 0.737 | 0.0% | 41.7% | 0.917 |
+| Fusion, LightGBM | 24 | 100.0% | 58.3% | 0.737 | 0.0% | 41.7% | 0.899 |
+| Shipped, counting Caution (25+) | 24 | 81.8% | 75.0% | 0.783 | 16.7% | 25.0% | 0.917 |
+
+Leaving out one whole scam type during training, then testing on it (the rules were still allowed to know that type):
+
+| Left-out type | Messages | Full system | Language model only |
+|---|---|---|---|
+| account takeover | 53 | 96.2% | 18.9% |
+| aid refund | 38 | 76.3% | 100.0% |
+| authority impersonation | 84 | 86.9% | 71.4% |
+| bank impersonation | 108 | 94.4% | 61.1% |
+| delivery | 47 | 100.0% | 100.0% |
+| family | 32 | 93.8% | 53.1% |
+| investment | 49 | 93.9% | 89.8% |
+| job | 45 | 84.4% | 66.7% |
+| loan | 36 | 100.0% | 100.0% |
+| malware | 33 | 100.0% | 24.2% |
+| prize | 72 | 93.1% | 100.0% |
+| purchase | 28 | 82.1% | 82.1% |
+| remote access | 33 | 93.9% | 39.4% |
+| romance | 21 | 33.3% | 66.7% |
+| toll bill | 20 | 100.0% | 100.0% |
+
+## False alarms on ordinary Malay text
+
+| Text | Messages | Scored 50 or more | Scored 25 or more |
+|---|---|---|---|
+| articles native | 1000 | 2.5% | 3.5% |
+| tweets translated | 1000 | 0.1% | 0.2% |
+
+## Do the risk bands mean anything?
+
+| Score | Messages | Share that were scams |
+|---|---|---|
+| 0-24 | 1105 | 1.8% |
+| 25-49 | 35 | 82.9% |
+| 50-74 | 22 | 90.9% |
+| 75-100 | 171 | 100.0% |
+
+Brier score 0.0251. The bands rise in order, but the score is conservative: most messages in the Caution band were scams, so Caution should be taken seriously. The app's thresholds are settings (`shared/build_shared.py`, or environment variables on the server).
+
+## Robustness, authored test
+
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| clean | 311 | 100.0% | 84.9% | 0.918 | 0.0% | 15.1% | 0.998 |
+| typos | 311 | 98.9% | 74.0% | 0.846 | 0.5% | 26.1% | 0.971 |
+| leet | 311 | 100.0% | 79.8% | 0.888 | 0.0% | 20.2% | 0.994 |
+| zero width | 311 | 100.0% | 84.9% | 0.918 | 0.0% | 15.1% | 0.998 |
+| no link | 311 | 100.0% | 64.7% | 0.786 | 0.0% | 35.3% | 0.991 |
+| upper | 311 | 100.0% | 84.9% | 0.918 | 0.0% | 15.1% | 0.998 |
+
+Invisible characters and capital letters have no effect. Letter swaps cost the most recall. Removing the link also hurts, so a scam that asks for contact by phone alone is harder to catch.
+
+## Speed
+
+Server engine: median 0.39 ms, 95th percentile 0.81 ms per message (Python 3.13.18 on x86_64, one thread, cloud CPU). Raspberry Pi 5 and real phones have not been measured.
+
+## Transformer comparison
+
+Not run yet. Start the workflow *Transformer benchmark* on GitHub, then run `python ml/make_report.py`.
+
+## Limits
+
+- The test messages share an author with the training messages, which makes scores on them optimistic. A field study with consented, real Malaysian messages is the most valuable next step.
+- The scam-type label is right for only 52.9% of scams in the authored test. Many scams fit two types, such as a fake bank message with a phishing link. Treat it as a hint.
+- Link checks were tested on examples, not on a large labelled set of websites.
+- Mandarin and Tamil are not supported. The app says so and lowers its confidence.
+
+## Reproduce
+
+```bash
+bash .github/bootstrap.sh      # data, training, parity vectors
+python ml/evaluate.py          # several minutes
+python ml/make_report.py
+```
+=====FILE ml/make_report.py
+"""Write docs/RESEARCH_REPORT.md from the measured JSON, so no number in it is typed by hand."""
+import json
+from pathlib import Path
+R = Path(__file__).resolve().parents[1]
+E = json.loads((R / "ml/reports/evaluation.json").read_text()); D = json.loads((R / "ml/reports/dataset_stats.json").read_text())
+tp = R / "ml/reports/transformer.json"; X = json.loads(tp.read_text()) if tp.exists() else None
+S = "fusion_logistic (shipped)"; pc = lambda v: f"{100 * v:.1f}%"  # noqa: E731
+N = {"rules_only": "Rules only", "language_model_only": "Language model only", S: "Fusion, logistic (shipped)", "fusion_lightgbm": "Fusion, LightGBM", "shipped_at_caution_25": "Shipped, counting Caution (25+)"}
+H = "| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |\n|---|---|---|---|---|---|---|---|\n"
+def row(n, m): return f"| {n} | {m['n']} | {pc(m['precision'])} | {pc(m['recall'])} | {m['f1']:.3f} | {pc(m['fpr'])} | {pc(m['fnr'])} | {m.get('roc_auc', float('nan')):.3f} |\n"
+def table(part, sub): return H + "".join(row(N[k], v[sub]) for k, v in E[part].items())
+t, f = E["test"][S], E["challenge_frozen"]
+sp = D["splits"]; tot = {k: sum(v.values()) for k, v in sp.items()}
+o = f"""# Research report
+
+Generated by `ml/make_report.py` from `ml/reports/*.json`. Model `{E['model_version']}`.
+
+## Main findings
+
+1. On held-out messages of familiar scam types, the shipped system finds {pc(t['all']['recall'])} of scams and raises {pc(t['all']['fpr'])} false alarms ({t['all']['n']} messages).
+2. On scam themes it had never seen, it rates only {pc(f[S]['all']['recall'])} of scams as High or Critical. Counting Caution as a warning, it catches {pc(f['shipped_at_caution_25']['all']['recall'])}, with {pc(f['shipped_at_caution_25']['all']['fpr'])} false alarms ({f[S]['all']['n']} messages). **This is the number to expect in the field.**
+3. Combining signals beats either one alone on precision. The language model alone finds more unseen scams ({pc(f['language_model_only']['all']['recall'])}) but raises {pc(f['language_model_only']['all']['fpr'])} false alarms there.
+4. Malay recall on the authored test ({pc(t['authored_malaysian_ms']['recall'])}) is lower than English ({pc(t['authored_malaysian_en']['recall'])}). On the unseen themes the order is reversed, and those sets are small, so no language gap is claimed.
+
+## Data
+
+| Source | Licence | Use | Language |
+|---|---|---|---|
+| Authored Malaysian corpus, this project | CC BY 4.0 | train, validation, test | English, Malay |
+| UCI SMS Spam Collection (Almeida and Hidalgo, 2011) | CC BY 4.0 | train, validation, test | English (UK, 2000s) |
+| Malaya-Dataset, emotion subset | Apache 2.0 | extra everyday Malay, train only | Malay, machine-translated |
+| Malaya-Dataset, tweets and articles | Apache 2.0 | false-alarm check only, never trained on | Malay |
+
+{D['loaded']:,} messages loaded, {D['after_dedup']:,} left after removing duplicates and near-duplicates. Split: {tot['train']:,} train, {tot['val']:,} validation, {tot['test']:,} test.
+
+**The Malaysian scam messages were written by this project, not collected from victims.** No openly licensed Malay scam corpus was found. Two public repositories with Malay scam messages were left out because they carry no licence.
+
+**Leakage control.** Authored messages come from templates, and whole templates go to one split, with an English template and its Malay translation kept together. The script stops if a group or a normalised text appears in two splits.
+
+## Method
+
+- **Rules:** 25 bilingual warning signs. A bank or agency name counts only when another sign is present.
+- **Language model:** logistic regression on word 1-2-grams and character 3-5-grams, 14,000 features, about 360 KB. Runs on the phone.
+- **Link analysis:** static checks on the address itself. It is never opened.
+- **Fusion:** logistic regression with non-negative weights, fitted on out-of-fold language scores, so each part of the score can be shown to the user.
+
+## Results on the held-out test
+
+### All sources
+{table('test', 'all')}
+### Authored Malaysian messages, English
+{table('test', 'authored_malaysian_en')}
+### Authored Malaysian messages, Malay
+{table('test', 'authored_malaysian_ms')}
+### UK SMS spam
+{table('test', 'uci_sms_en')}
+Much of this older UK spam is premium-rate advertising, which the Malaysian rules do not target.
+
+## Unseen scam themes
+
+48 messages on themes absent from training (fake Umrah packages, eSIM swaps, supplier account changes and others), written and frozen before the second round of model changes. The labels were not used for tuning, but overall results were viewed between rounds, so treat this as a strong check and not a perfect blind test.
+
+### Both languages
+{table('challenge_frozen', 'all')}
+### English
+{table('challenge_frozen', 'en')}
+### Malay
+{table('challenge_frozen', 'ms')}
+Leaving out one whole scam type during training, then testing on it (the rules were still allowed to know that type):
+
+| Left-out type | Messages | Full system | Language model only |
+|---|---|---|---|
+""" + "".join(f"| {k.replace('_', ' ')} | {v['n']} | {pc(v['recall_full'])} | {pc(v['recall_language_model_only'])} |\n" for k, v in E["leave_one_category_out"].items()) + f"""
+## False alarms on ordinary Malay text
+
+| Text | Messages | Scored 50 or more | Scored 25 or more |
+|---|---|---|---|
+""" + "".join(f"| {k.replace('_', ' ')} | {v['n']} | {pc(v['flagged_at_50'])} | {pc(v['flagged_at_25'])} |\n" for k, v in E["external_malay_benign"].items()) + f"""
+## Do the risk bands mean anything?
+
+| Score | Messages | Share that were scams |
+|---|---|---|
+""" + "".join(f"| {k} | {v['messages']} | {pc(v['observed_scam_rate'])} |\n" for k, v in E["bands"].items()) + f"""
+Brier score {E['brier']}. The bands rise in order, but the score is conservative: most messages in the Caution band were scams, so Caution should be taken seriously. The app's thresholds are settings (`shared/build_shared.py`, or environment variables on the server).
+
+## Robustness, authored test
+
+""" + H + "".join(row(k.replace("_", " "), v) for k, v in E["robustness"].items()) + f"""
+Invisible characters and capital letters have no effect. Letter swaps cost the most recall. Removing the link also hurts, so a scam that asks for contact by phone alone is harder to catch.
+
+## Speed
+
+Server engine: median {E['latency_ms']['median']} ms, 95th percentile {E['latency_ms']['p95']} ms per message ({E['latency_ms']['where']}). Raspberry Pi 5 and real phones have not been measured.
+
+## Transformer comparison
+
+"""
+if X:
+    a, b = X["finetuned_transformer"], X["sentence_embeddings_lr"]
+    for title, k, sub in (("Held-out test, all sources", "test", "all"), ("Unseen themes, both languages", "challenge_frozen", "all")):
+        o += f"### {title}\n" + H + row(N[S], E[k][S][sub]) + row(f"Fine-tuned {a['model']}", a[k][sub]) + row("Sentence embeddings + logistic regression", b[k][sub]) + "\n"
+    o += f"The transformer has {a['parameters_millions']} million parameters and takes {a['latency_ms_median_cpu']} ms per message on a cloud CPU. It is not shipped in the app. The server can load it with `LANGUAGE_MODEL=transformer`, but the fusion weights were fitted for the shipped model and would need refitting.\n"
+else:
+    o += "Not run yet. Start the workflow *Transformer benchmark* on GitHub, then run `python ml/make_report.py`.\n"
+o += f"""
+## Limits
+
+- The test messages share an author with the training messages, which makes scores on them optimistic. A field study with consented, real Malaysian messages is the most valuable next step.
+- The scam-type label is right for only {pc(E['category_accuracy_authored_test']['accuracy'])} of scams in the authored test. Many scams fit two types, such as a fake bank message with a phishing link. Treat it as a hint.
+- Link checks were tested on examples, not on a large labelled set of websites.
+- Mandarin and Tamil are not supported. The app says so and lowers its confidence.
+
+## Reproduce
+
+```bash
+bash .github/bootstrap.sh      # data, training, parity vectors
+python ml/evaluate.py          # several minutes
+python ml/make_report.py
+```
+"""
+(R / "docs/RESEARCH_REPORT.md").write_text(o); print("written", len(o))
+=====FILE ml/reports/dataset_stats.json
+{
+ "loaded": 9782,
+ "after_dedup": 7907,
+ "splits": {
+  "train": {
+   "en/scam/authored": 228,
+   "en/ham/authored": 336,
+   "ms/scam/authored": 245,
+   "ms/ham/authored": 350,
+   "en/ham/uci_sms": 2921,
+   "en/scam/uci_sms": 392,
+   "ms/ham/malaya_emotion": 1096
+  },
+  "val": {
+   "en/scam/authored": 52,
+   "en/ham/authored": 73,
+   "ms/scam/authored": 55,
+   "ms/ham/authored": 66,
+   "en/ham/uci_sms": 676,
+   "en/scam/uci_sms": 84
+  },
+  "test": {
+   "en/scam/authored": 60,
+   "en/ham/authored": 98,
+   "ms/scam/authored": 59,
+   "ms/ham/authored": 94,
+   "en/scam/uci_sms": 121,
+   "en/ham/uci_sms": 901
+  }
+ },
+ "external_malay_benign": 2000
+}
+=====NOEOL
