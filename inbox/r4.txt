@@ -1,0 +1,353 @@
+=====FILE ml/export_parity.py
+"""Write shared/parity.json: Python engine outputs that the Kotlin engine must reproduce in unit tests."""
+import json, sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "backend"))
+from app.engine import Intel, get_analyzer  # noqa: E402
+from app.engine.qr import crc16  # noqa: E402
+
+def emv(name, city="KUALA LUMPUR", cc="MY", amt=None):
+    f = lambda t, v: f"{t}{len(v):02d}{v}"
+    s = f("00", "01") + f("01", "11") + f("26", f("00", "A0000006150001") + f("01", "501664")) + f("52", "5812") + f("53", "458") + (f("54", amt) if amt else "") + f("58", cc) + (f("59", name) if name else "") + f("60", city) + "6304"
+    return s + crc16(s)
+
+def main():
+    an = get_analyzer(); lines = []
+    for f in ("challenge_dev", "challenge_frozen"):
+        lines += [l.split("\t")[2] for l in (ROOT / f"ml/data/{f}.tsv").read_text().splitlines()]
+    extra = ["", "ok", "Tahniah! Anda menang RM5000. Klik http://maybank2u-claim.xyz/login dan masukkan TAC dalam masa 24 jam", "Y\u200bour acc\u200bount is susp\u200bended. V3rify at http://c1mb-secure.top/login", "Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.",
+             "Ｆｒｅｅ gift ﬁle’s “here” café", "Send me the 0TP n0w", "Mak, ini nombor baru saya.\nTelefon rosak. Boleh transfer RM500 dulu?", "Install JPJ.apk to view summons", "😀 Hi! Jom makan 😀 bayar RM20 dahulu", "你好，请点击 http://xn--mybank-3nf.com"]
+    extra_in = json.loads((ROOT / "ml/data/parity_inputs.json").read_text()); urls = extra_in["urls"]
+    phones = ["997", "012-345 6789", "+234 803 123 4567", "1300885465", "1-300-88-5465", "0123", "+60 11-1111 1111", "03-8000 8000", "+1 900 555 0199", "+44 20 7946 0958", "abc", "+65 6123 4567"]
+    qrs = [emv("KEDAI KOPI ALI"), emv("KEDAI KOPI ALI").replace("ALI", "ABU"), emv(""), emv("PT TOKO", "JAKARTA", "ID", "50000")] + extra_in["qr"]
+    slim = lambda r: {"score": r["score"], "level": r["level"], "category": r["category"], "confidence": r["confidence"], "indicators": [i["id"] for i in r["indicators"]], "highlights": [[h["start"], h["end"], h["indicator"]] for h in r["highlights"]], "actions": r["actions"], "contributions": r["contributions"], "details": r["details"]}
+    out = {"message": [], "url": [], "phone": [], "qr": [], "intel": []}
+    for t in lines + extra:
+        s = an.signals(t); out["message"].append({"in": t, "logit": round(s["logit"], 6), "rule_sum": round(s["rule_sum"], 6), **slim(an.message(t))})
+    for k, xs in (("url", urls), ("phone", phones), ("qr", qrs)):
+        for x in xs: out[k].append({"in": x, **slim(getattr(an, k)(x))})
+    i1 = Intel(confirmed=[{"source": "BNM", "name": "Example Fake Fund"}]); i2 = Intel(community_reports=3); i3 = Intel(domain_age_days=5)
+    out["intel"] = [{"kind": "confirmed", "in": "https://example.com", **slim(an.url("https://example.com", i1))}, {"kind": "community3", "in": "0123456789", **slim(an.phone("0123456789", i2))}, {"kind": "age5", "in": "https://example.com", **slim(an.url("https://example.com", i3))}]
+    (ROOT / "shared/parity.json").write_text(json.dumps(out, ensure_ascii=False, indent=0))
+    print({k: len(v) for k, v in out.items()})
+    for k in ("url", "phone", "qr", "intel"):
+        for r in out[k]: print(k, r["in"][:60], r["score"], r["level"], r["category"], r["indicators"])
+main()
+=====FILE ml/prepare_data.py
+"""Build the dataset: load, clean, validate labels, remove duplicates, split without leakage.
+
+python ml/prepare_data.py --raw ml/data/raw
+Sources (see docs/DATASETS.md): UCI SMS Spam Collection (CC BY 4.0), authored Malaysian corpus (this repo),
+Malaya-Dataset (Apache-2.0). Third-party text is downloaded, never committed.
+"""
+import argparse, csv, hashlib, json, random, re, subprocess, sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "ml"))
+from app.engine.features import tokens  # noqa: E402
+import corpus_templates as C  # noqa: E402
+
+SEED = 2027
+SMS_URL = "https://raw.githubusercontent.com/justmarkham/pycon-2016-tutorial/master/data/sms.tsv"
+
+
+def fill(t, lang, rng):
+    def sub(m):
+        k = m.group(1)
+        if k == "time": return rng.choice(C.SLOTS["time"][lang])
+        v = rng.choice(C.SLOTS[k])
+        if k == "day" and lang == "ms": v = C.DAY_MS[v]
+        if k == "link":
+            v = v.replace("{b}", rng.choice(["maybank", "cimb", "poslaju", "lhdn", "shopee", "tnb", "rewards", "gov", "secure", "bantuan"]))
+            v = v.replace("{r}", "".join(rng.choices("abcdefghjkmnpqrstuvwxyz23456789", k=5)))
+        return v
+    return re.sub(r"\{(\w+)\}", sub, t)
+
+
+SHORT = {"en": {"you": "u", "your": "ur", "please": "pls", "because": "cuz", "are": "r"}, "ms": {"yang": "yg", "dengan": "dgn", "untuk": "utk", "tidak": "tak", "anda": "awak", "sahaja": "je", "sekarang": "skrg", "boleh": "blh"}}
+def noise(t, lang, rng):
+    r = rng.random()
+    if r < .2: t = re.sub(r"\b\w+\b", lambda m: SHORT[lang].get(m.group(0), m.group(0)), t)
+    elif r < .3: t = t.upper()
+    elif r < .45: t = t.lower()
+    if rng.random() < .15: t = rng.choice(["Hi, ", "Salam, ", "RM0 ", "[SMS] "]) + t
+    return t
+
+
+def authored(rng, per_family=8):
+    rows, fam = [], 0
+    for lang in ("en", "ms"):
+        items = [(1, c, t) for c, ts in C.SCAM[lang].items() for t in ts] + [(0, "none", t) for t in C.HAM[lang]]
+        for y, cat, t in items:
+            # EN and MS lists are parallel translations: same family id, so a translation never leaks either
+            key = f"{cat}:{(C.SCAM[lang][cat] if y else C.HAM[lang]).index(t)}"
+            for _ in range(per_family):
+                rows.append(dict(text=noise(fill(t, lang, rng), lang, rng), label=y, lang=lang, category=cat, source="authored", group="A:" + key))
+    return rows
+
+
+def get_raw(raw: Path):
+    raw.mkdir(parents=True, exist_ok=True)
+    if not (raw / "sms.tsv").exists():
+        subprocess.run(["curl", "-sSfL", "-o", str(raw / "sms.tsv"), SMS_URL], check=True)
+    if not (raw / "Malaya-Dataset").exists():
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", "https://github.com/Jeansding/Malaya-Dataset", str(raw / "Malaya-Dataset")], check=True)
+        subprocess.run(["git", "-C", str(raw / "Malaya-Dataset"), "sparse-checkout", "set", "emotion", "twitter-sentiment", "articles"], check=True)
+
+
+def read_lines(p):
+    for f in sorted(p.rglob("*")) if p.is_dir() else [p]:
+        if f.is_file():
+            try: t = f.read_text("utf-8")
+            except UnicodeDecodeError: continue
+            if t.lstrip().startswith("["):
+                try: yield from (x for x in json.loads(t) if isinstance(x, str)); continue
+                except ValueError: pass
+            yield from t.splitlines()
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument("--raw", default=str(ROOT / "ml/data/raw")); a = ap.parse_args()
+    raw = Path(a.raw); get_raw(raw); rng = random.Random(SEED)
+    rows = authored(rng)
+    for line in (raw / "sms.tsv").read_text("utf-8").splitlines():
+        lab, _, txt = line.partition("\t")
+        if lab not in ("ham", "spam") or not txt.strip(): continue  # label validation
+        rows.append(dict(text=txt.strip(), label=int(lab == "spam"), lang="en", category="uk_sms_spam" if lab == "spam" else "none", source="uci_sms", group=None))
+    # Malay everyday text as extra negatives (machine-translated, train only)
+    emo = [l.strip() for l in read_lines(raw / "Malaya-Dataset/emotion") if 20 < len(l.strip()) < 220]
+    for t in rng.sample(emo, 1200):
+        rows.append(dict(text=t, label=0, lang="ms", category="none", source="malaya_emotion", group=None))
+    stats = {"loaded": len(rows)}
+    # exact + near-duplicate removal on normalised tokens
+    seen, clean = {}, []
+    for r in rows:
+        k = " ".join(tokens(r["text"]))
+        if len(k) < 3: continue
+        if k in seen:
+            if seen[k] != r["label"]: stats["label_conflicts"] = stats.get("label_conflicts", 0) + 1
+            continue
+        seen[k] = r["label"]
+        r["group"] = r["group"] or "U:" + hashlib.md5(" ".join(tokens(r["text"])[:6]).encode()).hexdigest()[:10]
+        clean.append(r)
+    stats["after_dedup"] = len(clean)
+    # group split, stratified by (source, label, category)
+    strata = defaultdict(dict)
+    for r in clean: strata[(r["source"], r["label"], r["category"])].setdefault(r["group"], []).append(r)
+    split = {}
+    for key, groups in sorted(strata.items()):
+        ids = sorted(groups); rng.shuffle(ids); n = len(ids)
+        if key[0] == "malaya_emotion":
+            for g in ids: split.setdefault(g, "train")
+            continue
+        nt, nv = max(1, round(n * .2)), max(1, round(n * .15))
+        for i, g in enumerate(ids): split.setdefault(g, "test" if i < nt else "val" if i < nt + nv else "train")
+    for r in clean: r["split"] = split[r["group"]]
+    gs = defaultdict(set)
+    for r in clean: gs[r["split"]].add(r["group"])
+    assert not (gs["train"] & gs["test"] or gs["train"] & gs["val"] or gs["val"] & gs["test"]), "leakage"
+    tr = {" ".join(tokens(r["text"])) for r in clean if r["split"] == "train"}
+    assert not any(" ".join(tokens(r["text"])) in tr for r in clean if r["split"] != "train"), "leakage"
+    out = ROOT / "ml/data/dataset.jsonl"
+    out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in clean))
+    # Never trained on: measures false alarms. Tweets are machine-translated; articles are crawled native Malay prose.
+    tw = list(dict.fromkeys(l.strip() for l in read_lines(raw / "Malaya-Dataset/twitter-sentiment") if 25 < len(l.strip()) < 260))
+    art = list(dict.fromkeys(x.strip() for l in read_lines(raw / "Malaya-Dataset/articles") for x in re.split(r"(?<=[.!?])\s+", l) if 40 < len(x.strip()) < 260))
+    ext = [{"text": t, "source": "tweets_translated"} for t in rng.sample(tw, min(1000, len(tw)))] + [{"text": t, "source": "articles_native"} for t in rng.sample(art, min(1000, len(art)))]
+    (ROOT / "ml/data/external_ms.jsonl").write_text("\n".join(json.dumps(t, ensure_ascii=False) for t in ext))
+    with (ROOT / "ml/data/authored_corpus.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, ["text", "label", "lang", "category", "group", "split"], extrasaction="ignore"); w.writeheader()
+        w.writerows(r for r in clean if r["source"] == "authored")
+    stats["splits"] = {s: dict(Counter(f"{r['lang']}/{'scam' if r['label'] else 'ham'}/{r['source']}" for r in clean if r["split"] == s)) for s in ("train", "val", "test")}
+    stats["external_malay_benign"] = len(ext)
+    (ROOT / "ml/reports/dataset_stats.json").write_text(json.dumps(stats, indent=1))
+    print(json.dumps(stats, indent=1))
+
+
+if __name__ == "__main__":
+    main()
+=====FILE ml/train.py
+"""Train the portable language model and the calibrated fusion layer, then export shared/model.json.
+
+Language model: L2-logistic regression over word 1-2-grams and char 3-5-grams, small enough to run on a phone.
+Fusion: logistic regression on (language log-odds, rule weight, link score, has unknown link). It is fitted on
+out-of-fold language scores for train+val (5 folds, split by template family), so the fusion layer never sees a
+language score for a message the language model was trained on.
+"""
+import json, math, sys, time
+from collections import Counter
+from pathlib import Path
+import numpy as np
+from scipy.sparse import csr_matrix
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+from app.engine import features  # noqa: E402
+
+WEIGHT = {"authored": 4.0, "uci_sms": 1.0, "malaya_emotion": .5}
+MAX_FEATURES, MIN_DF = 14000, 3
+
+
+def load(split=None):
+    rows = [json.loads(l) for l in (ROOT / "ml/data/dataset.jsonl").read_text().splitlines()]
+    return [r for r in rows if split is None or r["split"] == split]
+
+
+def fit_language(rows, C=3.0):
+    grams = [features.ngrams(r["text"]) for r in rows]
+    df = Counter(k for g in grams for k in g)
+    keep = [k for k, c in df.most_common() if c >= MIN_DF and c < .6 * len(rows)]
+    n = len(rows)
+    def vec(vocab, idf):
+        ri, ci, v = [], [], []
+        for i, g in enumerate(grams):
+            it = [(vocab[k], (1 + math.log(c)) * idf[vocab[k]]) for k, c in g.items() if k in vocab]
+            nn = math.sqrt(sum(x * x for _, x in it)) or 1
+            for j, x in it: ri.append(i); ci.append(j); v.append(x / nn)
+        return csr_matrix((v, (ri, ci)), shape=(n, len(vocab)))
+    y = np.array([r["label"] for r in rows]); w = np.array([WEIGHT[r["source"]] for r in rows])
+    w = w * np.where(y == 1, (w * (y == 0)).sum() / (w * (y == 1)).sum(), 1.0)  # class balance
+    vocab = {k: i for i, k in enumerate(keep)}
+    idf = np.array([math.log((1 + n) / (1 + df[k])) + 1 for k in keep])
+    clf = LogisticRegression(C=C, max_iter=2000).fit(vec(vocab, idf), y, sample_weight=w)
+    if len(keep) > MAX_FEATURES:  # keep the most useful features, refit so weights stay consistent
+        top = np.argsort(-np.abs(clf.coef_[0]))[:MAX_FEATURES]
+        keep = [keep[i] for i in sorted(top)]
+        vocab = {k: i for i, k in enumerate(keep)}
+        idf = np.array([math.log((1 + n) / (1 + df[k])) + 1 for k in keep])
+        clf = LogisticRegression(C=C, max_iter=2000).fit(vec(vocab, idf), y, sample_weight=w)
+    return {"intercept": round(float(clf.intercept_[0]), 5), "vocab": {k: [round(float(idf[i]), 4), round(float(clf.coef_[0][i]), 4)] for k, i in vocab.items()}}
+
+
+def fusion_x(an, rows):
+    X = []
+    for r in rows:
+        s = an.signals(r["text"])
+        X.append([max(-6, min(6, s["logit"])), min(s["rule_sum"], 5.0), s["url"], s["has_url"]])
+    return np.array(X)
+
+
+def fit_fusion(X, rows):
+    """Non-negative logistic regression, so every contribution can be shown to a user as 'this raised the score'."""
+    from scipy.optimize import minimize
+    y = np.array([r["label"] for r in rows]); w = np.array([WEIGHT[r["source"]] for r in rows]); w = w / w.sum() * len(y)
+    def loss(b):
+        z = b[0] + X @ b[1:]
+        p = 1 / (1 + np.exp(-z)); g = w * (p - y)
+        reg = np.array([0, .5, .5, .5, .5]) * b
+        return (w * (np.logaddexp(0, z) - y * z)).sum() + .5 * (np.array([0, .5, .5, .5, .5]) * b * b).sum(), np.r_[g.sum(), X.T @ g] + reg
+    r = minimize(loss, np.r_[-1, .5, .5, .5, .1], jac=True, bounds=[(None, None)] + [(0, None)] * 4)
+    return dict(zip(["intercept", "language", "rules", "link", "has_link"], [round(float(v), 5) for v in r.x]))
+
+
+def fit_fusion_oof(rows, C, model, k=5):
+    import hashlib
+    fold = np.array([int(hashlib.md5(r["group"].encode()).hexdigest(), 16) % k for r in rows])
+    X = np.zeros((len(rows), 4))
+    for f in range(k):
+        lm = fit_language([r for r, g in zip(rows, fold) if g != f], C)
+        ix = np.where(fold == f)[0]
+        X[ix] = fusion_x(build_analyzer({**model, "language": lm}), [rows[i] for i in ix])
+    return fit_fusion(X, rows)
+
+
+def build_analyzer(model):
+    from app.engine.analyzer import Analyzer
+    a = Analyzer(); a.M = model
+    return a
+
+
+def main():
+    t0 = time.time()
+    train, val = load("train"), load("val")
+    best = None
+    for C in (1.0, 3.0, 10.0):
+        lm = fit_language(train, C)
+        p = np.array([features.score(r["text"], lm)[0] for r in val]); y = np.array([r["label"] for r in val])
+        au = np.array([r["source"] == "authored" for r in val])
+        f = (f1_score(y, p > 0) + f1_score(y[au], p[au] > 0)) / 2
+        print(f"C={C} val F1(all+authored)/2={f:.4f} features={len(lm['vocab'])}")
+        if best is None or f > best[0]: best = (f, C, lm)
+    model = {"version": "lr-ngram-1.0.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
+    model["fusion"] = fit_fusion_oof(train + val, best[1], model)
+    model["meta"] = {"C": best[1], "train_messages": len(train), "val_messages": len(val), "seed": 2027, "val_f1_mean": round(best[0], 4)}
+    s = json.dumps(model, ensure_ascii=False, separators=(",", ":"))
+    (ROOT / "shared/model.json").write_text(s)
+    ck = ROOT / f"ml/checkpoints/{model['version']}.json"; ck.write_text(s)
+    print("fusion", model["fusion"], f"size={len(s)//1024}KB  {time.time()-t0:.0f}s")
+
+
+if __name__ == "__main__":
+    main()
+=====FILE ml/transformer.py
+"""Fine-tune a multilingual transformer and test sentence embeddings on the same split. Needs Hugging Face access.
+
+python ml/transformer.py        (runs in GitHub Actions: workflow "ML transformer benchmark")
+Writes ml/reports/transformer.json. Nothing here is used by the shipped app; it is the research comparison.
+"""
+import json, os, sys, time
+from pathlib import Path
+import numpy as np, torch
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "ml")); sys.path.insert(0, str(ROOT / "backend"))
+from evaluate import metrics  # noqa: E402
+from train import WEIGHT, load  # noqa: E402
+
+BASE = os.environ.get("BASE_MODEL", "distilbert-base-multilingual-cased"); EMB = os.environ.get("EMB_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+EPOCHS = int(os.environ.get("EPOCHS", 2)); MAXLEN = 96
+
+
+def report(prob, sets):
+    out = {}
+    for name, rows in sets.items():
+        y = np.array([r["label"] for r in rows]); p = prob([r["text"] for r in rows]); lang = np.array([r["lang"] for r in rows]); src = np.array([r["source"] for r in rows])
+        out[name] = {"all": metrics(y, p, .5)}
+        for l in ("en", "ms"):
+            m = (lang == l) & (src == "authored")
+            if m.any(): out[name][f"authored_{l}"] = metrics(y[m], p[m], .5)
+    return out
+
+
+def main():
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
+    from sentence_transformers import SentenceTransformer
+    from sklearn.linear_model import LogisticRegression
+    torch.manual_seed(2027); np.random.seed(2027)
+    train, test = load("train"), load("test"); sets = {"test": test}
+    for c in ("challenge_dev", "challenge_frozen"):
+        sets[c] = [dict(lang=l, label=int(y), text=t, source="authored") for l, y, t in (x.split("\t") for x in (ROOT / f"ml/data/{c}.tsv").read_text().splitlines())]
+    w = np.array([WEIGHT[r["source"]] for r in train]); y = np.array([r["label"] for r in train]); w = w * np.where(y == 1, (w * (y == 0)).sum() / (w * (y == 1)).sum(), 1); w = w / w.mean()
+    rep = {}
+    t0 = time.time(); enc = SentenceTransformer(EMB, device="cpu"); Z = enc.encode([r["text"] for r in train], batch_size=64, normalize_embeddings=True)
+    lr = LogisticRegression(C=10, max_iter=2000).fit(Z, y, sample_weight=w)
+    rep["sentence_embeddings_lr"] = {"model": EMB, "seconds": round(time.time() - t0), **report(lambda ts: lr.predict_proba(enc.encode(ts, batch_size=64, normalize_embeddings=True))[:, 1], sets)}
+    print(json.dumps(rep, indent=1))
+    t0 = time.time(); tok = AutoTokenizer.from_pretrained(BASE); net = AutoModelForSequenceClassification.from_pretrained(BASE, num_labels=2)
+    opt = torch.optim.AdamW(net.parameters(), lr=3e-5, weight_decay=.01); bs = 16; steps = EPOCHS * (len(train) // bs + 1); sch = get_linear_schedule_with_warmup(opt, steps // 10, steps)
+    ce = torch.nn.CrossEntropyLoss(reduction="none"); net.train()
+    for ep in range(EPOCHS):
+        ix = np.random.permutation(len(train))
+        for i in range(0, len(ix), bs):
+            b = ix[i:i + bs]; x = tok([train[j]["text"] for j in b], padding=True, truncation=True, max_length=MAXLEN, return_tensors="pt")
+            loss = (ce(net(**x).logits, torch.tensor(y[b])) * torch.tensor(w[b], dtype=torch.float32)).mean(); loss.backward(); torch.nn.utils.clip_grad_norm_(net.parameters(), 1); opt.step(); sch.step(); opt.zero_grad()
+            if i % 1600 == 0: print(ep, i, round(loss.item(), 4), round(time.time() - t0), flush=True)
+    net.eval()
+    @torch.no_grad()
+    def prob(ts):
+        o = []
+        for i in range(0, len(ts), 32): o.append(torch.softmax(net(**tok(ts[i:i + 32], padding=True, truncation=True, max_length=MAXLEN, return_tensors="pt")).logits, -1)[:, 1].numpy())
+        return np.concatenate(o)
+    r = report(prob, sets); lat = []
+    for q in test[:60]:
+        t = time.perf_counter(); prob([q["text"]]); lat.append((time.perf_counter() - t) * 1000)
+    rep["finetuned_transformer"] = {"model": BASE, "epochs": EPOCHS, "train_seconds": round(time.time() - t0), "latency_ms_median_cpu": round(float(np.median(lat)), 1), "parameters_millions": round(sum(p.numel() for p in net.parameters()) / 1e6, 1), **r}
+    out = ROOT / "ml/checkpoints/transformer"; net.save_pretrained(out); tok.save_pretrained(out)
+    (ROOT / "ml/reports/transformer.json").write_text(json.dumps(rep, indent=1)); print(json.dumps(rep, indent=1))
+
+
+if __name__ == "__main__":
+    main()
