@@ -1,0 +1,680 @@
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Settings.kt
+package com.scamshield.ai.data
+
+import android.content.Context
+import android.telephony.TelephonyManager
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.scamshield.ai.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
+/** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
+enum class ScanMode { DEVICE, SERVER }
+/** Raise this when the terms or the privacy policy change in a way people must agree to again. */
+const val TERMS_VERSION = 2
+
+data class Settings(
+    val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
+    val mode: ScanMode = ScanMode.DEVICE, val serverUrl: String = BuildConfig.DEFAULT_API_URL, val uploadConsent: Boolean = false,
+    val autoSave: Boolean = false, val alertSync: Boolean = true, val notifications: Boolean = false, val appLock: Boolean = false,
+    val guard: Boolean = false, val guardMessages: Boolean = true, val trustedApps: Set<String> = emptySet(),
+    /** Country assumed for numbers without a country code. */
+    val homeRegion: String = "MY",
+) {
+    val accepted get() = terms >= TERMS_VERSION
+    val usesServer get() = mode == ScanMode.SERVER && uploadConsent && serverUrl.isNotBlank()
+    val guarding get() = accepted && guard
+}
+
+interface SettingsStore {
+    val settings: Flow<Settings>
+    suspend fun update(f: (Settings) -> Settings)
+    /** Random value that lets the server count one phone once. It is not linked to a person or to the device. */
+    suspend fun installId(): String
+    suspend fun clear()
+}
+
+private val Context.store by preferencesDataStore("settings")
+
+@Singleton
+class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx: Context) : SettingsStore {
+    private object K {
+        val terms = intPreferencesKey("terms"); val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
+        val server = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent"); val auto = booleanPreferencesKey("auto_save")
+        val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
+        val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
+        val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
+        /** Left over from version 1, which had accounts. */
+        val old = listOf(stringPreferencesKey("session"), stringPreferencesKey("edge_url"))
+    }
+    private val simRegion by lazy { ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso?.uppercase()?.takeIf { it.length == 2 } ?: "MY" }
+
+    private fun read(p: Preferences) = Settings(
+        terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
+        mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = p[K.server] ?: BuildConfig.DEFAULT_API_URL, uploadConsent = p[K.consent] ?: false,
+        autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), homeRegion = p[K.home] ?: simRegion,
+    )
+    private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
+    override val settings = ctx.store.data.map(::read).distinctUntilChanged()
+
+    override suspend fun update(f: (Settings) -> Settings) {
+        ctx.store.edit { p ->
+            val n = f(read(p))
+            p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
+            p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion
+            K.old.forEach { p.remove(it) }
+        }
+    }
+    override suspend fun installId(): String {
+        ctx.store.data.first()[K.install]?.let { return it }
+        var id = ""
+        ctx.store.edit { p -> id = p[K.install] ?: UUID.randomUUID().toString().also { v -> p[K.install] = v } }
+        return id
+    }
+    /** Everything goes, including the accepted terms, so the next start is a first start. */
+    override suspend fun clear() { ctx.store.edit { it.clear() } }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/remote/AlertFeed.kt
+package com.scamshield.ai.data.remote
+
+import com.scamshield.engine.EngineJson
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+data class AlertEntry(val name: String, val websites: List<String>, val addedOn: String = "", val phones: List<String> = emptyList())
+
+/** The two alert lists published by Malaysian financial regulators. */
+enum class OfficialList(val source: String, val dataset: String, val page: String) {
+    BNM("Bank Negara Malaysia", "my_consumer_alert_list", "https://www.bnm.gov.my/financial-consumer-alert-list"),
+    SC("Securities Commission Malaysia", "my_investor_alert_list", "https://www.sc.com.my/regulation/enforcement/investor-alerts/sc-investor-alerts/investor-alert-list"),
+}
+
+/**
+ * Downloads the official lists.
+ *
+ * Bank Negara's own API address is tried first; it answered 404 when checked in December 2026. The Securities Commission
+ * publishes a web page and no API. Both are read from the copy OpenSanctions republishes daily (CC BY-NC 4.0:
+ * attribution, non-commercial use). See docs/INTEGRATIONS.md.
+ */
+@Singleton
+class AlertFeed @Inject constructor(private val api: ApiProvider) {
+    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).build()
+
+    /** Blocking parts run on the caller's IO dispatcher. */
+    suspend fun download(list: OfficialList): List<AlertEntry> {
+        if (list == OfficialList.BNM) {
+            val own = try { api.bnm.alerts("public/consumer-alert").data.map { AlertEntry(it.name, it.websites.orEmpty(), it.added) } } catch (_: HttpException) { emptyList() } catch (_: IOException) { emptyList() } catch (_: SerializationException) { emptyList() }
+            if (own.isNotEmpty()) return own
+        }
+        return http.newCall(Request.Builder().url("https://data.opensanctions.org/datasets/latest/${list.dataset}/targets.nested.json").build()).execute().use { r ->
+            if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
+            r.body!!.charStream().buffered().useLines { parse(it) }
+        }
+    }
+
+    companion object {
+        /** One JSON object per line. Unknown fields are ignored and unreadable lines are skipped. */
+        fun parse(lines: Sequence<String>): List<AlertEntry> = lines.filter { it.isNotBlank() }.mapNotNull { line ->
+            try {
+                val o = EngineJson.parseToJsonElement(line).jsonObject; val p = o["properties"] as? JsonObject
+                val name = (o["caption"] as? JsonPrimitive)?.contentOrNull ?: p.texts("name").firstOrNull()
+                if (name.isNullOrBlank()) null else AlertEntry(name.trim(), p.texts("website"), p.texts("createdAt").firstOrNull().orEmpty().take(10), p.texts("phone"))
+            } catch (_: SerializationException) { null } catch (_: IllegalArgumentException) { null }
+        }.toList()
+
+        private fun JsonObject?.texts(k: String) = (this?.get(k) as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim()?.ifEmpty { null } }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/remote/Api.kt
+package com.scamshield.ai.data.remote
+
+import com.scamshield.engine.Analysis
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.Path
+import retrofit2.http.Url
+
+@Serializable data class AnalyzeRequest(val content: String, val language: String = "en", val home: String = "MY")
+@Serializable data class AnalyzeResponse(val result: Analysis)
+@Serializable data class BatchRequest(val kind: String, val items: List<String>, val language: String = "en", val home: String = "MY")
+@Serializable data class BatchItem(val content: String, val result: Analysis)
+@Serializable data class BatchResponse(val items: List<BatchItem>)
+@Serializable data class ReportRequest(@SerialName("install_id") val installId: String, val kind: String, val value: String, val category: String, val note: String)
+@Serializable data class ForgetRequest(@SerialName("install_id") val installId: String)
+@Serializable data class Message(val message: String = "")
+@Serializable data class AdapterStatus(val id: String, val name: String, val access: String, val status: String, val records: Int = 0, val note: String = "")
+@Serializable data class SystemStatus(val status: String, val scamai: String = "not_set_up", @SerialName("model_version") val modelVersion: String = "", @SerialName("engine_version") val engineVersion: String = "", val adapters: List<AdapterStatus> = emptyList())
+
+@Serializable data class BnmAlert(val name: String = "", @SerialName("added_date") val added: String = "", val websites: List<String>? = null)
+@Serializable data class BnmResponse(val data: List<BnmAlert> = emptyList())
+
+interface ScamShieldApi {
+    @POST("api/v1/analyze/{type}") suspend fun analyze(@Path("type") type: String, @Body body: AnalyzeRequest): AnalyzeResponse
+    @POST("api/v1/analyze/batch") suspend fun batch(@Body body: BatchRequest): BatchResponse
+    @POST("api/v1/reports") suspend fun report(@Body b: ReportRequest): Message
+    @POST("api/v1/reports/forget") suspend fun forget(@Body b: ForgetRequest): Message
+    @GET("api/v1/system/status") suspend fun status(): SystemStatus
+}
+
+/** Bank Negara Malaysia's public Open API. */
+interface BnmApi { @GET suspend fun alerts(@Url url: String, @Header("Accept") accept: String = "application/vnd.BNM.API.v1+json"): BnmResponse }
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/remote/ApiProvider.kt
+package com.scamshield.ai.data.remote
+
+import com.scamshield.engine.EngineJson
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Builds one client per server address. The address is a user setting, so it cannot be baked in. */
+@Singleton
+class ApiProvider @Inject constructor() {
+    private val json = EngineJson.asConverterFactory("application/json".toMediaType())
+    private val quick = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+    /** The server may open a page in scam.ai's sandbox, which takes time, and a batch holds up to 20 of them. */
+    private val patient = quick.newBuilder().readTimeout(240, TimeUnit.SECONDS).build()
+    private val cache = ConcurrentHashMap<String, ScamShieldApi>()
+
+    fun normalise(url: String): String? {
+        val t = url.trim().ifEmpty { return null }
+        val full = if ("://" in t) t else "https://$t"
+        return full.toHttpUrlOrNull()?.toString()?.let { if (it.endsWith("/")) it else "$it/" }
+    }
+
+    fun scans(url: String): ScamShieldApi = cache.getOrPut("s:$url") { build(url, patient).create(ScamShieldApi::class.java) }
+    fun plain(url: String): ScamShieldApi = cache.getOrPut("p:$url") { build(url, quick).create(ScamShieldApi::class.java) }
+    val bnm: BnmApi by lazy { build("https://api.bnm.gov.my/", quick.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()).create(BnmApi::class.java) }
+    private fun build(url: String, c: OkHttpClient) = Retrofit.Builder().baseUrl(url).client(c).addConverterFactory(json).build()
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/di/Modules.kt
+package com.scamshield.ai.di
+
+import android.content.Context
+import androidx.room.Room
+import com.scamshield.ai.data.*
+import com.scamshield.engine.Analyzer
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+    @Provides @Singleton fun db(@ApplicationContext c: Context): AppDatabase = Room.databaseBuilder(c, AppDatabase::class.java, "scamshield.db").addMigrations(MIGRATION_1_2).build()
+    @Provides fun scans(d: AppDatabase) = d.scans()
+    @Provides fun alerts(d: AppDatabase) = d.alerts()
+    @Provides fun reports(d: AppDatabase) = d.reports()
+    @Provides fun events(d: AppDatabase) = d.events()
+    @Provides @Singleton fun engine() = Analyzer()
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+interface BindModule {
+    @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
+    @Binds fun settings(b: DataStoreSettings): SettingsStore
+    @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/work/Workers.kt
+package com.scamshield.ai.work
+
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.*
+import com.scamshield.ai.data.IntelRepository
+import com.scamshield.ai.data.ReportRepository
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.remote.OfficialList
+import com.scamshield.ai.guard.Alerts
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Refreshes both official lists once a day. One list failing does not stop the other. */
+@HiltWorker
+class AlertListWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val intel: IntelRepository, private val store: SettingsStore, private val alerts: Alerts) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork(): Result {
+        val s = store.settings.first(); if (!s.accepted) return Result.success()
+        val before = intel.sources.first(); var added = 0; var failed = false
+        for (l in OfficialList.entries) try { val n = intel.sync(l); before[l]?.let { added += (n - it.names).coerceAtLeast(0) } }
+            catch (_: IOException) { failed = true } catch (_: HttpException) { failed = true } catch (_: SerializationException) { failed = true }
+        if (added > 0 && s.notifications) alerts.list(added)
+        return if (failed) Result.retry() else Result.success()
+    }
+}
+
+@HiltWorker
+class ReportUploadWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val reports: ReportRepository) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork() = if (reports.upload()) Result.success() else Result.retry()
+}
+
+@Singleton
+class WorkScheduler @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    private val wm get() = WorkManager.getInstance(ctx)
+    /** Nothing is scheduled before the terms are accepted. */
+    suspend fun restore() = store.settings.first().let { setAlertSync(it.accepted && it.alertSync) }
+    fun setAlertSync(on: Boolean) {
+        if (on) wm.enqueueUniquePeriodicWork("alert-list", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<AlertListWorker>(1, TimeUnit.DAYS).setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build())
+        else wm.cancelUniqueWork("alert-list")
+    }
+    fun uploadReports() { wm.enqueueUniqueWork("reports", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<ReportUploadWorker>().setConstraints(online).build()) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/Alerts.kt
+package com.scamshield.ai.guard
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.scamshield.ai.MainActivity
+import com.scamshield.ai.R
+import com.scamshield.ai.data.EventDao
+import com.scamshield.ai.data.EventEntity
+import com.scamshield.ai.data.Scan
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Every notification the app can show, and the list of past warnings. */
+@Singleton
+class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, private val events: EventDao, private val engine: Analyzer) {
+    val recent = events.recent()
+
+    private fun channel(id: String, name: Int, importance: Int) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, ctx.getString(name), importance).apply { setShowBadge(id != ONGOING) }) }
+    private fun allowed() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    private fun open(target: String) = PendingIntent.getActivity(ctx, target.hashCode(), Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN).putExtra(MainActivity.EXTRA_ROUTE, target).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private val lang get() = if (ctx.resources.configuration.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
+
+    /** The permanent notice that live protection is running. Android requires it, and so does fairness. */
+    fun ongoing(problems: Int): Notification {
+        channel(ONGOING, R.string.ch_ongoing, NotificationManager.IMPORTANCE_LOW)
+        val text = if (problems == 0) ctx.getString(R.string.guard_note_ok) else ctx.resources.getQuantityString(R.plurals.guard_note_look, problems, problems)
+        return NotificationCompat.Builder(ctx, ONGOING).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.guard_on)).setContentText(text).setOngoing(true).setSilent(true).setShowWhen(false)
+            .setContentIntent(open("protection")).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
+    }
+
+    private fun warn(tag: String, title: String, text: String, target: String) {
+        if (!allowed()) return
+        channel(WARN, R.string.ch_warn, NotificationManager.IMPORTANCE_HIGH)
+        // The message itself is not repeated here: a lock screen is not private.
+        NotificationManagerCompat.from(ctx).notify(tag, 2, NotificationCompat.Builder(ctx, WARN).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(target)).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build())
+    }
+
+    suspend fun message(app: String, s: Scan) {
+        val kind = engine.d.categories[s.analysis.category]?.get(lang).orEmpty(); val level = engine.d.levels.getValue(s.analysis.level).get(lang)
+        events.put(EventEntity(UUID.randomUUID().toString(), "message", app, s.id, s.analysis.category, s.analysis.level, System.currentTimeMillis()))
+        warn(s.id, ctx.getString(R.string.warn_message, app), ctx.getString(R.string.warn_message_b, level, kind), "result/${s.id}")
+    }
+
+    suspend fun app(f: Finding) {
+        val act = f.severity == Severity.ACT
+        events.put(EventEntity(UUID.randomUUID().toString(), "app", f.app, f.pkg, f.check.name, if (act) "critical" else "caution", System.currentTimeMillis()))
+        warn(f.pkg, ctx.getString(if (f.check == Check.REMOTE_APP) R.string.warn_remote else R.string.warn_app, f.app), ctx.getString(if (f.check == Check.REMOTE_APP) R.string.f_remote_b else if (act) R.string.f_side_act_b else R.string.f_side_b), "protection")
+    }
+
+    suspend fun wifi() {
+        events.put(EventEntity(UUID.randomUUID().toString(), "wifi", "", "", Check.WIFI.name, "caution", System.currentTimeMillis()))
+        warn("wifi", ctx.getString(R.string.f_wifi), ctx.getString(R.string.f_wifi_b), "protection")
+    }
+
+    fun list(added: Int) {
+        if (!allowed()) return
+        channel("alerts", R.string.notif_channel, NotificationManager.IMPORTANCE_DEFAULT)
+        NotificationManagerCompat.from(ctx).notify(1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
+    }
+
+    suspend fun purge() = events.purge(System.currentTimeMillis() - 7 * 24 * 3600_000L)
+    suspend fun deleteAll() = events.deleteAll()
+
+    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val ONGOING_ID = 10 }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/LiveProtection.kt
+package com.scamshield.ai.guard
+
+import android.app.ForegroundServiceStartNotAllowedException
+import android.app.Notification
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.os.IBinder
+import android.provider.Telephony
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.data.SettingsStore
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Turns live protection on and off. It never runs before the terms are accepted, or without the visible notice. */
+@Singleton
+class Guard @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
+    suspend fun set(on: Boolean) { store.update { it.copy(guard = on) }; apply(on) }
+    suspend fun restore() = apply(store.settings.first().guarding)
+    private fun apply(on: Boolean) {
+        val i = Intent(ctx, LiveProtectionService::class.java)
+        if (!on) { ctx.stopService(i); return }
+        try { ContextCompat.startForegroundService(ctx, i) } catch (e: IllegalStateException) {
+            // Android refuses a start from the background in some states. The next time the app opens, it starts.
+            if (Build.VERSION.SDK_INT >= 31 && e !is ForegroundServiceStartNotAllowedException) throw e
+        }
+    }
+    /** Android's own switch for reading notifications. Only the person can turn it on, in system settings. */
+    fun canReadNotifications() = ctx.packageName in NotificationManagerCompat.getEnabledListenerPackages(ctx)
+}
+
+/** Watches the state of the phone while it is in use: new apps, open Wi-Fi, risky settings. Works offline and uploads nothing. */
+@AndroidEntryPoint
+class LiveProtectionService : Service() {
+    @Inject lateinit var check: PhoneCheck
+    @Inject lateinit var alerts: Alerts
+    @Inject lateinit var store: SettingsStore
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val last = AtomicLong(0)
+    private var wifiWarned: Network? = null
+
+    private val apps = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val pkg = i.data?.schemeSpecificPart ?: return
+            val new = i.action == Intent.ACTION_PACKAGE_ADDED && !i.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+            scope.launch { if (new && store.settings.first().guarding) check.inspect(pkg)?.let { alerts.app(it) }; look() }
+        }
+    }
+    /** Unlocking means the phone is being used again, so look once, at most every ten minutes. */
+    private val unlocked = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { if (System.currentTimeMillis() - last.get() > 10 * 60_000) scope.launch { look() } }
+    }
+    private val network = object : ConnectivityManager.NetworkCallback() {
+        override fun onCapabilitiesChanged(n: Network, c: NetworkCapabilities) {
+            if (n == wifiWarned || check.openWifi() != true) return
+            wifiWarned = n; scope.launch { if (store.settings.first().guarding) alerts.wifi(); look() }
+        }
+    }
+
+    override fun onBind(i: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        show(0)
+        ContextCompat.registerReceiver(this, apps, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addDataScheme("package") }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+        getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
+        scope.launch { while (true) { look(); delay(6 * 3600_000L) } }
+        scope.launch { store.settings.map { it.guarding }.distinctUntilChanged().collect { if (!it) stopSelf() } }
+    }
+
+    override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int { show(check.state.value?.problems?.size ?: 0); return START_STICKY }
+
+    private suspend fun look() { last.set(System.currentTimeMillis()); show(check.refresh().problems.size); alerts.purge() }
+    private fun show(problems: Int) = ServiceCompat.startForeground(this, Alerts.ONGOING_ID, alerts.ongoing(problems), if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+
+    override fun onDestroy() {
+        scope.cancel(); unregisterReceiver(apps); unregisterReceiver(unlocked)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
+        super.onDestroy()
+    }
+}
+
+/** What counts as a message, kept free of Android services so it can be tested. */
+object MessageFilter {
+    private val CHAT = setOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram", "com.facebook.orca", "com.instagram.android", "com.tencent.mm", "jp.naver.line.android",
+        "org.thoughtcrime.securesms", "com.viber.voip", "com.google.android.apps.messaging", "com.samsung.android.messaging", "com.google.android.gm", "com.microsoft.office.outlook", "com.yahoo.mobile.client.android.mail", "com.discord", "com.zing.zalo")
+    fun isMessage(pkg: String, category: String?, smsApp: String?) = pkg in CHAT || pkg == smsApp || category == Notification.CATEGORY_MESSAGE || category == Notification.CATEGORY_EMAIL
+    /** Too short to judge: "ok", "2 new messages". */
+    fun worthChecking(t: String) = t.length in 16..10_000 && t.count { it == ' ' } >= 2
+}
+
+/**
+ * Checks incoming messages as their notifications arrive, on this phone only. Android binds this service only after the person
+ * allows it in system settings. Messages that look ordinary are forgotten at once; nothing is ever sent anywhere.
+ */
+@AndroidEntryPoint
+class MessageGuard : NotificationListenerService() {
+    @Inject lateinit var scans: ScanRepository
+    @Inject lateinit var alerts: Alerts
+    @Inject lateinit var store: SettingsStore
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val seen = object : LinkedHashMap<Int, Unit>() { override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Unit>?) = size > 300 }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        val n = sbn.notification
+        if (sbn.packageName == packageName || sbn.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        val chat = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n) != null   // how Android marks a conversation, whatever the app
+        if (!chat && !MessageFilter.isMessage(sbn.packageName, n.category, Telephony.Sms.getDefaultSmsPackage(this))) return
+        val text = text(n)
+        if (!MessageFilter.worthChecking(text)) return
+        synchronized(seen) { if (seen.put((sbn.packageName + text).hashCode(), Unit) != null) return }
+        scope.launch {
+            val s = store.settings.first()
+            if (!s.guarding || !s.guardMessages || sbn.packageName in s.trustedApps) return@launch
+            scans.guard(text)?.let { alerts.message(label(sbn.packageName), it) }
+        }
+    }
+
+    private fun text(n: Notification): String {
+        NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)?.messages?.lastOrNull()?.text?.let { return it.toString().trim() }
+        val e = n.extras
+        return (e.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: e.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString().trim()
+    }
+    private fun label(pkg: String) = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    companion object { fun component(c: Context) = ComponentName(c, MessageGuard::class.java) }
+}
+
+/** Starts live protection again after a restart or an app update, if it was on. */
+@AndroidEntryPoint
+class BootReceiver : BroadcastReceiver() {
+    @Inject lateinit var guard: Guard
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val wait = goAsync(); CoroutineScope(Dispatchers.Default).launch { try { guard.restore() } finally { wait.finish() } }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/PhoneCheck.kt
+package com.scamshield.ai.guard
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.KeyguardManager
+import android.app.admin.DevicePolicyManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.wifi.WifiInfo
+import android.os.Build
+import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
+import com.scamshield.ai.data.SettingsStore
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** OK: nothing to do. LOOK: worth knowing. ACT: scammers use exactly this, deal with it now. */
+enum class Severity { OK, LOOK, ACT }
+enum class Check { LOCK, UPDATES, DEBUGGING, WIFI, REMOTE_APP, SIDELOADED, SCREEN_READER, ADMIN }
+data class Finding(val check: Check, val severity: Severity, val app: String = "", val pkg: String = "", val number: Int = 0)
+data class PhoneState(val findings: List<Finding>, val apps: Int, val at: Long) {
+    val problems get() = findings.filter { it.severity != Severity.OK }
+}
+
+/** The rules, kept free of Android calls so they can be tested. */
+object PhoneRules {
+    /** App shops that check what they publish. Anything else counts as installed from outside a shop. */
+    val STORES = setOf("com.android.vending", "com.google.android.feedback", "com.sec.android.app.samsungapps", "com.huawei.appmarket", "com.xiaomi.mipicks", "com.xiaomi.market", "com.heytap.market", "com.oppo.market",
+        "com.vivo.appstore", "com.bbk.appstore", "com.hihonor.appmarket", "com.realme.market", "com.amazon.venezia", "org.fdroid.fdroid")
+    /** Ordinary tools, often abused: a caller who asks for one of these can see the screen. */
+    val REMOTE = setOf("com.anydesk.anydeskandroid", "com.teamviewer.quicksupport.market", "com.teamviewer.host.market", "com.teamviewer.teamviewer.market.mobile", "com.carriez.flutter_hbb", "com.sand.airdroid", "com.sand.airmirror",
+        "com.sand.remotesupport", "com.splashtop.sos", "com.splashtop.streamer.csrs", "com.logmein.rescuemobile", "com.zoho.assist.agent", "com.rsupport.mobizen.sec", "com.rsupport.rs.activity.rsupport.aas2")
+    private val READS_CODES = setOf("android.permission.READ_SMS", "android.permission.RECEIVE_SMS", "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE")
+
+    fun fromStore(installer: String?) = installer in STORES
+    /** An app from outside a shop that can read text messages can take a bank code. That is how fake-app scams empty accounts. */
+    fun sideloaded(asks: Collection<String>) = if (asks.any { it in READS_CODES }) Severity.ACT else Severity.LOOK
+    fun screenReader(fromStore: Boolean) = if (fromStore) Severity.LOOK else Severity.ACT
+    fun updates(patch: String?, today: LocalDate): Pair<Severity, Int> {
+        val months = try { ChronoUnit.MONTHS.between(LocalDate.parse(patch.orEmpty()), today).toInt() } catch (_: DateTimeParseException) { return Severity.OK to 0 }
+        return (if (months >= 12) Severity.LOOK else Severity.OK) to months
+    }
+}
+
+/**
+ * Looks at the state of the phone, on the phone. Nothing found here is ever uploaded.
+ * It sees apps that have an icon in the launcher or an accessibility service, which covers what people install, not hidden ones.
+ */
+@Singleton
+class PhoneCheck @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
+    private val _state = MutableStateFlow<PhoneState?>(null)
+    val state = _state.asStateFlow()
+    private val pm: PackageManager get() = ctx.packageManager
+
+    suspend fun refresh(): PhoneState = withContext(Dispatchers.Default) {
+        val trusted = store.settings.first().trustedApps
+        val seen = installed()
+        val list = buildList {
+            add(Finding(Check.LOCK, if (ctx.getSystemService(KeyguardManager::class.java).isDeviceSecure) Severity.OK else Severity.ACT))
+            PhoneRules.updates(Build.VERSION.SECURITY_PATCH, LocalDate.now()).let { (sev, m) -> add(Finding(Check.UPDATES, sev, number = m)) }
+            add(Finding(Check.DEBUGGING, if (Settings.Global.getInt(ctx.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1) Severity.LOOK else Severity.OK))
+            openWifi()?.let { add(Finding(Check.WIFI, if (it) Severity.LOOK else Severity.OK)) }
+            for (p in seen) if (p.packageName !in trusted) app(p)?.let { add(it) }
+            screenReaders().filter { it.pkg !in trusted }.forEach { add(it) }
+            admins().filter { it.pkg !in trusted }.forEach { add(it) }
+        }
+        PhoneState(list.sortedByDescending { it.severity }, seen.size, System.currentTimeMillis()).also { _state.value = it }
+    }
+
+    /** What a newly installed app would be flagged for, or null when it came from an app shop. */
+    fun inspect(pkg: String): Finding? = info(pkg)?.takeIf { ordinary(it.applicationInfo) }?.let(::app)
+
+    private fun app(p: PackageInfo): Finding? = when {
+        p.packageName in PhoneRules.REMOTE -> Finding(Check.REMOTE_APP, Severity.LOOK, name(p.packageName), p.packageName)
+        !PhoneRules.fromStore(installer(p.packageName)) -> Finding(Check.SIDELOADED, PhoneRules.sideloaded(p.requestedPermissions?.toList().orEmpty()), name(p.packageName), p.packageName)
+        else -> null
+    }
+
+    private fun installed(): List<PackageInfo> {
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val l = if (Build.VERSION.SDK_INT >= 33) pm.queryIntentActivities(i, PackageManager.ResolveInfoFlags.of(0)) else pm.queryIntentActivities(i, 0)
+        return l.map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }.filter(::ordinary).mapNotNull { info(it.packageName) }
+    }
+
+    /** Not part of Android itself, and not ScamShield. */
+    private fun ordinary(a: ApplicationInfo?) = a != null && a.packageName != ctx.packageName && a.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+
+    private fun info(pkg: String): PackageInfo? = try {
+        if (Build.VERSION.SDK_INT >= 33) pm.getPackageInfo(pkg, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())) else pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+    } catch (_: PackageManager.NameNotFoundException) { null }
+
+    @Suppress("DEPRECATION")
+    private fun installer(pkg: String): String? = try { if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName else pm.getInstallerPackageName(pkg) } catch (_: PackageManager.NameNotFoundException) { null } catch (_: IllegalArgumentException) { null }
+    fun name(pkg: String): String = info(pkg)?.applicationInfo?.let { pm.getApplicationLabel(it).toString() } ?: pkg
+
+    private fun screenReaders(): List<Finding> {
+        val m = ctx.getSystemService(AccessibilityManager::class.java) ?: return emptyList()
+        return m.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).mapNotNull { it.resolveInfo?.serviceInfo?.applicationInfo }.filter(::ordinary).distinctBy { it.packageName }
+            .map { Finding(Check.SCREEN_READER, PhoneRules.screenReader(PhoneRules.fromStore(installer(it.packageName))), name(it.packageName), it.packageName) }
+    }
+
+    private fun admins(): List<Finding> = ctx.getSystemService(DevicePolicyManager::class.java)?.activeAdmins.orEmpty().map { it.packageName }.distinct()
+        .mapNotNull { info(it) }.filter { ordinary(it.applicationInfo) }.map { Finding(Check.ADMIN, Severity.LOOK, name(it.packageName), it.packageName) }
+
+    /** null when not on Wi-Fi, or when this Android version does not say. No location permission is needed for the security type. */
+    fun openWifi(): Boolean? {
+        if (Build.VERSION.SDK_INT < 31) return null
+        val cm = ctx.getSystemService(ConnectivityManager::class.java) ?: return null
+        val w = cm.getNetworkCapabilities(cm.activeNetwork)?.transportInfo as? WifiInfo ?: return null
+        return when (w.currentSecurityType) { WifiInfo.SECURITY_TYPE_OPEN -> true; WifiInfo.SECURITY_TYPE_UNKNOWN -> null; else -> false }
+    }
+}
