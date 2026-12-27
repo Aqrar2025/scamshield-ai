@@ -29,10 +29,11 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
     val recent = events.recent()
 
     private fun channel(id: String, name: Int, importance: Int) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, ctx.getString(name), importance).apply { setShowBadge(id != ONGOING) }) }
-    /** Shows it only if the person allowed notifications. */
-    private fun post(tag: String?, id: Int, n: Notification) {
-        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        NotificationManagerCompat.from(ctx).notify(tag, id, n)
+    /** Shows it only if the person allowed notifications, and says whether they do. */
+    private fun post(tag: String?, id: Int, n: Notification): Boolean {
+        val nm = NotificationManagerCompat.from(ctx)
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        nm.notify(tag, id, n); return nm.areNotificationsEnabled()
     }
     private fun open(target: String) = PendingIntent.getActivity(ctx, target.hashCode(), Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN).putExtra(MainActivity.EXTRA_ROUTE, target).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     private val lang get() = if (ctx.resources.configuration.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
@@ -76,10 +77,10 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
 
     fun updateChannel() = channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
     /** A newer build is out. Its own channel means the user can silence just this, keeping scam warnings. */
-    fun update(url: String) {
+    fun update(url: String): Boolean {
         updateChannel()
         val pi = PendingIntent.getActivity(ctx, "update".hashCode(), Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
-        post("update", 3, NotificationCompat.Builder(ctx, UPDATES).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.update_title)).setContentText(ctx.getString(R.string.update_body))
+        return post("update", 3, NotificationCompat.Builder(ctx, UPDATES).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.update_title)).setContentText(ctx.getString(R.string.update_body))
             .setStyle(NotificationCompat.BigTextStyle().bigText(ctx.getString(R.string.update_body))).setContentIntent(pi).setAutoCancel(true).build())
     }
 
