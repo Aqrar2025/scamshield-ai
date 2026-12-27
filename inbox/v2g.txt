@@ -1,0 +1,381 @@
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/AppTest.kt
+package com.scamshield.ai
+
+import android.Manifest
+import android.app.ActivityManager
+import android.content.pm.PackageManager
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Runs the real app on an emulator: real Room, Keystore, DataStore and detection model. Also takes the screenshots. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AppTest {
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    /** On failure, keeps a picture and the element tree so the cause can be seen. */
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_${d.methodName}") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun back() { c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; c.waitForIdle() }
+    private fun has(tag: String) = c.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun home() {
+        c.waitUntil(30_000) { has("accept") || has("skip") || has("scan_now") }
+        if (has("accept")) { c.onNodeWithTag("accept").performClick(); c.waitUntil(30_000) { has("skip") || has("scan_now") } }
+        if (has("skip")) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now"))
+    }
+    /** From the box on the home screen. */
+    private fun quick(text: String, wait: String = "score") { c.onNodeWithTag("quick_input").performScrollTo().performTextInput(text); c.onNodeWithTag("scan_now").performScrollTo().performClick(); await(hasTestTag(wait)) }
+    private fun scan(tool: String, text: String, wait: String = "score") { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag(wait)) }
+
+    @Test fun a1_decliningTheTermsClosesTheApp() {
+        await(hasTestTag("accept"), 30_000); assertFalse(has("scan_now")); shot("01_terms")
+        c.onNodeWithTag("read_policy").performScrollTo().performClick(); await(hasText(s(R.string.back_to_terms))); shot("02_privacy")
+        c.onNodeWithTag("decline").performClick()
+        val end = System.currentTimeMillis() + 10_000; while (c.activityRule.scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertEquals(Lifecycle.State.DESTROYED, c.activityRule.scenario.state)
+    }
+    @Test fun a2_termsComeBackUntilAcceptedThenOnboarding() {
+        await(hasTestTag("accept"), 30_000); c.onNodeWithTag("accept").performClick(); await(hasTestTag("skip"), 30_000)
+        shot("03_onboarding1"); c.onNodeWithTag("next").performClick(); shot("04_onboarding2"); c.onNodeWithTag("next").performClick(); shot("05_onboarding3"); c.onNodeWithTag("next").performClick()
+        await(hasTestTag("scan_now")); shot("06_home_empty")
+    }
+    @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
+        home(); quick("Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("07_result_message")
+        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("08_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("09_result_actions")
+        back(); home(); shot("10_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("11_history")
+        c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
+    }
+    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); quick("Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("12_result_low") }
+    @Test fun d1_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("13_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
+    @Test fun d2_severalLinksAtOnce() {
+        home(); c.onNodeWithTag("tool_1").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput("https://www.maybank2u.com.my, example.com"); c.onNodeWithTag("add_another").performScrollTo().performClick()
+        c.onNodeWithTag("input").performScrollTo().performTextInput("http://maybank2u-my.top/pay"); shot("14_links_input"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("batch_title"))
+        c.onNodeWithTag("batch_title").assertTextEquals("1 of 3 look risky"); assertEquals(3, c.onAllNodesWithTag("batch_row").fetchSemanticsNodes().size); shot("15_batch_links")
+        c.onAllNodesWithTag("batch_row").onFirst().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+    }
+    @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("16_result_phone") }
+    @Test fun e2_numbersFromOtherCountries() {
+        home(); scan("tool_3", "+65 6123 4567, +44 7911 123456, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
+        c.onNodeWithTag("batch_title").assertTextEquals("None of the 3 stood out")
+    }
+    @Test fun e3_homeCountryCanBeChanged() {
+        home(); c.onNodeWithTag("tool_3").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithText(s(R.string.home_country_b), useUnmergedTree = true).performScrollTo().performClick(); await(hasTestTag("country_search")); c.onNodeWithTag("country_search").performTextInput("Singap"); await(hasTestTag("country_SG")); shot("18_country"); c.onNodeWithTag("country_SG").performClick()
+        await(hasText("+65", substring = true)); c.onNodeWithTag("input").performScrollTo().performTextInput("81234567"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")); await(hasText("Singapore", substring = true))
+    }
+    @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
+        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
+        val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.QUERY_ALL_PACKAGES, Manifest.permission.RECORD_AUDIO)) assertFalse(p, p in asked)
+    }
+    @Test fun g_everyTabAndHelpOpens() {
+        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("20_help"); back(); await(hasTestTag("scan_now"))
+        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("list_sync")); c.onNodeWithTag("list_BNM").assertIsDisplayed(); c.onNodeWithTag("list_SC").assertIsDisplayed(); shot("21_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("22_settings")
+        assertTrue(c.onAllNodesWithText("Account").fetchSemanticsNodes().isEmpty())
+    }
+    @Test fun h1_reportWithoutServerStaysLocal() { home(); quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("23_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */
+    @Test fun h2_unreachableServerIsSaidPlainly() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_SERVER")); shot("24_where")
+        c.onNodeWithTag("mode_SERVER").performClick(); c.onNodeWithTag("server_url").performScrollTo().performTextInput("http://10.0.2.2:9"); c.onNodeWithTag("consent").performScrollTo().performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved))); back()
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); scan("tool_1", "https://example.com", "server_failed"); assertFalse(has("score")); assertFalse(has("use_phone")); shot("25_server_unreachable"); back()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_DEVICE")); c.onNodeWithTag("mode_DEVICE").performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved)))
+    }
+    @Test fun i_malayAndLightTheme() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performScrollTo().performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performScrollTo().performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("26_settings_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
+        c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
+        c.waitForIdle(); Thread.sleep(1500)
+    }
+    /** Last, and left on: the shell script then checks that it catches a scam message and a new app while in the background. */
+    @Suppress("DEPRECATION")
+    @Test fun z_liveProtectionStartsOnlyAfterAsking() {
+        ins.uiAutomation.grantRuntimePermission(c.activity.packageName, Manifest.permission.POST_NOTIFICATIONS); home()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.dark))); c.onNodeWithText(s(R.string.dark)).performScrollTo().performClick()
+        c.onNodeWithTag("tab_protection").performClick(); await(hasTestTag("phone_checked")); val am = c.activity.getSystemService(ActivityManager::class.java); assertTrue(am.getRunningServices(20).none { it.service.className.endsWith("LiveProtectionService") }); shot("29_protection_off")
+        c.onNodeWithTag("guard_start").performScrollTo().performClick(); await(hasTestTag("guard_agree")); shot("30_protection_ask"); c.onNodeWithTag("guard_agree").performClick(); await(hasTestTag("guard_stop"))
+        c.waitUntil(15_000) { am.getRunningServices(20).any { it.service.className.endsWith("LiveProtectionService") && it.foreground } }; shot("31_protection_on")
+    }
+}
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/LiveServerTest.kt
+package com.scamshield.ai
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The real app against a real, running FastAPI server and Postgres. The server's scam.ai calls go to a stand-in
+ * (.github/fake_scamai.py), because the real service needs a paid key. Skipped unless started with `-e server ...`.
+ */
+@RunWith(AndroidJUnit4::class)
+class LiveServerTest {
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_live") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun has(tag: String) = c.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun await(m: SemanticsMatcher, ms: Long = 30_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun tap(m: SemanticsMatcher) { await(m); c.onAllNodes(m).onFirst().performScrollTo().performClick() }
+    private fun type(tag: String, v: String) { await(hasTestTag(tag)); c.onNodeWithTag(tag).performScrollTo().performTextClearance(); c.onNodeWithTag(tag).performTextInput(v) }
+    private fun back() { c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; c.waitForIdle() }
+    private fun toTabs() { repeat(4) { if (!has("tab_home")) { back(); Thread.sleep(600) } }; await(hasTestTag("tab_home")) }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+
+    @Test fun linksAreCheckedByTheServerThenReportedAndForgotten() {
+        val server = InstrumentationRegistry.getArguments().getString("server"); assumeTrue(server != null)
+        c.waitUntil(30_000) { has("accept") || has("skip") || has("scan_now") }
+        if (has("accept")) { c.onNodeWithTag("accept").performClick(); c.waitUntil(30_000) { has("skip") || has("scan_now") } }
+        if (has("skip")) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now")); c.onNodeWithTag("tab_settings").performClick()
+
+        // 1. Choose the server
+        tap(hasText(s(R.string.where))); tap(hasTestTag("mode_SERVER")); type("server_url", server!!); tap(hasTestTag("test_server")); await(hasTestTag("server_ok")); await(hasText(s(R.string.conn_sa_on))); shot("40_server_connected")
+        tap(hasTestTag("consent")); tap(hasTestTag("save_server")); await(hasText(s(R.string.saved))); toTabs()
+
+        // 2. Two links in one go. Only scam.ai knows quiet-shop is bad, so its score proves the server did the work.
+        c.onNodeWithTag("tab_home").performClick(); tap(hasTestTag("tool_1")); type("input", "https://quiet-shop.example.org/login, https://www.maybank2u.com.my"); shot("41_server_links"); tap(hasTestTag("check"))
+        await(hasTestTag("batch_title"), 60_000); c.onNodeWithTag("batch_title").assertTextEquals("1 of 2 look risky"); await(hasText(s(R.string.batch_server))); shot("42_server_batch")
+        c.onAllNodesWithTag("batch_row").onFirst().performClick(); await(hasTestTag("score")); check(c.onNodeWithTag("score").fetchSemanticsNode().config[SemanticsProperties.Text].first().text.toInt() >= 80)
+        c.onNodeWithTag("ind_scamai").performScrollTo().assertIsDisplayed(); await(hasText(s(R.string.on_server), substring = true)); shot("43_server_result")
+
+        // 3. Report it, see that it arrived, then have the server forget it
+        tap(hasTestTag("report")); tap(hasTestTag("report_send")); await(hasText(s(R.string.report_sent))); toTabs()
+        c.onNodeWithTag("tab_settings").performClick(); tap(hasText(s(R.string.my_reports))); await(hasText(s(R.string.rs_sent), substring = true), 60_000); shot("44_report_sent")
+        tap(hasTestTag("forget_reports")); tap2(s(R.string.delete_all)); await(hasText(s(R.string.rep_empty))); toTabs()
+
+        // 4. Back to the phone for whatever runs next
+        c.onNodeWithTag("tab_settings").performClick(); tap(hasText(s(R.string.where))); tap(hasTestTag("mode_DEVICE")); tap(hasTestTag("save_server")); await(hasText(s(R.string.saved)))
+    }
+    private fun tap2(text: String) { await(hasText(text)); c.onNodeWithText(text).performClick() }
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/Fakes.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.*
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+
+/** Reversible but visibly not plain text, so tests can prove content is sealed before storage. */
+class FakeCrypto : CryptoBox { override fun seal(plain: String) = plain.toByteArray().map { (it + 1).toByte() }.toByteArray(); override fun open(sealed: ByteArray) = String(sealed.map { (it - 1).toByte() }.toByteArray()) }
+class FakeStore(s: Settings = Settings()) : SettingsStore {
+    override val settings = MutableStateFlow(s)
+    override suspend fun update(f: (Settings) -> Settings) = settings.update(f)
+    override suspend fun installId() = "install-id-for-tests-0001"
+    override suspend fun clear() { settings.value = Settings() }
+}
+class FakeScanDao : ScanDao {
+    val rows = MutableStateFlow<Map<String, ScanEntity>>(emptyMap())
+    override suspend fun put(e: ScanEntity) = rows.update { it + (e.id to e) }
+    override suspend fun get(id: String) = rows.value[id]
+    override fun saved(limit: Int) = rows.map { r -> r.values.filter { it.saved }.sortedByDescending { it.createdAt }.take(limit) }
+    override suspend fun setSaved(id: String, saved: Boolean) = rows.update { r -> r[id]?.let { r + (id to it.copy(saved = saved)) } ?: r }
+    override suspend fun delete(id: String) = rows.update { it - id }
+    override suspend fun deleteAll() { rows.value = emptyMap() }
+    override suspend fun purge(before: Long, alertsBefore: Long) = rows.update { r -> r.filterValues { it.saved || it.createdAt >= (if (it.origin == "GUARD") alertsBefore else before) } }
+    override fun levels(): Flow<List<LevelCount>> = rows.map { r -> r.values.filter { it.saved }.groupBy { it.level }.map { LevelCount(it.key, it.value.size) } }
+    override fun categories(): Flow<List<CategoryCount>> = rows.map { emptyList() }
+}
+class FakeAlertDao(var rows: List<AlertEntity> = emptyList()) : AlertDao {
+    override suspend fun putAll(e: List<AlertEntity>) { rows = rows + e }
+    override suspend fun clear(source: String) { rows = rows.filter { it.source != source } }
+    override suspend fun bySite(keys: List<String>) = rows.filter { it.siteKey in keys }
+    override suspend fun search(q: String) = rows.filter { it.name.contains(q, true) }
+    override fun sources(): Flow<List<SourceInfo>> = MutableStateFlow(rows.groupBy { it.source }.map { (s, l) -> SourceInfo(s, l.distinctBy { it.name }.size, l.maxOf { it.fetchedAt }) })
+    override fun newest(limit: Int): Flow<List<AlertEntity>> = MutableStateFlow(rows.sortedByDescending { it.addedOn }.take(limit))
+}
+class FakeRemote(val many: (BatchRequest) -> BatchResponse = { error("no batch expected") }, val answer: (String, AnalyzeRequest) -> AnalyzeResponse) : RemoteAnalyzer {
+    val calls = mutableListOf<Pair<String, AnalyzeRequest>>(); val batches = mutableListOf<BatchRequest>()
+    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse { calls += url to req; return answer(url, req) }
+    override suspend fun batch(url: String, req: BatchRequest): BatchResponse { batches += req; return many(req) }
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/GuardTest.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.ScanMode
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.TERMS_VERSION
+import com.scamshield.ai.guard.MessageFilter
+import com.scamshield.ai.guard.PhoneRules
+import com.scamshield.ai.guard.Severity
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class GuardTest {
+    @Test fun nothingRunsBeforeTheTermsAreAccepted() { assertFalse(Settings(guard = true).guarding); assertFalse(Settings(guard = true, terms = TERMS_VERSION - 1).guarding); assertTrue(Settings(guard = true, terms = TERMS_VERSION).guarding) }
+    @Test fun serverNeedsAnAddressAndConsent() { assertFalse(Settings(mode = ScanMode.SERVER, serverUrl = "https://x/").usesServer); assertFalse(Settings(mode = ScanMode.SERVER, serverUrl = "", uploadConsent = true).usesServer) }
+    @Test fun appsFromOutsideAShopAreWorseWhenTheyReadMessages() {
+        assertTrue(PhoneRules.fromStore("com.android.vending")); assertFalse(PhoneRules.fromStore(null)); assertFalse(PhoneRules.fromStore("com.google.android.packageinstaller")); assertFalse(PhoneRules.fromStore("com.whatsapp"))
+        assertEquals(Severity.LOOK, PhoneRules.sideloaded(listOf("android.permission.INTERNET"))); assertEquals(Severity.ACT, PhoneRules.sideloaded(listOf("android.permission.RECEIVE_SMS")))
+    }
+    @Test fun oldUpdatesAreFlaggedAfterAYear() {
+        val now = LocalDate.of(2026, 12, 27); assertEquals(Severity.OK to 1, PhoneRules.updates("2026-11-05", now)); assertEquals(Severity.LOOK to 12, PhoneRules.updates("2025-12-05", now)); assertEquals(Severity.OK to 0, PhoneRules.updates("unknown", now))
+    }
+    @Test fun onlyMessagesAreRead() {
+        assertTrue(MessageFilter.isMessage("com.whatsapp", null, null)); assertTrue(MessageFilter.isMessage("my.sms", null, "my.sms")); assertTrue(MessageFilter.isMessage("x.y", "msg", null)); assertFalse(MessageFilter.isMessage("com.spotify.music", "transport", "my.sms"))
+        assertFalse(MessageFilter.worthChecking("ok")); assertFalse(MessageFilter.worthChecking("2 new messages")); assertTrue(MessageFilter.worthChecking("Your parcel is held, pay RM5"))
+    }
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/ScanRepositoryTest.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.*
+import com.scamshield.engine.Analyzer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.IOException
+
+class ScanRepositoryTest {
+    private val engine = Analyzer(); private val dao = FakeScanDao(); private val scam = "Tahniah! Anda menang RM5000. Bayar RM50 duit proses sekarang"
+    private val onServer = Settings(mode = ScanMode.SERVER, serverUrl = "https://x/", uploadConsent = true)
+    private fun repo(s: Settings = Settings(), alerts: FakeAlertDao = FakeAlertDao(), remote: FakeRemote = FakeRemote { _, _ -> throw IOException() }) = ScanRepository(dao, alerts, FakeCrypto(), FakeStore(s), remote, engine) to remote
+
+    @Test fun deviceModeNeverCallsAServer() = runTest { val (r, net) = repo(Settings(serverUrl = "https://x/")); val s = r.analyze(ScanType.MESSAGE, scam); assertEquals(Origin.DEVICE, s.origin); assertTrue(net.calls.isEmpty()); assertTrue(s.analysis.score >= 50) }
+    @Test fun serverModeWithoutConsentStaysOnDevice() = runTest { val (r, net) = repo(onServer.copy(uploadConsent = false)); r.analyze(ScanType.MESSAGE, scam); assertTrue(net.calls.isEmpty()) }
+    @Test fun serverModeShowsOnlyTheServersResult() = runTest {
+        val net = FakeRemote { _, _ -> AnalyzeResponse(engine.url("https://example.com").copy(score = 7, modelVersion = "remote")) }
+        val s = repo(onServer, FakeAlertDao(listOf(AlertEntity("k", "Listed", "", "secure-login.top", "BNM", "", 1))), net).first.analyze(ScanType.URL, "http://maybank2u.com.my.secure-login.top/verify", ui = "ms")
+        // The phone alone would call this critical, or confirmed. Seeing the server's 7 proves the phone added nothing.
+        assertEquals(Origin.SERVER, s.origin); assertEquals(7, s.analysis.score); assertEquals("remote", s.analysis.modelVersion); assertEquals(AnalyzeRequest("http://maybank2u.com.my.secure-login.top/verify", "ms", "MY"), net.calls.single().second)
+    }
+    @Test fun serverFailureIsReportedAndNothingIsStored() = runTest {
+        val (r, net) = repo(onServer)
+        try { r.analyze(ScanType.URL, "https://example.com"); fail() } catch (e: ServerException) { assertEquals(ServerException.Kind.OFFLINE, e.kind) }
+        assertEquals(1, net.calls.size); assertTrue(dao.rows.value.isEmpty())
+        assertEquals(Origin.DEVICE, r.analyze(ScanType.MESSAGE, scam, forceDevice = true).origin); assertEquals(1, net.calls.size)
+    }
+    @Test fun wifiCodesNeverLeaveThePhone() = runTest { val (r, net) = repo(onServer); assertEquals(Origin.DEVICE, r.analyze(ScanType.QR, "WIFI:T:WPA;S:Cafe;P:hunter22;;").origin); assertTrue(net.calls.isEmpty()) }
+    @Test fun batchOnThePhoneKeepsOrderAndDropsRepeats() = runTest { val l = repo().first.analyzeMany(ScanType.URL, listOf("example.com", "http://maybank2u-my.top/pay", "example.com")); assertEquals(listOf("example.com", "http://maybank2u-my.top/pay"), l.map { it.content }); assertTrue(l[1].analysis.score > 50); assertEquals(2, dao.rows.value.size) }
+    @Test fun batchOnTheServerIsOneRequest() = runTest {
+        val net = FakeRemote({ q -> BatchResponse(q.items.map { BatchItem(it, engine.phone(it, home = q.home)) }) }) { _, _ -> error("single") }
+        val l = repo(onServer.copy(homeRegion = "SG"), remote = net).first.analyzeMany(ScanType.PHONE, listOf("81234567", "+44 7911 123456"))
+        assertEquals(1, net.batches.size); assertEquals("SG", net.batches[0].home); assertEquals(listOf("Singapore", "United Kingdom"), l.map { it.analysis.details["country"] }); assertTrue(l.all { it.origin == Origin.SERVER })
+    }
+    @Test fun liveProtectionStaysOnThePhoneAndKeepsOnlyWarnings() = runTest {
+        val (r, net) = repo(onServer); assertNull(r.guard("Mak, dah sampai rumah. Malam ni masak apa?")); assertTrue(dao.rows.value.isEmpty())
+        val s = r.guard(scam)!!; assertEquals(Origin.GUARD, s.origin); assertTrue(net.calls.isEmpty()); assertFalse(String(dao.rows.value.getValue(s.id).content).contains("Tahniah")); assertTrue(r.history().first().isEmpty())
+    }
+    @Test fun warningsOutliveOtherUnsavedScans() = runTest {
+        val (r, _) = repo(); val g = r.guard(scam)!!.id; val m = r.analyze(ScanType.MESSAGE, scam).id; val old = System.currentTimeMillis() - 2 * ScanRepository.DAY
+        dao.rows.value = dao.rows.value.mapValues { it.value.copy(createdAt = old) }; r.purgeUnsaved(); assertNull(r.get(m)); assertNotNull(r.get(g))
+    }
+    @Test fun contentIsSealedBeforeStorage() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertFalse(String(dao.rows.value.getValue(id).content).contains("Tahniah")); assertEquals(scam, r.get(id)!!.content) }
+    @Test fun scansFromVersionOneStillOpen() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; dao.put(dao.rows.value.getValue(id).copy(origin = "CLOUD_FALLBACK")); assertEquals(Origin.SERVER, r.get(id)!!.origin); dao.put(dao.rows.value.getValue(id).copy(origin = "DEVICE_FALLBACK")); assertEquals(Origin.DEVICE, r.get(id)!!.origin) }
+    @Test fun scansAreKeptOnlyWhenSaved() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertTrue(r.history().first().isEmpty()); r.setSaved(id, true); assertEquals(1, r.history().first().size); r.delete(id); assertNull(r.get(id)) }
+    @Test fun autoSaveKeepsScans() = runTest { val (r, _) = repo(Settings(autoSave = true)); r.analyze(ScanType.PHONE, "0123456789"); assertEquals(1, r.history().first().size) }
+
+    @Test fun officialListsMatchSitesAndNumbers() = runTest {
+        val alerts = FakeAlertDao(); val api = ApiProvider(); val scans = repo(alerts = alerts).first; val intel = IntelRepository(alerts, api, AlertFeed(api), scans)
+        alerts.putAll(intel.rows(OfficialList.BNM, listOf(AlertEntry("Example Fund", listOf("https://fake-fund.example.com/join"))), 1)); alerts.putAll(intel.rows(OfficialList.SC, listOf(AlertEntry("Forex Club", emptyList(), "2026-01-02", listOf("+60 11-5555 6677"))), 1))
+        val a = scans.analyze(ScanType.URL, "https://example.com/x").analysis; assertEquals("confirmed", a.basis); assertTrue(a.score >= 90); assertTrue(a.indicators.first().why.en.contains("Bank Negara"))
+        val p = scans.analyze(ScanType.PHONE, "011-5555 6677").analysis; assertEquals("confirmed", p.basis); assertTrue(p.indicators.first().why.en.contains("Securities Commission"))
+        assertEquals(setOf(OfficialList.BNM, OfficialList.SC), intel.sources.first().keys)
+    }
+    @Test fun listedFacebookPageDoesNotCondemnFacebook() { val r = repo().first; assertEquals("", r.siteKey("https://www.facebook.com/")); assertNotEquals(r.siteKey("https://facebook.com/some.scheme"), r.siteKey("https://facebook.com/other")) }
+    @Test fun shownPointsAlwaysAddUpToTheScore() {
+        for ((p, n) in listOf(listOf(22.7, 56.6, 20.7) to 100, listOf(33.3, 33.3, 33.4) to 99, listOf(.2, 45.5) to 46, listOf(.0, .0) to 0)) assertEquals(n, com.scamshield.ai.ui.screens.wholePoints(p, n).sum())
+    }
+    @Test fun alertFeedIsParsedAndBadLinesAreSkipped() {
+        val l = sequenceOf("""{"id":"x","caption":"Example Gold","schema":"LegalEntity","properties":{"name":["Example Gold"],"website":["https://gold.example.net/join","https://t.me/example"],"phone":["+60115555"],"createdAt":["2026-03-04T00:00:00"]},"target":true}""", "", "not json", """{"id":"y","caption":"No Site","properties":{}}""", "[1]")
+        val r = AlertFeed.parse(l); assertEquals(listOf("Example Gold", "No Site"), r.map { it.name }); assertEquals(2, r[0].websites.size); assertEquals("2026-03-04", r[0].addedOn); assertEquals(1, r[0].phones.size); assertTrue(r[1].websites.isEmpty())
+    }
+    @Test fun otherLanguagesGetLowConfidence() = runTest { val s = repo().first.analyze(ScanType.MESSAGE, "恭喜您中奖了，请立即付款"); assertEquals("low", s.analysis.confidence); assertEquals("unsupported", s.analysis.details["language"]) }
+    @Test fun historyFilters() = runTest { val r = repo(Settings(autoSave = true)).first; r.analyze(ScanType.MESSAGE, scam); r.analyze(ScanType.URL, "https://example.com"); val all = r.history().first(); assertEquals(1, ScanRepository.filter(all, "tahniah", null, null).size); assertEquals(1, ScanRepository.filter(all, "", "url", null).size); assertEquals(1, ScanRepository.filter(all, "", null, "low").size) }
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/ViewModelTest.kt
+package com.scamshield.ai
+
+import android.content.ContextWrapper
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.*
+import com.scamshield.ai.ui.components.merge
+import com.scamshield.ai.ui.screens.HistoryViewModel
+import com.scamshield.ai.ui.screens.ImageText
+import com.scamshield.ai.ui.screens.ScanViewModel
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.Highlight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.*
+import kotlinx.coroutines.withTimeout
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.*
+import org.junit.Assert.*
+import java.io.IOException
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ViewModelTest {
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun reset() = Dispatchers.resetMain()
+    private val engine = Analyzer()
+    private fun scanner(s: Settings, dao: FakeScanDao = FakeScanDao(), remote: RemoteAnalyzer = FakeRemote { _, _ -> throw IOException() }) = FakeStore(s).let { ScanViewModel(ScanRepository(dao, FakeAlertDao(), FakeCrypto(), it, remote, engine), ImageText(ContextWrapper(null)), it, engine) }
+
+    @Test fun inputTypeIsDetected() {
+        for ((t, k) in mapOf("https://a.com/x" to ScanType.URL, "maybank2u-my.top" to ScanType.URL, "a.com, b.my" to ScanType.URL, "+60 12-345 6789" to ScanType.PHONE, "012-3456789" to ScanType.PHONE, "+65 6123 4567, +44 7911 123456" to ScanType.PHONE,
+            "Hi mum" to ScanType.MESSAGE, "Klik https://a.com sekarang" to ScanType.MESSAGE, "482913" to ScanType.MESSAGE, "ok, thanks" to ScanType.MESSAGE)) assertEquals(t, k, ScanViewModel.detect(t))
+    }
+    @Test fun overlappingHighlightsMerge() = assertEquals(listOf(0 to 8, 10 to 12), merge(listOf(Highlight(3, 8, "b"), Highlight(0, 5, "a"), Highlight(10, 12, "c"))))
+
+    @Test fun severalLinksGiveSeveralResults() = runBlocking {
+        val vm = scanner(Settings()); vm.text("a.example.com, http://maybank2u-my.top/pay"); vm.run(ScanType.URL)
+        withTimeout(20_000) { assertEquals(2, vm.state.first { it.done != null }.done!!.size) }
+        vm.opened(); vm.text((1..21).joinToString(",") { "a$it.com" }); vm.run(ScanType.URL); assertEquals(R.string.err_many, withTimeout(5_000) { vm.state.first { it.error != null } }.error)
+    }
+    @Test fun afterAServerFailureLinksAreNotCheckedOnThePhone() = runBlocking {
+        val s = Settings(mode = ScanMode.SERVER, serverUrl = "https://x/", uploadConsent = true); val dao = FakeScanDao(); val vm = scanner(s, dao)
+        vm.text("https://a.example.com"); vm.run(ScanType.URL); val f = withTimeout(20_000) { vm.state.first { it.failed } }; assertEquals(R.string.srv_offline, f.error); assertFalse(f.canUsePhone); assertTrue(dao.rows.value.isEmpty())
+        vm.text("Hi mum, are you home yet tonight?"); vm.run(ScanType.MESSAGE); assertTrue(withTimeout(20_000) { vm.state.first { it.failed } }.canUsePhone)
+        vm.run(ScanType.MESSAGE, onPhone = true); withTimeout(20_000) { assertEquals(1, vm.state.first { it.done != null }.done!!.size) }
+    }
+
+    @Test fun historySearchAndDelete() = runBlocking {
+        val repo = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), FakeStore(Settings(autoSave = true)), FakeRemote { _, _ -> throw IOException() }, engine); val vm = HistoryViewModel(repo, engine)
+        val a = repo.analyze(ScanType.MESSAGE, "Hello mum"); repo.analyze(ScanType.PHONE, "0123456789")
+        withTimeout(10_000) { vm.state.first { it.total == 2 }; vm.query("mum"); assertEquals(a.id, vm.state.first { it.query == "mum" && it.items.size == 1 }.items.single().id); vm.query(""); vm.delete(a.id); vm.state.first { it.total == 1 }; vm.deleteAll(); vm.state.first { it.total == 0 } }; Unit
+    }
+
+    @Test fun requestsMatchTheServer() = runBlocking {
+        MockWebServer().use { s ->
+            val json = { b: String -> MockResponse().setHeader("Content-Type", "application/json").setBody(b) }
+            s.enqueue(json("""{"message":"ok"}""")); s.enqueue(json("""{"status":"ok","scamai":"active","adapters":[{"id":"bnm_fca","name":"BNM","access":"open_data","status":"active","records":12}],"new_field":1}""")); s.enqueue(MockResponse().setResponseCode(429))
+            val api = ApiProvider(); val url = s.url("/").toString()
+            api.plain(url).report(ReportRequest("install-id-for-tests-0001", "url", "https://a.com", "phishing", "")); assertEquals("""{"install_id":"install-id-for-tests-0001","kind":"url","value":"https://a.com","category":"phishing","note":""}""", s.takeRequest().body.readUtf8())
+            assertEquals("active", api.plain(url).status().scamai); s.takeRequest()
+            val st = FakeStore(Settings(mode = ScanMode.SERVER, serverUrl = url, uploadConsent = true)); val repo = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), st, RetrofitAnalyzer(api), engine)
+            try { repo.analyze(ScanType.URL, "https://a.com"); fail() } catch (e: ServerException) { assertEquals(ServerException.Kind.BUSY, e.kind) }
+            assertEquals("""{"content":"https://a.com","language":"en","home":"MY"}""", s.takeRequest().body.readUtf8())
+        }
+    }
+    @Test fun addressesAreNormalised() { val a = ApiProvider(); assertEquals("https://shield.example.my/", a.normalise("shield.example.my")); assertEquals("http://10.0.2.2:8000/", a.normalise(" http://10.0.2.2:8000 ")); assertNull(a.normalise("")); assertNull(a.normalise("ht!tp://")) }
+}
