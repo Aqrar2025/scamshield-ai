@@ -1,0 +1,519 @@
+=====FILE android/tools/legal_text.py
+"""About, terms and privacy policy, English then Malay. "# " starts a heading. Raise TERMS_VERSION in Settings.kt when the meaning changes."""
+ABOUT = ("""ScamShield AI helps you spot scam messages, fake websites, risky QR codes and suspicious phone numbers from any country, in English and Malay.
+
+# How it decides
+
+On your phone, three signals are combined: a language model trained on scam and everyday messages, a set of written warning signs, and an inspection of any link. The result shows how much each one added. If you choose the ScamShield server, scam.ai adds a separate check that is always labelled as its own.
+
+# What it cannot do
+
+It misses new kinds of scams and sometimes flags honest messages. In our own test on messages kept aside, it rated about 6 in 10 scams as high risk and wrongly did the same for about 1 in 10 honest messages. Use it to slow down and check, not as the final word.
+
+# Not an official service
+
+ScamShield AI is an independent research prototype for the Global Innovation Hackathon Malaysia 2027. It is not run or endorsed by Bank Negara Malaysia, the Securities Commission, PDRM, NSRC, CyberSecurity Malaysia, INTERPOL, scam.ai or any bank.
+
+# Credits
+
+Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the Securities Commission Malaysia, copies by OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next by the Braille Institute (SIL OFL 1.1). SMS Spam Collection by Almeida and Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber by Google (Apache 2.0).""", """ScamShield AI membantu anda mengesan mesej penipuan, laman web palsu, kod QR berisiko dan nombor telefon mencurigakan dari mana-mana negara, dalam bahasa Inggeris dan Melayu.
+
+# Cara ia menilai
+
+Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mesej penipuan dan mesej harian, satu set tanda amaran bertulis, dan pemeriksaan pautan. Keputusan menunjukkan sumbangan setiap satu. Jika anda memilih pelayan ScamShield, scam.ai menambah semakan berasingan yang sentiasa dilabel sebagai miliknya.
+
+# Apa yang ia tidak boleh buat
+
+Ia terlepas jenis penipuan baharu dan kadangkala menandakan mesej jujur. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 6 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai kira-kira 1 daripada 10 mesej jujur. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
+
+# Bukan perkhidmatan rasmi
+
+ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackathon Malaysia 2027. Ia tidak dikendalikan atau disokong oleh Bank Negara Malaysia, Suruhanjaya Sekuriti, PDRM, NSRC, CyberSecurity Malaysia, INTERPOL, scam.ai atau mana-mana bank.
+
+# Penghargaan
+
+Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
+TERMS = ("""Version 2, 27 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+
+# 1. What you are agreeing to
+
+These terms are between you and the publisher of ScamShield AI. By tapping Accept you agree to them and confirm that you have read the privacy policy. If you do not agree, tap Decline and do not use the app. If you are under 18, ask a parent or guardian to read this with you.
+
+# 2. What ScamShield does
+
+It checks messages, links, QR codes and phone numbers that you give it, and gives an estimate of how risky they look with reasons. If you turn on live protection, it also watches for risky changes on your phone. It is free.
+
+# 3. Results are estimates
+
+A low score does not mean something is safe. A high score does not prove that a person or company did anything wrong. ScamShield makes mistakes in both directions. Do not rely on it alone for a decision about money, and check important matters with your bank or the authority concerned.
+
+# 4. Emergencies
+
+ScamShield does not contact your bank, the police or anyone else for you. If you have lost money or shared a code, call your bank and the National Scam Response Centre at 997. If you are in danger, call 999.
+
+# 5. Using it fairly
+
+Check only content you are allowed to have. Do not use ScamShield to harass, defame or spy on anyone, to send false reports, to attack or overload a server, or to break the law. Do not present a score as an official finding.
+
+# 6. Live protection
+
+It is off until you turn it on. While it runs you see a permanent notification. It looks at newly installed apps, open Wi-Fi and a few security settings. It checks incoming messages only if you also allow that in Android settings. Android limits what any app can see, so it cannot find every harmful app or message, and it does not replace Google Play Protect, an antivirus or your own judgement.
+
+# 7. The ScamShield server and scam.ai
+
+If you choose the server, what you check is sent there and may be passed to scam.ai, a separate company with its own terms. A server can be slow, unavailable or limited. The person who runs the server you choose is responsible for it.
+
+# 8. Reports
+
+Reports are anonymous and shown to others only as unverified. Report only what you honestly believe is a scam, and leave out personal details. We may hide or remove any report. A report here is not a police report.
+
+# 9. Official lists
+
+The alert lists belong to Bank Negara Malaysia and the Securities Commission Malaysia and reach you through OpenSanctions under a licence for non-commercial use. They may be incomplete or out of date. A name that is missing from a list is not approved by anyone.
+
+# 10. No warranty, and limits on responsibility
+
+ScamShield is provided as it is. As far as Malaysian law allows, the publisher is not responsible for losses that come from using it, relying on a result, or not being able to use it. Nothing here removes rights you have under the Consumer Protection Act 1999 or other laws that cannot be waived.
+
+# 11. Ending
+
+You can stop at any time by deleting your data in Settings and removing the app. The publisher may stop offering ScamShield or its server.
+
+# 12. Changes
+
+If these terms change in a way that matters, the app shows the new version and asks you to accept it before you continue.
+
+# 13. Law
+
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 2, 27 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+
+# 1. Apa yang anda persetujui
+
+Terma ini adalah antara anda dan penerbit ScamShield AI. Dengan mengetik Terima, anda bersetuju dengannya dan mengesahkan bahawa anda telah membaca dasar privasi. Jika anda tidak bersetuju, ketik Tolak dan jangan gunakan aplikasi ini. Jika anda di bawah 18 tahun, minta ibu bapa atau penjaga membacanya bersama anda.
+
+# 2. Apa yang ScamShield lakukan
+
+Ia menyemak mesej, pautan, kod QR dan nombor telefon yang anda berikan, dan memberi anggaran tahap risiko berserta sebabnya. Jika anda menghidupkan perlindungan langsung, ia turut memerhati perubahan berisiko pada telefon anda. Ia percuma.
+
+# 3. Keputusan ialah anggaran
+
+Skor rendah tidak bermakna sesuatu itu selamat. Skor tinggi tidak membuktikan bahawa seseorang atau syarikat melakukan kesalahan. ScamShield boleh tersilap dalam kedua-dua arah. Jangan bergantung padanya sahaja untuk keputusan berkaitan wang, dan semak perkara penting dengan bank anda atau pihak berkuasa berkenaan.
+
+# 4. Kecemasan
+
+ScamShield tidak menghubungi bank, polis atau sesiapa bagi pihak anda. Jika anda kehilangan wang atau berkongsi kod, hubungi bank anda dan Pusat Respons Scam Kebangsaan di 997. Jika anda dalam bahaya, hubungi 999.
+
+# 5. Penggunaan yang adil
+
+Semak hanya kandungan yang anda dibenarkan miliki. Jangan gunakan ScamShield untuk mengganggu, memfitnah atau mengintip sesiapa, menghantar laporan palsu, menyerang atau membebankan pelayan, atau melanggar undang-undang. Jangan kemukakan skor sebagai penemuan rasmi.
+
+# 6. Perlindungan langsung
+
+Ia dimatikan sehingga anda menghidupkannya. Semasa ia berjalan, anda melihat pemberitahuan kekal. Ia melihat aplikasi yang baru dipasang, Wi-Fi terbuka dan beberapa tetapan keselamatan. Ia menyemak mesej masuk hanya jika anda turut membenarkannya dalam tetapan Android. Android mengehadkan apa yang boleh dilihat oleh aplikasi, jadi ia tidak dapat mengesan setiap aplikasi atau mesej berbahaya, dan ia tidak menggantikan Google Play Protect, antivirus atau pertimbangan anda sendiri.
+
+# 7. Pelayan ScamShield dan scam.ai
+
+Jika anda memilih pelayan, apa yang anda semak dihantar ke situ dan mungkin diserahkan kepada scam.ai, sebuah syarikat berasingan dengan termanya sendiri. Pelayan boleh menjadi perlahan, tidak tersedia atau terhad. Orang yang mengendalikan pelayan pilihan anda bertanggungjawab ke atasnya.
+
+# 8. Laporan
+
+Laporan adalah tanpa nama dan dipaparkan kepada orang lain sebagai belum disahkan sahaja. Laporkan hanya apa yang anda benar-benar percaya sebagai penipuan, dan jangan sertakan butiran peribadi. Kami boleh menyembunyikan atau membuang mana-mana laporan. Laporan di sini bukan laporan polis.
+
+# 9. Senarai rasmi
+
+Senarai amaran adalah milik Bank Negara Malaysia dan Suruhanjaya Sekuriti Malaysia dan sampai kepada anda melalui OpenSanctions di bawah lesen untuk kegunaan bukan komersial. Ia mungkin tidak lengkap atau ketinggalan. Nama yang tiada dalam senarai tidak bermakna ia diluluskan oleh sesiapa.
+
+# 10. Tiada jaminan, dan had tanggungjawab
+
+ScamShield disediakan seadanya. Setakat yang dibenarkan oleh undang-undang Malaysia, penerbit tidak bertanggungjawab atas kerugian akibat menggunakannya, bergantung pada keputusan, atau tidak dapat menggunakannya. Tiada apa di sini menghapuskan hak anda di bawah Akta Perlindungan Pengguna 1999 atau undang-undang lain yang tidak boleh diketepikan.
+
+# 11. Penamatan
+
+Anda boleh berhenti pada bila-bila masa dengan memadam data anda dalam Tetapan dan membuang aplikasi ini. Penerbit boleh berhenti menawarkan ScamShield atau pelayannya.
+
+# 12. Perubahan
+
+Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi baharu dan meminta anda menerimanya sebelum meneruskan.
+
+# 13. Undang-undang
+
+Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
+POLICY = ("""Version 2, 27 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+
+# In short
+
+There are no accounts, no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server. Live protection never uploads anything.
+
+# What stays on your phone
+
+Scans you save, reports and warnings, encrypted with a key held by Android. Scans you do not save are deleted after a day. Warnings from live protection are deleted after 7 days. Pictures you pick are read on the phone and not stored. The app is excluded from Android backups.
+
+# Live protection
+
+If you turn it on, ScamShield looks at the apps you installed and where they came from, which of them can read the screen or administer the phone, whether the Wi-Fi is open, the screen lock, USB debugging and the date of the last security update. If you also allow notification access, it reads the text of incoming message notifications to look for scams. An ordinary message is forgotten at once. A message that looks like a scam is kept, encrypted, so you can see why. None of this leaves the phone, whatever you chose under Where checks run.
+
+# If you choose the ScamShield server
+
+The text, link, number or code you check is sent over an encrypted connection to the server address you set. The server works out a result and sends it back. It does not store or log what you checked. It keeps your internet address in memory for about a minute to stop abuse. Wi-Fi codes, which contain a password, are always read on the phone instead.
+
+The server may pass on parts of a check:
+
+scam.ai receives the text, link or number, the country and your app language, to look for scam signs. It may open a link in its own sealed browser. Card, IC and account numbers and one-time codes that we recognise are blanked first, and scam.ai is asked not to keep the check. We cannot recognise everything, so do not check text you would not want another company to see. scam.ai has its own privacy policy.
+
+The public domain registry is asked how old a website's name is. It sees the name only.
+
+# Reports
+
+A report holds the item, the scam type, your note and a random number made by the app, which lets the server count one phone once. The random number is stored only in scrambled form, and the item is encrypted. There is no name, phone number or email in it. Reports are kept for up to 12 months. You can delete all of yours in Settings.
+
+# Official lists
+
+Once a day the app downloads the Bank Negara and Securities Commission lists. Bank Negara and OpenSanctions see your internet address, as any website does. Nothing about you or your scans is sent.
+
+# Google ML Kit
+
+QR codes and text in pictures are read on the phone by Google ML Kit. Google says ML Kit may send it technical data such as the device model and performance figures, never the picture.
+
+# Permissions
+
+Camera: only while the QR scanner is open. Notifications: to warn you. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists and the server. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+
+# Your rights
+
+You can see, delete or stop anything at any time in Settings, and withdraw notification access in Android settings. Under the Personal Data Protection Act you can ask the publisher for access to personal data, for a correction, or to stop its use. Because nothing is tied to your name, we may be unable to find data as yours except through the random number on your phone.
+
+# Security
+
+Data on the phone is encrypted, connections must use HTTPS, and reports are encrypted on the server. No system is perfect. If a breach affects you, the publisher will tell you and the Commissioner as the law requires.
+
+# Changes
+
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 2, 27 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+
+# Ringkasnya
+
+Tiada akaun, tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield. Perlindungan langsung tidak pernah memuat naik apa-apa.
+
+# Apa yang kekal di telefon anda
+
+Imbasan yang anda simpan, laporan dan amaran, disulitkan dengan kunci yang dipegang oleh Android. Imbasan yang tidak disimpan dipadam selepas sehari. Amaran daripada perlindungan langsung dipadam selepas 7 hari. Gambar yang anda pilih dibaca di telefon dan tidak disimpan. Aplikasi ini dikecualikan daripada sandaran Android.
+
+# Perlindungan langsung
+
+Jika anda menghidupkannya, ScamShield melihat aplikasi yang anda pasang dan sumbernya, yang mana boleh membaca skrin atau mentadbir telefon, sama ada Wi-Fi terbuka, kunci skrin, penyahpepijatan USB dan tarikh kemas kini keselamatan terakhir. Jika anda turut membenarkan akses pemberitahuan, ia membaca teks pemberitahuan mesej masuk untuk mencari penipuan. Mesej biasa dilupakan serta-merta. Mesej yang kelihatan seperti penipuan disimpan dengan penyulitan supaya anda boleh melihat sebabnya. Tiada satu pun meninggalkan telefon, walau apa pun pilihan anda di bawah Di mana semakan dibuat.
+
+# Jika anda memilih pelayan ScamShield
+
+Teks, pautan, nombor atau kod yang anda semak dihantar melalui sambungan yang disulitkan ke alamat pelayan yang anda tetapkan. Pelayan mengira keputusan dan menghantarnya kembali. Ia tidak menyimpan atau merekod apa yang anda semak. Ia menyimpan alamat internet anda dalam memori selama kira-kira seminit untuk menghalang penyalahgunaan. Kod Wi-Fi, yang mengandungi kata laluan, sentiasa dibaca di telefon.
+
+Pelayan mungkin menyerahkan sebahagian semakan:
+
+scam.ai menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC, akaun dan kod sekali guna yang kami kenali dikosongkan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
+
+Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
+
+# Laporan
+
+Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat oleh aplikasi, yang membolehkan pelayan mengira satu telefon sekali sahaja. Nombor rawak itu disimpan dalam bentuk tersulit sahaja, dan item itu disulitkan. Tiada nama, nombor telefon atau e-mel di dalamnya. Laporan disimpan sehingga 12 bulan. Anda boleh memadam semua laporan anda dalam Tetapan.
+
+# Senarai rasmi
+
+Sekali sehari aplikasi memuat turun senarai Bank Negara dan Suruhanjaya Sekuriti. Bank Negara dan OpenSanctions melihat alamat internet anda, seperti mana-mana laman web. Tiada maklumat tentang anda atau imbasan anda dihantar.
+
+# Google ML Kit
+
+Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyatakan ML Kit mungkin menghantar data teknikal seperti model peranti dan angka prestasi, bukan gambar.
+
+# Kebenaran
+
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai dan pelayan. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+
+# Hak anda
+
+Anda boleh melihat, memadam atau menghentikan apa-apa pada bila-bila masa dalam Tetapan, dan menarik balik akses pemberitahuan dalam tetapan Android. Di bawah Akta Perlindungan Data Peribadi, anda boleh meminta penerbit memberi akses kepada data peribadi, membetulkannya, atau menghentikan penggunaannya. Oleh kerana tiada apa dikaitkan dengan nama anda, kami mungkin tidak dapat mencari data sebagai milik anda kecuali melalui nombor rawak di telefon anda.
+
+# Keselamatan
+
+Data di telefon disulitkan, sambungan mesti menggunakan HTTPS, dan laporan disulitkan di pelayan. Tiada sistem yang sempurna. Jika pelanggaran data menjejaskan anda, penerbit akan memaklumkan anda dan Pesuruhjaya seperti yang dikehendaki undang-undang.
+
+# Perubahan
+
+Jika dasar ini berubah dengan cara yang penting, aplikasi memaparkannya dan meminta persetujuan anda sekali lagi.""")
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Database.kt
+package com.scamshield.ai.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
+
+/** content and analysis are AES-GCM sealed; only the score and labels needed for lists are readable. */
+@Entity(tableName = "scans", indices = [Index("createdAt"), Index("saved")])
+data class ScanEntity(
+    @PrimaryKey val id: String, val type: String, val level: String, val score: Int, val category: String, val createdAt: Long, val saved: Boolean, val origin: String,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val content: ByteArray, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val analysis: ByteArray,
+) {
+    override fun equals(other: Any?) = other is ScanEntity && other.id == id && other.saved == saved
+    override fun hashCode() = id.hashCode()
+}
+
+/** A row from an official public alert list. siteKey is a site, or "tel:" and an international number. */
+@Entity(tableName = "alerts", indices = [Index("siteKey"), Index("name")])
+data class AlertEntity(@PrimaryKey val key: String, val name: String, val website: String, val siteKey: String, val source: String, val addedOn: String, val fetchedAt: Long)
+
+@Entity(tableName = "reports")
+data class ReportEntity(
+    @PrimaryKey val id: String, val kind: String, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val value: ByteArray, val category: String,
+    @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val note: ByteArray, val region: String, val createdAt: Long, val state: String,
+) {
+    override fun equals(other: Any?) = other is ReportEntity && other.id == id && other.state == state
+    override fun hashCode() = id.hashCode()
+}
+
+/** Something live protection warned about. ref is a scan id for messages and a package name for apps. */
+@Entity(tableName = "events", indices = [Index("createdAt")])
+data class EventEntity(@PrimaryKey val id: String, val kind: String, val label: String, val ref: String, val category: String, val level: String, val createdAt: Long)
+
+data class SourceInfo(val source: String, val names: Int, val fetchedAt: Long)
+data class LevelCount(val level: String, val n: Int)
+data class CategoryCount(val category: String, val n: Int)
+
+@Dao
+interface ScanDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: ScanEntity)
+    @Query("SELECT * FROM scans WHERE id = :id") suspend fun get(id: String): ScanEntity?
+    @Query("SELECT * FROM scans WHERE saved = 1 ORDER BY createdAt DESC LIMIT :limit") fun saved(limit: Int): Flow<List<ScanEntity>>
+    @Query("UPDATE scans SET saved = :saved WHERE id = :id") suspend fun setSaved(id: String, saved: Boolean)
+    @Query("DELETE FROM scans WHERE id = :id") suspend fun delete(id: String)
+    @Query("DELETE FROM scans") suspend fun deleteAll()
+    @Query("DELETE FROM scans WHERE saved = 0 AND createdAt < CASE WHEN origin = 'GUARD' THEN :alertsBefore ELSE :before END") suspend fun purge(before: Long, alertsBefore: Long)
+    @Query("SELECT level, COUNT(*) AS n FROM scans WHERE saved = 1 GROUP BY level") fun levels(): Flow<List<LevelCount>>
+    @Query("SELECT category, COUNT(*) AS n FROM scans WHERE saved = 1 AND category != 'none' GROUP BY category ORDER BY n DESC") fun categories(): Flow<List<CategoryCount>>
+}
+
+@Dao
+interface AlertDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putAll(e: List<AlertEntity>)
+    @Query("DELETE FROM alerts WHERE source = :source") suspend fun clear(source: String)
+    @Transaction suspend fun replace(source: String, e: List<AlertEntity>) { clear(source); putAll(e) }
+    @Query("SELECT * FROM alerts WHERE siteKey IN (:keys) AND siteKey != ''") suspend fun bySite(keys: List<String>): List<AlertEntity>
+    @Query("SELECT * FROM alerts WHERE name LIKE '%' || :q || '%' OR website LIKE '%' || :q || '%' GROUP BY name ORDER BY name LIMIT 60") suspend fun search(q: String): List<AlertEntity>
+    @Query("SELECT source, COUNT(DISTINCT name) AS names, MAX(fetchedAt) AS fetchedAt FROM alerts GROUP BY source") fun sources(): Flow<List<SourceInfo>>
+    @Query("SELECT * FROM alerts WHERE addedOn != '' GROUP BY name ORDER BY addedOn DESC, name LIMIT :limit") fun newest(limit: Int): Flow<List<AlertEntity>>
+}
+
+@Dao
+interface ReportDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: ReportEntity)
+    @Query("SELECT * FROM reports ORDER BY createdAt DESC") fun all(): Flow<List<ReportEntity>>
+    @Query("SELECT * FROM reports WHERE state = 'QUEUED'") suspend fun queued(): List<ReportEntity>
+    @Query("UPDATE reports SET state = :state WHERE id = :id") suspend fun setState(id: String, state: String)
+    @Query("DELETE FROM reports") suspend fun deleteAll()
+}
+
+@Dao
+interface EventDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(e: EventEntity)
+    @Query("SELECT * FROM events ORDER BY createdAt DESC LIMIT 50") fun recent(): Flow<List<EventEntity>>
+    @Query("DELETE FROM events WHERE createdAt < :before") suspend fun purge(before: Long)
+    @Query("DELETE FROM events") suspend fun deleteAll()
+}
+
+/** Version 2 added live protection alerts. Scans and reports from version 1 are kept. */
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `events` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `label` TEXT NOT NULL, `ref` TEXT NOT NULL, `category` TEXT NOT NULL, `level` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_events_createdAt` ON `events` (`createdAt`)")
+    }
+}
+
+@Database(entities = [ScanEntity::class, AlertEntity::class, ReportEntity::class, EventEntity::class], version = 2, exportSchema = true)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun scans(): ScanDao
+    abstract fun alerts(): AlertDao
+    abstract fun reports(): ReportDao
+    abstract fun events(): EventDao
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Repositories.kt
+package com.scamshield.ai.data
+
+import com.scamshield.ai.data.remote.*
+import com.scamshield.engine.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ScanType(val api: String) { MESSAGE("message"), URL("url"), QR("qr"), PHONE("phone") }
+/** Where the result came from. GUARD is live protection, which always runs on the phone. */
+enum class Origin { DEVICE, SERVER, GUARD }
+data class Scan(val id: String, val type: String, val content: String, val analysis: Analysis, val createdAt: Long, val saved: Boolean, val origin: Origin)
+
+/** The chosen server did not give a result. The app says so instead of quietly checking somewhere else. */
+class ServerException(val kind: Kind) : Exception(kind.name) { enum class Kind { OFFLINE, BUSY, FAILED } }
+
+/** Remote analysis, separated so repositories can be tested without a network. */
+interface RemoteAnalyzer {
+    suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse
+    suspend fun batch(url: String, req: BatchRequest): BatchResponse
+}
+@Singleton class RetrofitAnalyzer @Inject constructor(private val api: ApiProvider) : RemoteAnalyzer {
+    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest) = api.scans(url).analyze(type.api, req)
+    override suspend fun batch(url: String, req: BatchRequest) = api.scans(url).batch(req)
+}
+
+@Singleton
+class ScanRepository @Inject constructor(private val dao: ScanDao, private val alerts: AlertDao, private val crypto: CryptoBox, private val store: SettingsStore, private val remote: RemoteAnalyzer, private val engine: Analyzer) {
+    /** Keys used to match an address against alert lists. Shared platforms are matched by full page, never by domain. */
+    fun siteKey(url: String): String {
+        val p = engine.urlAnalyzer.parse(url)
+        if (!p.ok) return ""
+        val shared = p.domain in SHARED || p.domain in engine.d.shorteners || engine.d.brands.any { b -> b.domains.any { p.host == it || p.host.endsWith(".$it") } }
+        return if (shared) (p.host.removePrefix("www.") + p.path.trimEnd('/').lowercase()).takeIf { p.path.trim('/').isNotEmpty() }.orEmpty() else p.domain
+    }
+    fun phoneKey(number: String, home: String = "MY"): String = engine.phoneAnalyzer.analyze(number, home).let { if (it.valid && it.kind != "short_code") "tel:${it.e164}" else "" }
+
+    private suspend fun localIntel(type: ScanType, content: String, home: String): Intel {
+        val keys = when (type) {
+            ScanType.PHONE -> listOf(phoneKey(content, home))
+            ScanType.URL -> listOf(siteKey(content))
+            else -> TextFeatures.URL.findAll(TextFeatures.clean(content).text).map { siteKey(it.value) }.take(5).toList()
+        }.filter { it.isNotEmpty() }
+        val hits = if (keys.isEmpty()) emptyList() else alerts.bySite(keys)
+        return Intel(confirmed = hits.distinctBy { it.name }.take(3).map { ConfirmedMatch(it.source, it.name) })
+    }
+
+    private suspend fun onDevice(type: ScanType, content: String, home: String): Analysis = withContext(Dispatchers.Default) {
+        val intel = localIntel(type, content, home)
+        when (type) { ScanType.MESSAGE -> engine.message(content, intel); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel); ScanType.PHONE -> engine.phone(content, intel, home = home) }
+    }
+
+    private suspend fun <T> server(f: suspend () -> T): T = try { f() }
+        catch (e: HttpException) { throw ServerException(if (e.code() == 429) ServerException.Kind.BUSY else ServerException.Kind.FAILED) }
+        catch (_: IOException) { throw ServerException(ServerException.Kind.OFFLINE) }
+        catch (_: SerializationException) { throw ServerException(ServerException.Kind.FAILED) }
+        catch (_: IllegalArgumentException) { throw ServerException(ServerException.Kind.FAILED) }
+
+    /**
+     * Runs one check in the place the user chose. With the server chosen, nothing is analysed on the phone and a failure
+     * throws [ServerException]. forceDevice is set only when the user asks for a check on the phone after such a failure.
+     */
+    suspend fun analyze(type: ScanType, content: String, language: String = "auto", ui: String = "en", forceDevice: Boolean = false): Scan {
+        val s = store.settings.first()
+        // A Wi-Fi code holds a password, so it never leaves the phone.
+        val onServer = s.usesServer && !forceDevice && !(type == ScanType.QR && QrAnalyzer.classify(content).kind == "wifi")
+        var result = if (onServer) server { remote.analyze(s.serverUrl, type, AnalyzeRequest(content, ui, s.homeRegion)).result } else onDevice(type, content, s.homeRegion)
+        if (type == ScanType.MESSAGE && (language == "other" || otherScript(content))) result = result.copy(confidence = "low", details = result.details + ("language" to "unsupported"))
+        return keep(type, content, result, s.autoSave, if (onServer) Origin.SERVER else Origin.DEVICE)
+    }
+
+    /** Several links or numbers at once, in the order they were typed. */
+    suspend fun analyzeMany(type: ScanType, items: List<String>, ui: String = "en"): List<Scan> {
+        require(type == ScanType.URL || type == ScanType.PHONE)
+        val s = store.settings.first(); val list = items.distinct().take(Batch.MAX)
+        if (!s.usesServer) return list.map { keep(type, it, onDevice(type, it, s.homeRegion), s.autoSave, Origin.DEVICE) }
+        return server { remote.batch(s.serverUrl, BatchRequest(type.api, list, ui, s.homeRegion)).items }.map { keep(type, it.content, it.result, s.autoSave, Origin.SERVER) }
+    }
+
+    /** Live protection: always on the phone, and stored only when it is worth a warning. */
+    suspend fun guard(text: String): Scan? {
+        val a = onDevice(ScanType.MESSAGE, text, store.settings.first().homeRegion)
+        return if (a.level == "high" || a.level == "critical") keep(ScanType.MESSAGE, text, a, false, Origin.GUARD) else null
+    }
+
+    private suspend fun keep(type: ScanType, content: String, a: Analysis, saved: Boolean, origin: Origin) =
+        Scan(UUID.randomUUID().toString(), type.api, content, a, System.currentTimeMillis(), saved, origin).also { dao.put(seal(it)) }
+
+    private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)))
+    /** Version 1 had more kinds of origin. They all map to one of today's. */
+    private fun origin(v: String) = Origin.entries.firstOrNull { it.name == v } ?: if (v.startsWith("CLOUD") || v == "EDGE") Origin.SERVER else Origin.DEVICE
+    private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, origin(e.origin)) }.getOrNull()
+
+    suspend fun get(id: String): Scan? = withContext(Dispatchers.IO) { dao.get(id)?.let(::open) }
+    fun history(limit: Int = 500): Flow<List<Scan>> = dao.saved(limit).map { l -> withContext(Dispatchers.Default) { l.mapNotNull(::open) } }
+    val levels: Flow<Map<String, Int>> = dao.levels().map { l -> l.associate { it.level to it.n } }
+    suspend fun setSaved(id: String, saved: Boolean) = dao.setSaved(id, saved)
+    suspend fun delete(id: String) = dao.delete(id)
+    suspend fun deleteAll() = dao.deleteAll()
+    suspend fun purgeUnsaved() = System.currentTimeMillis().let { dao.purge(it - DAY, it - 7 * DAY) }
+
+    companion object {
+        const val DAY = 24 * 3600_000L
+        /** The model knows English and Malay. Mostly Chinese, Tamil or other scripts means the score deserves little trust. */
+        fun otherScript(t: String): Boolean { val letters = t.filter { it.isLetter() }; return letters.length >= 6 && letters.count { Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN } > letters.length * .4 }
+        fun filter(all: List<Scan>, query: String, type: String?, level: String?) = all.filter {
+            (type == null || it.type == type) && (level == null || it.analysis.level == level) && (query.isBlank() || it.content.contains(query.trim(), true))
+        }
+        val SHARED = setOf("facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee")
+    }
+}
+
+/** Official alert lists only. User reports and model results never end up here. */
+@Singleton
+class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val feed: AlertFeed, private val scans: ScanRepository) {
+    val sources: Flow<Map<OfficialList, SourceInfo>> = alerts.sources().map { l -> OfficialList.entries.mapNotNull { o -> l.firstOrNull { it.source == o.source }?.let { o to it } }.toMap() }
+    fun newest(limit: Int) = alerts.newest(limit)
+    suspend fun search(q: String) = alerts.search(q.trim())
+
+    /** Downloads one list. Nothing about the user or their scans is sent. Returns the number of names. */
+    suspend fun sync(list: OfficialList): Int = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val got = feed.download(list).filter { it.name.isNotBlank() }
+        if (got.isEmpty()) throw IOException("empty list")   // keep the copy we have
+        alerts.replace(list.source, rows(list, got, now))
+        got.distinctBy { it.name }.size
+    }
+
+    fun rows(list: OfficialList, got: List<AlertEntry>, now: Long): List<AlertEntity> = got.flatMap { a ->
+        val name = a.name.trim()
+        val sites = a.websites.filter { it.isNotBlank() }.map { it.trim() to scans.siteKey(it) } + a.phones.map { it.trim() to scans.phoneKey(it) }.filter { it.second.isNotEmpty() }
+        sites.ifEmpty { listOf("" to "") }.map { (shown, key) -> AlertEntity("${list.source}|$name|$shown", name, shown, key, list.source, a.addedOn, now) }
+    }
+
+    suspend fun status(url: String): SystemStatus = api.plain(url).status()
+    fun normalise(url: String) = api.normalise(url)
+}
+
+@Singleton
+class ReportRepository @Inject constructor(private val dao: ReportDao, private val crypto: CryptoBox, private val api: ApiProvider, private val store: SettingsStore) {
+    val all = dao.all()
+    /** Returns true when the report will be uploaded, false when it stays on this phone because the server is not in use. */
+    suspend fun submit(kind: String, value: String, category: String, note: String): Boolean {
+        val upload = store.settings.first().usesServer
+        dao.put(ReportEntity(UUID.randomUUID().toString(), kind, crypto.seal(value), category, crypto.seal(note), "", System.currentTimeMillis(), if (upload) "QUEUED" else "LOCAL"))
+        return upload
+    }
+    /** Returns false if some reports should be retried later. */
+    suspend fun upload(): Boolean {
+        val s = store.settings.first(); if (!s.usesServer) return true
+        var ok = true
+        for (r in dao.queued()) try {
+            api.plain(s.serverUrl).report(ReportRequest(store.installId(), r.kind, crypto.open(r.value), r.category, crypto.open(r.note))); dao.setState(r.id, "SENT")
+        } catch (e: HttpException) { if (e.code() in 400..499 && e.code() != 429) dao.setState(r.id, "REJECTED") else ok = false } catch (_: IOException) { ok = false }
+        return ok
+    }
+    /** Asks the server to erase every report this phone sent, then clears the list. False when the server did not answer. */
+    suspend fun forget(): Boolean {
+        val s = store.settings.first(); val sent = dao.all().first().any { it.state == "SENT" }
+        if (sent && s.serverUrl.isNotBlank()) try { api.plain(s.serverUrl).forget(ForgetRequest(store.installId())) } catch (_: HttpException) { return false } catch (_: IOException) { return false }
+        dao.deleteAll(); return true
+    }
+    suspend fun deleteAll() = dao.deleteAll()
+}
