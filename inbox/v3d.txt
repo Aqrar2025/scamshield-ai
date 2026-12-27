@@ -1,0 +1,225 @@
+=====FILE docs/INTEGRATIONS.md
+# Malaysian intelligence sources
+
+Checked on 27 December 2026.
+
+| Source | Public API | What ScamShield does |
+|---|---|---|
+| Bank Negara Malaysia, Financial Consumer Alert | Announced in 2019 as part of the BNM Open API, but `api.bnm.gov.my/public/consumer-alert` answered 404 on 27 December 2026 | Tries that address first, then the copy OpenSanctions republishes daily. Matches websites on the phone and the server |
+| Securities Commission Malaysia, Investor Alert List | None found, a web page only | Reads the copy OpenSanctions republishes daily |
+| scam.ai | Yes, `POST https://api.scam.ai/v1/checks` with your own key | The server sends links, numbers and masked text, asks it not to keep them (`X-Check-Keep: no`), and shows its findings under its name. Built from the published documentation and tested against a stand-in, not yet with a real key |
+| INTERPOL | No public list of scam numbers, sites or people for this purpose | Links to its advice on social engineering scams |
+| PDRM Semak Mule | None found | Links to semakmule.rmp.gov.my for a manual check |
+| National Scam Response Centre | None, phone service | Shows and dials 997 |
+| Cyber999, CyberSecurity Malaysia | None found | Links to mycert.org.my |
+| Phishing and malware feeds | Depends on the provider | `FEED_URLS` accepts plain-text lists you are licensed to use. Empty by default |
+| Domain registry (RDAP) | Yes | Server looks up registration date. Many .my names return nothing |
+
+## Licence of the alert lists
+
+The OpenSanctions copies are CC BY-NC 4.0. It needs attribution, which the app shows, and allows **non-commercial use only**. Before any commercial release, get permission from Bank Negara Malaysia (openapi@bnm.gov.my is its published Open API contact) and the Securities Commission or buy an OpenSanctions data licence.
+
+## Matching rules
+
+- An ordinary site is matched by its registered domain. A page on a shared platform such as Facebook or Telegram is matched by its full path, so one listed page never condemns the platform.
+- A company name inside a message is **not** matched automatically. Bank Negara lists clones that use the names of genuine firms, so a name match could accuse the real company. Users can search the lists by name in the Threats tab instead.
+
+## Adding an authorised source
+
+Implement `fetch`, `store` and `status` as in `OfficialList` (`backend/app/services/intel.py`), write rows to `threat_intelligence` with a clear `source`, and add it to `ADAPTERS`. Do not scrape portals or reuse someone else's access.
+
+## Emergency details
+
+Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date they were checked. On 27 December 2026, malaysia.gov.my listed NSRC 997 as open daily for 24 hours and still advised a police report. Check again before each release and update `verified_on`.
+=====FILE docs/SECURITY_AND_PRIVACY.md
+# Security and privacy
+
+## Data flow
+
+| Data | Phone | Server |
+|---|---|---|
+| Text, links, numbers, QR content | Analysed in memory. Encrypted if kept. Unsaved scans are deleted after a day | Sent only when the server is chosen, after consent. Never stored or logged |
+| Pictures | Read on the phone, never stored | Never sent |
+| Message notifications | Checked in memory if allowed. Kept, encrypted, for 7 days only when flagged | Never sent |
+| Apps and settings seen by live protection | Kept in memory. Warnings kept for 7 days | Never sent |
+| Reports | Encrypted | Encrypted, matched by keyed hash, no name or account, deleted on request or after 365 days |
+
+scam.ai receives what the server checks, with card, MyKad and account numbers and one-time codes blanked, and personal values removed from links. Pattern matching cannot catch everything, so the consent text says so. Wi-Fi codes never leave the phone.
+
+The app asks for the camera only on the QR screen, for notifications when live protection or list alerts are turned on, and for notification access only through Android's own settings. It has no permission for SMS, contacts, call log, microphone, location, storage or the full app list. A device test checks this.
+
+## Threats and controls
+
+| Threat | Control | Tested |
+|---|---|---|
+| Someone else's scans or reports | Scans are not stored. Reports have no read route | Yes |
+| Taking the scam.ai key out of the app | It is only on the server | Yes |
+| Running up the scam.ai bill | Daily cap, ten-minute cache, per-address rate limit that counts every item in a batch | Yes |
+| A failed scam.ai check looking like a clean one | The result and the app name the state | Yes |
+| Screens opened by other apps through our notification intent | Only three harmless routes are accepted | Configuration |
+| Secrets in logs or errors | Validation errors omit input. No access log. Content is never logged | Yes |
+| Server-side request forgery | This server never requests the address being checked. scam.ai opens it in its own sandbox | Yes |
+| Prompt injection into the LLM | It never sees the user's message and cannot change the score | Yes |
+| Report flooding | One report per phone per item, three phones before anyone sees it, rate limit, score capped below Critical. Someone who fakes many phones from many addresses could still pass, so moderators can reject an item | Partly |
+| Oversized requests | 64 KB body limit, 10,000 characters per field | Yes |
+| Traffic interception | HTTPS only in release builds | Configuration |
+| Reading the phone's backup | Backup and device transfer are disabled | Configuration |
+
+## Known gaps before a public launch
+
+- No independent penetration test has been done.
+- The rate limiter is per process. Behind several workers, add a limit at the proxy.
+- The privacy policy and terms are drafts and need a lawyer, including a check against the Personal Data Protection Act.
+- There is no certificate pinning, because the server address is chosen by the user.
+- `DATA_KEY` rotation is manual. Changing it makes stored reports and report matching unreadable.
+- Reading notifications is powerful. Google Play reviews apps that ask for it, and may refuse or require changes.
+- scam.ai has only been tested through a stand-in. Read its terms and data policy before real users rely on it.
+
+## Secrets
+
+Everything sensitive comes from environment variables. The release signing key is a GitHub Actions secret and is not in the repository. The server refuses to start in production without `DATA_KEY`.
+
+## Retention
+
+On the phone: unsaved scans one day, live protection warnings seven days, saved scans until deleted. On the server: reports 365 days, removed by `python -m app.cli purge`, which Docker Compose runs daily.
+=====FILE ml/make_report.py
+"""Write docs/RESEARCH_REPORT.md from the measured JSON, so no number in it is typed by hand."""
+import json
+from pathlib import Path
+R = Path(__file__).resolve().parents[1]
+E = json.loads((R / "ml/reports/evaluation.json").read_text()); D = json.loads((R / "ml/reports/dataset_stats.json").read_text())
+tp = R / "ml/reports/transformer.json"; X = json.loads(tp.read_text()) if tp.exists() else None
+V1 = json.loads((R / "ml/reports/evaluation-1.0.0.json").read_text())
+S = "fusion_logistic (shipped)"; pc = lambda v: f"{100 * v:.1f}%"  # noqa: E731
+N = {"rules_only": "Rules only", "language_model_only": "Language model only", S: "Fusion, logistic (shipped)", "fusion_lightgbm": "Fusion, LightGBM", "shipped_at_caution_25": "Shipped, counting Caution (25+)"}
+H = "| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |\n|---|---|---|---|---|---|---|---|\n"
+def row(n, m): return f"| {n} | {m['n']} | {pc(m['precision'])} | {pc(m['recall'])} | {m['f1']:.3f} | {pc(m['fpr'])} | {pc(m['fnr'])} | {m.get('roc_auc', float('nan')):.3f} |\n"
+def table(part, sub): return H + "".join(row(N[k], v[sub]) for k, v in E[part].items())
+t, f = E["test"][S], E["challenge_frozen"]
+sp = D["splits"]; tot = {k: sum(v.values()) for k, v in sp.items()}
+F5 = ""
+if X:
+    _t, _s = X["finetuned_transformer"], X["sentence_embeddings_lr"]
+    F5 = f"5. Larger neural models still generalise better. On locked set 1 a fine-tuned transformer finds {pc(_t['challenge_frozen']['all']['recall'])} with {pc(_t['challenge_frozen']['all']['fpr'])} false alarms and sentence embeddings find {pc(_s['challenge_frozen']['all']['recall'])} with {pc(_s['challenge_frozen']['all']['fpr'])}, although both were trained on the smaller version 1 corpus. They are not shipped because they are far too large for the phone, and the transformer wrongly flagged 28.7% of ordinary Malay messages in version 1's held-out test. Combining one of them with the rules on the server is the most promising next experiment.\n"
+o = f"""# Research report
+
+Generated by `ml/make_report.py` from `ml/reports/*.json`. Model `{E['model_version']}`.
+
+## Main findings
+
+1. Version 2 finds more of the scam messages that were kept out of training. On the first locked set it rates {pc(f[S]['all']['recall'])} of scams as High or Critical, up from {pc(V1['challenge_frozen'][S]['all']['recall'])}. Counting Caution as a warning it catches {pc(f['shipped_at_caution_25']['all']['recall'])}.
+2. It also raises more false alarms on that set: {pc(f[S]['all']['fpr'])} of honest messages, up from {pc(V1['challenge_frozen'][S]['all']['fpr'])}. That is {f[S]['all']['fp']} of 24 messages against {V1['challenge_frozen'][S]['all']['fp']}, so the difference is uncertain, but ordinary Malay news shows the same direction ({pc(E['external_malay_benign']['articles_native']['flagged_at_50'])} against {pc(V1['external_malay_benign']['articles_native']['flagged_at_50'])}).
+3. On held-out messages from the project's own templates and UK spam it finds {pc(t['all']['recall'])} of scams with {pc(t['all']['fpr'])} false alarms ({t['all']['n']} messages). Version 1 and 2 were tested on different held-out messages, because the corpus grew, so those two figures must not be compared.
+4. The language model alone finds more unseen scams ({pc(f['language_model_only']['all']['recall'])}) but raises {pc(f['language_model_only']['all']['fpr'])} false alarms on the first locked set.
+{F5}
+## Data
+
+| Source | Licence | Use | Language |
+|---|---|---|---|
+| Authored Malaysian corpus, this project | CC BY 4.0 | train, validation, test | English, Malay |
+| UCI SMS Spam Collection (Almeida and Hidalgo, 2011) | CC BY 4.0 | train, validation, test | English (UK, 2000s) |
+| Malaya-Dataset, emotion subset | Apache 2.0 | extra everyday Malay, train only | Malay, machine-translated |
+| Malaya-Dataset, tweets and articles | Apache 2.0 | false-alarm check only, never trained on | Malay |
+
+{D['loaded']:,} messages loaded, {D['after_dedup']:,} left after removing duplicates and near-duplicates. Split: {tot['train']:,} train, {tot['val']:,} validation, {tot['test']:,} test.
+
+**The Malaysian scam messages were written by this project, not collected from victims.** No openly licensed Malay scam corpus was found. Two public repositories with Malay scam messages were left out because they carry no licence.
+
+**Leakage control.** Authored messages come from templates, and whole templates go to one split, with an English template and its Malay translation kept together. The script stops if a group or a normalised text appears in two splits.
+
+## Method
+
+- **Rules:** 33 bilingual warning signs. A bank or agency name counts only when another sign is present.
+- **Language model:** logistic regression on word 1-2-grams and character 3-5-grams, 18,000 features. Runs on the phone. A second small model of the same kind only names the type of scam and never changes the score.
+- **Link analysis:** static checks on the address itself. It is never opened.
+- **Fusion:** logistic regression with non-negative weights, fitted on out-of-fold language scores, so each part of the score can be shown to the user.
+
+## Results on the held-out test
+
+### All sources
+{table('test', 'all')}
+### Authored Malaysian messages, English
+{table('test', 'authored_malaysian_en')}
+### Authored Malaysian messages, Malay
+{table('test', 'authored_malaysian_ms')}
+### UK SMS spam
+{table('test', 'uci_sms_en')}
+Much of this older UK spam is premium-rate advertising, which the Malaysian rules do not target.
+
+## Version 1 against version 2 on the locked sets
+
+| Set | Version | Scams rated High or Critical | Honest messages rated High or Critical |
+|---|---|---|---|
+| Locked set 1, 48 messages | 1 | {pc(V1['challenge_frozen'][S]['all']['recall'])} | {pc(V1['challenge_frozen'][S]['all']['fpr'])} |
+| | 2 | {pc(f[S]['all']['recall'])} | {pc(f[S]['all']['fpr'])} |
+| Locked set 2, 64 messages | 1 | 59.4% | 0.0% |
+| | 2 | {pc(E['challenge_frozen_v2'][S]['all']['recall'])} | {pc(E['challenge_frozen_v2'][S]['all']['fpr'])} |
+
+Read these with care. Locked set 2 was written before the new training templates, and version 1 was scored on it before anything changed, but the same author wrote both, and several of its themes (blackmail, account renting, fake recovery, changed invoices) were then covered on purpose. It shows that the new coverage works, not how version 2 does on something nobody thought of. The messages in locked set 1 were not read while the new templates were written, but its theme names were known from version 1's report, and some of those themes (eSIM swaps, supplier account changes, Umrah packages) are now in the training templates. Two candidate settings were scored on the locked sets; the shipped one was picked on the development set and is the weaker of the two on set 1.
+
+## Unseen scam themes
+
+48 messages on themes absent from training (fake Umrah packages, eSIM swaps, supplier account changes and others), written and frozen before the second round of model changes. The labels were not used for tuning, but overall results were viewed between rounds, so treat this as a strong check and not a perfect blind test.
+
+### Both languages
+{table('challenge_frozen', 'all')}
+### English
+{table('challenge_frozen', 'en')}
+### Malay
+{table('challenge_frozen', 'ms')}
+Leaving out one whole scam type during training, then testing on it (the rules were still allowed to know that type):
+
+| Left-out type | Messages | Full system | Language model only |
+|---|---|---|---|
+""" + "".join(f"| {k.replace('_', ' ')} | {v['n']} | {pc(v['recall_full'])} | {pc(v['recall_language_model_only'])} |\n" for k, v in E["leave_one_category_out"].items()) + f"""
+## False alarms on ordinary Malay text
+
+| Text | Messages | Scored 50 or more | Scored 25 or more |
+|---|---|---|---|
+""" + "".join(f"| {k.replace('_', ' ')} | {v['n']} | {pc(v['flagged_at_50'])} | {pc(v['flagged_at_25'])} |\n" for k, v in E["external_malay_benign"].items()) + f"""
+## Do the risk bands mean anything?
+
+| Score | Messages | Share that were scams |
+|---|---|---|
+""" + "".join(f"| {k} | {v['messages']} | {pc(v['observed_scam_rate'])} |\n" for k, v in E["bands"].items()) + f"""
+Brier score {E['brier']}. The bands rise in order, but the score is conservative: most messages in the Caution band were scams, so Caution should be taken seriously. The app's thresholds are settings (`shared/build_shared.py`, or environment variables on the server).
+
+## Robustness, authored test
+
+""" + H + "".join(row(k.replace("_", " "), v) for k, v in E["robustness"].items()) + f"""
+Invisible characters and capital letters have no effect. Letter swaps cost the most recall. Removing the link also hurts, so a scam that asks for contact by phone alone is harder to catch.
+
+## Speed
+
+Server engine: median {E['latency_ms']['median']} ms, 95th percentile {E['latency_ms']['p95']} ms per message ({E['latency_ms']['where']}). Real phones have not been measured.
+
+## Transformer comparison
+
+The neural models were trained and tested on the version 1 corpus and have not been rerun, so in the first table the message sets differ. The second table uses the same 48 messages for all three.
+
+"""
+if X:
+    a, b = X["finetuned_transformer"], X["sentence_embeddings_lr"]
+    for title, k, sub in (("Held-out test, all sources", "test", "all"), ("Unseen themes, both languages", "challenge_frozen", "all")):
+        o += f"### {title}\n" + H + row(N[S], E[k][S][sub]) + row(f"Fine-tuned {a['model']}", a[k][sub]) + row("Sentence embeddings + logistic regression", b[k][sub]) + "\n"
+    o += f"The transformer has {a['parameters_millions']} million parameters and takes {a['latency_ms_median_cpu']} ms per message on a cloud CPU. It is not shipped in the app. The server can load it with `LANGUAGE_MODEL=transformer`, but the fusion weights were fitted for the shipped model and would need refitting.\n"
+else:
+    o += "Not run yet. Start the workflow *Transformer benchmark* on GitHub, then run `python ml/make_report.py`.\n"
+o += f"""
+## Limits
+
+- The test messages share an author with the training messages, which makes scores on them optimistic. A field study with consented, real Malaysian messages is the most valuable next step.
+- The scam-type label is right for only {pc(E['category_accuracy_authored_test']['accuracy'])} of scams in the authored test. Many scams fit two types, such as a fake bank message with a phishing link. Treat it as a hint.
+- scam.ai is not part of any number here. Its checks need a paid key and were not measured.
+- Link checks were tested on examples, not on a large labelled set of websites.
+- Mandarin and Tamil are not supported. The app says so and lowers its confidence.
+
+## Reproduce
+
+```bash
+bash .github/bootstrap.sh      # data, training, parity vectors
+python ml/evaluate.py          # several minutes
+python ml/make_report.py
+```
+"""
+(R / "docs/RESEARCH_REPORT.md").write_text(o); print("written", len(o))

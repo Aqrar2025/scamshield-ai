@@ -1,0 +1,412 @@
+=====FILE README.md
+# ScamShield AI
+
+**Detect. Verify. Protect.** A native Android app that explains why a message, link, QR code or phone number looks like a scam, in English and Malay. Checks run on the phone, offline, or on the ScamShield server, which adds scam.ai. Live protection can watch for risky changes in the background, on the phone only.
+
+An independent research prototype for the Global Innovation Hackathon Malaysia 2027. Not run or endorsed by Bank Negara Malaysia, the Securities Commission Malaysia, PDRM, NSRC, CyberSecurity Malaysia, INTERPOL, scam.ai or any bank.
+
+| Folder | Contents |
+|---|---|
+| `android/` | The app (`:app`) and the on-device detection engine (`:engine`) |
+| `backend/` | FastAPI server, PostgreSQL schema, tests |
+| `shared/` | Rules, brands, advice and the trained model, used by both |
+| `ml/` | Dataset, training, evaluation, transformer comparison |
+| `docs/` | [Install](docs/INSTALL.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security and privacy](docs/SECURITY_AND_PRIVACY.md), [integrations](docs/INTEGRATIONS.md), [research report](docs/RESEARCH_REPORT.md), [demo script](docs/DEMO_SCRIPT.md) |
+
+**Get the APK:** download `ScamShield-release.apk` from [Releases](https://github.com/Aqrar2025/scamshield-ai/releases). A release is only published after the unit, emulator and live server tests pass.
+
+**What it cannot do:** it misses new kinds of scams and sometimes flags honest messages. The [research report](docs/RESEARCH_REPORT.md) has the measured numbers, good and bad.
+
+Fonts: Atkinson Hyperlegible Next (SIL OFL 1.1). Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0), Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the Securities Commission Malaysia, copies by OpenSanctions (CC BY-NC 4.0).
+=====FILE docs/API.md
+# API
+
+Interactive reference: `/docs` on a running server. Schema: `/openapi.json`. There are no accounts.
+
+| Method and path | Purpose |
+|---|---|
+| POST `/api/v1/analyze/message`, `/url`, `/qr`, `/phone` | Check `content`. Optional `language` (`en`, `ms`) and `home`, the country assumed for numbers without a code |
+| POST `/api/v1/analyze/batch` | Check up to 20 links or phone numbers: `kind`, `items` |
+| POST `/api/v1/analyze/explain` | Rephrase findings with the optional LLM |
+| GET `/api/v1/official`, `/api/v1/official/search?q=` | Bank Negara and Securities Commission alert lists |
+| POST `/api/v1/reports` | Anonymous report: `install_id`, `kind`, `value`, `category`, `note` |
+| POST `/api/v1/reports/forget` | Delete every report made with an `install_id` |
+| GET `/api/v1/system/status`, `/health` | Model, lists, whether scam.ai is active |
+| GET `/api/v1/guidance/emergency` | 997 steps and sources |
+
+```bash
+curl -s localhost:8000/api/v1/analyze/batch -H 'Content-Type: application/json' \
+  -d '{"kind":"url","items":["http://maybank2u-my.top/pay","https://www.maybank2u.com.my"]}'
+```
+
+`details.scamai` always says whether scam.ai took part: a verdict (`LIKELY_SCAM`, `SUSPICIOUS`, `NO_SCAM_SIGNS`, `INCONCLUSIVE`) or `not_set_up`, `limit`, `no_credit`, `failed`, `not_applicable`.
+
+Highlights use UTF-16 offsets, the unit Android strings use. Errors never repeat what was sent.
+=====FILE docs/ARCHITECTURE.md
+# Architecture
+
+```mermaid
+flowchart LR
+  subgraph Phone["Android phone"]
+    UI["Compose screens"] --> Repo["Repositories"]
+    Guard["Live protection<br/>apps, Wi-Fi, settings, message notifications"] --> Engine
+    Repo --> Engine[":engine module<br/>rules + language model + link checks + fusion"]
+    Repo --> Room[("Room<br/>sealed content")]
+    Repo --> Alerts[("Official lists")]
+  end
+  Repo -. "only if the server is chosen" .-> API
+  subgraph Server["ScamShield server"]
+    API["REST API"] --> PyEngine["Python engine"]
+    API --> PG[("PostgreSQL<br/>lists, anonymous reports")]
+  end
+  API --> ScamAI["scam.ai<br/>text analysis, sandboxed browser"]
+  API --> RDAP["Domain registry (RDAP)"]
+  Alerts -. "daily" .-> Lists["Bank Negara + Securities Commission<br/>copies by OpenSanctions"]
+  PG -. "daily" .-> Lists
+  Shared["shared/detection.json + model.json"] --> Engine
+  Shared --> PyEngine
+```
+
+## Where a check runs
+
+The person picks one place, and every check runs there.
+
+- **On this phone.** Nothing is sent. Links are read, never opened.
+- **On the ScamShield server.** The phone sends the item and shows the answer. It analyses nothing itself. If the server does not answer, the app says so. For a message or a number it offers a check on the phone; for a link it does not. A Wi-Fi QR code holds a password, so it is always read on the phone.
+
+Live protection always runs on the phone, whatever was picked.
+
+## One engine, two languages
+
+The rules, brand list, advice, thresholds and trained model live in `shared/`. The phone (Kotlin) and the server (Python) both read those files. `shared/parity.json` holds 244 inputs with the Python engine's outputs, and `ParityTest.kt` fails the Android build if Kotlin gives a different score, level, category, highlight or action.
+
+## How a message becomes a score
+
+1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
+2. **Rules.** 33 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
+3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
+4. **Links.** Every address is parsed and inspected without opening it.
+5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".
+6. **Lists.** An official list match is handled apart from the model: status `confirmed`, score at least 90. User reports are `unverified`, show up only after three different phones reported the same item, and can never push a score past High.
+7. **scam.ai, server only.** Shown as its own part with its own sources. "Likely scam" lifts a score to at least 80 and "suspicious" to at least 50. It never lowers a score and never counts as confirmed.
+
+## Evidence has a status
+
+| Status | Meaning | Source |
+|---|---|---|
+| `confirmed` | On an official or licensed list | Bank Negara, Securities Commission, configured feeds |
+| `unverified` | Reported by users | Server reports |
+| `suspicion` | A pattern or model output | The engine, scam.ai |
+| `info` | Context, adds nothing to the score | The engine |
+
+Only a list can produce `confirmed`. Tests enforce this on both sides.
+
+## Android
+
+- Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Room, DataStore, WorkManager, Retrofit, CameraX, ML Kit (bundled, so it works offline), BiometricPrompt.
+- MVVM with repositories. `:engine` is a plain Kotlin module with no Android dependency.
+- Storage, encryption, settings and network calls sit behind interfaces, so repositories and ViewModels are tested without a device.
+
+## Server
+
+FastAPI, SQLAlchemy, Alembic, PostgreSQL. The API reference is generated at `/docs`.
+
+| Table | Holds | Notes |
+|---|---|---|
+| `threat_intelligence` | Official and licensed lists | Always has a source |
+| `community_reports` | Anonymous reports | Item encrypted, matched by keyed hash, one per phone per item, kept 365 days |
+| `model_versions`, `model_evaluations` | Model provenance | Filled by `app.cli register-model` |
+
+Scans are never stored. Migration `0002` deletes every account and saved scan that version 1 kept.
+
+## Live protection
+
+`LiveProtectionService` is a foreground service with a permanent notification. It starts only after the terms are accepted and the person agrees to a clear description. It looks once when the phone is unlocked (at most every ten minutes), when an app is installed and when the network changes.
+
+| Check | How | Limit |
+|---|---|---|
+| New and installed apps | Launcher apps and accessibility services, installer name, SMS permission | Cannot see apps without an icon |
+| Remote-control tools | Known package names | New tools are missed |
+| Open Wi-Fi | Security type of the current network | Android 12 or newer |
+| Screen lock, USB debugging, update age, device administrators | System settings | |
+| Incoming messages | `MessageGuard`, a notification listener the person allows in Android settings | Only what the notification shows |
+
+## Model abstraction
+
+`LANGUAGE_MODEL=portable` (default) uses the shipped model. `transformer` loads a fine-tuned checkpoint. `LLM_PROVIDER` can add a local Ollama model or any OpenAI-compatible server for one job: rephrasing findings. It never sees the user's message and cannot change the score.
+
+## Decisions made where the brief was open
+
+| Question | Decision | Why |
+|---|---|---|
+| Where to analyse by default | On the phone | Private, instant, works offline, and the demo cannot fail on venue Wi-Fi |
+| Colour for low risk | Blue, never green | Green reads as "safe", which the app must not promise |
+| Saving scans | Off until the user saves or switches it on | Minimal data collection |
+| Opening a link | Only inside scam.ai's sandbox | Neither the phone nor our server ever visits it |
+| Domain age | From the public registry through the server | Never contacts the suspicious site |
+| Plain HTTP | Blocked in release, allowed in debug | Lets developers use a laptop on the same network |
+| The scam.ai key | Server only | scam.ai says never to put it in an app: anyone could take it out of an APK |
+| Reading messages in the background | Off until allowed in Android settings, never uploaded | Other people wrote those messages |
+| INTERPOL | A link to its advice | It publishes no list of scam numbers or websites |
+=====FILE docs/DEMO_SCRIPT.md
+# Demo script, about five minutes
+
+**Before you start.** Install the release APK, accept the terms and open Threats once while you have Wi-Fi so both official lists are on the phone. Turn on live protection. Then turn on airplane mode: everything below works offline, and showing that is part of the story. Demo messages use invented senders and web addresses.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Show airplane mode, open the app | "Everything you will see runs on this phone, with no internet." |
+| 0:20 | Paste message 1 on the home screen, tap Check it | "It says Critical. More useful, it shows why." |
+| 0:50 | Point at the coloured bar | "The score comes apart: this much from the wording, this much from warning signs, this much from the link." |
+| 1:15 | Scroll to the marked phrases and What to do | "It marks the exact words, then gives steps for this kind of scam." |
+| 1:40 | Check message 2 | "A real bank TAC message. It mentions a bank, money and a code, and it stays low, because it tells you *not* to share the code." |
+| 2:05 | Links, paste the three addresses with commas | "Three at once, riskiest first. One of them only pretends to be Maybank." |
+| 2:35 | Numbers, `+65 6123 4567, +44 20 7946 0958` | "Any country. A foreign number is not a scam by itself, and we say so." |
+| 3:00 | Protection | "It watches for apps from outside a store, open Wi-Fi and risky settings. If you allow it, it checks new messages too. None of it leaves the phone." |
+| 3:30 | Threats | "Only Bank Negara and the Securities Commission. No user gossip, no AI guesses." |
+| 3:50 | Home, Already sent money? | "If it is too late, 997 is one tap away." |
+| 4:10 | Settings, switch to Bahasa Melayu | "The whole app, including the reasons." |
+| 4:30 | Show the version table in the report | "On messages it never saw in training, it went from about 4 in 10 to 6 in 10. False alarms went up as well. We publish both." |
+
+With a server and a scam.ai key, add one step: choose the ScamShield server under Settings, check a link, and point at the line that says what scam.ai found.
+
+**Message 1**
+
+> Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut
+
+**Message 2**
+
+> Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.
+
+**Addresses 3**
+
+> http://maybank2u.com.my.secure-login.top/verify, https://www.maybank2u.com.my, example.com
+
+## Likely questions
+
+**Is this just ChatGPT?** No. A small trained model, written rules and a link inspector run on the phone. The server can add scam.ai, which is always shown under its own name. A language model is optional, only rephrases findings, and cannot change the score.
+
+**How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
+
+**Why not use a bigger AI model?** We tested one. Against version 1 it caught 79% of new scam themes where ours caught 37.5%, but its false alarms on the known set were 5.2% against 0.2%, and it is far too large for the phone. Version 2 of our small model reaches 62.5%.
+
+**Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. We do use the alert lists Bank Negara and the Securities Commission publish, through a daily copy from OpenSanctions. INTERPOL publishes no list we could use.
+
+**What if scammers copy "never share your TAC"?** That sentence cancels only the OTP sign inside the same sentence. Links, payment requests and threats still count.
+=====FILE docs/RESEARCH_REPORT.md
+# Research report
+
+Generated by `ml/make_report.py` from `ml/reports/*.json`. Model `lr-ngram-2.0.0`.
+
+## Main findings
+
+1. Version 2 finds more of the scam messages that were kept out of training. On the first locked set it rates 62.5% of scams as High or Critical, up from 37.5%. Counting Caution as a warning it catches 79.2%.
+2. It also raises more false alarms on that set: 12.5% of honest messages, up from 4.2%. That is 3 of 24 messages against 1, so the difference is uncertain, but ordinary Malay news shows the same direction (4.3% against 2.5%).
+3. On held-out messages from the project's own templates and UK spam it finds 84.5% of scams with 1.2% false alarms (1527 messages). Version 1 and 2 were tested on different held-out messages, because the corpus grew, so those two figures must not be compared.
+4. The language model alone finds more unseen scams (79.2%) but raises 16.7% false alarms on the first locked set.
+5. Larger neural models still generalise better. On locked set 1 a fine-tuned transformer finds 79.2% with 8.3% false alarms and sentence embeddings find 87.5% with 16.7%, although both were trained on the smaller version 1 corpus. They are not shipped because they are far too large for the phone, and the transformer wrongly flagged 28.7% of ordinary Malay messages in version 1's held-out test. Combining one of them with the rules on the server is the most promising next experiment.
+
+## Data
+
+| Source | Licence | Use | Language |
+|---|---|---|---|
+| Authored Malaysian corpus, this project | CC BY 4.0 | train, validation, test | English, Malay |
+| UCI SMS Spam Collection (Almeida and Hidalgo, 2011) | CC BY 4.0 | train, validation, test | English (UK, 2000s) |
+| Malaya-Dataset, emotion subset | Apache 2.0 | extra everyday Malay, train only | Malay, machine-translated |
+| Malaya-Dataset, tweets and articles | Apache 2.0 | false-alarm check only, never trained on | Malay |
+
+12,054 messages loaded, 8,910 left after removing duplicates and near-duplicates. Split: 6,159 train, 1,224 validation, 1,527 test.
+
+**The Malaysian scam messages were written by this project, not collected from victims.** No openly licensed Malay scam corpus was found. Two public repositories with Malay scam messages were left out because they carry no licence.
+
+**Leakage control.** Authored messages come from templates, and whole templates go to one split, with an English template and its Malay translation kept together. The script stops if a group or a normalised text appears in two splits.
+
+## Method
+
+- **Rules:** 33 bilingual warning signs. A bank or agency name counts only when another sign is present.
+- **Language model:** logistic regression on word 1-2-grams and character 3-5-grams, 18,000 features. Runs on the phone. A second small model of the same kind only names the type of scam and never changes the score.
+- **Link analysis:** static checks on the address itself. It is never opened.
+- **Fusion:** logistic regression with non-negative weights, fitted on out-of-fold language scores, so each part of the score can be shown to the user.
+
+## Results on the held-out test
+
+### All sources
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 1527 | 90.9% | 64.2% | 0.752 | 2.2% | 35.8% | 0.816 |
+| Language model only | 1527 | 87.4% | 91.2% | 0.893 | 4.5% | 8.8% | 0.985 |
+| Fusion, logistic (shipped) | 1527 | 95.9% | 84.5% | 0.899 | 1.2% | 15.5% | 0.990 |
+| Fusion, LightGBM | 1527 | 96.2% | 83.8% | 0.895 | 1.1% | 16.2% | 0.989 |
+
+### Authored Malaysian messages, English
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 248 | 95.7% | 86.1% | 0.906 | 4.2% | 14.0% | 0.925 |
+| Language model only | 248 | 80.0% | 86.8% | 0.833 | 23.5% | 13.2% | 0.931 |
+| Fusion, logistic (shipped) | 248 | 95.1% | 90.7% | 0.929 | 5.0% | 9.3% | 0.981 |
+| Fusion, LightGBM | 248 | 95.0% | 89.1% | 0.920 | 5.0% | 10.8% | 0.981 |
+
+### Authored Malaysian messages, Malay
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 272 | 95.3% | 82.9% | 0.886 | 4.8% | 17.1% | 0.908 |
+| Language model only | 272 | 89.8% | 96.6% | 0.931 | 12.7% | 3.4% | 0.978 |
+| Fusion, logistic (shipped) | 272 | 97.8% | 89.7% | 0.936 | 2.4% | 10.3% | 0.990 |
+| Fusion, LightGBM | 272 | 97.7% | 89.0% | 0.932 | 2.4% | 11.0% | 0.989 |
+
+### UK SMS spam
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 1007 | 54.8% | 15.0% | 0.236 | 1.6% | 85.0% | 0.568 |
+| Language model only | 1007 | 93.5% | 89.4% | 0.914 | 0.8% | 10.6% | 0.988 |
+| Fusion, logistic (shipped) | 1007 | 94.1% | 70.8% | 0.808 | 0.6% | 29.2% | 0.987 |
+| Fusion, LightGBM | 1007 | 95.2% | 70.8% | 0.812 | 0.4% | 29.2% | 0.986 |
+
+Much of this older UK spam is premium-rate advertising, which the Malaysian rules do not target.
+
+## Version 1 against version 2 on the locked sets
+
+| Set | Version | Scams rated High or Critical | Honest messages rated High or Critical |
+|---|---|---|---|
+| Locked set 1, 48 messages | 1 | 37.5% | 4.2% |
+| | 2 | 62.5% | 12.5% |
+| Locked set 2, 64 messages | 1 | 59.4% | 0.0% |
+| | 2 | 78.1% | 0.0% |
+
+Read these with care. Locked set 2 was written before the new training templates, and version 1 was scored on it before anything changed, but the same author wrote both, and several of its themes (blackmail, account renting, fake recovery, changed invoices) were then covered on purpose. It shows that the new coverage works, not how version 2 does on something nobody thought of. The messages in locked set 1 were not read while the new templates were written, but its theme names were known from version 1's report, and some of those themes (eSIM swaps, supplier account changes, Umrah packages) are now in the training templates. Two candidate settings were scored on the locked sets; the shipped one was picked on the development set and is the weaker of the two on set 1.
+
+## Unseen scam themes
+
+48 messages on themes absent from training (fake Umrah packages, eSIM swaps, supplier account changes and others), written and frozen before the second round of model changes. The labels were not used for tuning, but overall results were viewed between rounds, so treat this as a strong check and not a perfect blind test.
+
+### Both languages
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 48 | 80.0% | 33.3% | 0.471 | 8.3% | 66.7% | 0.635 |
+| Language model only | 48 | 82.6% | 79.2% | 0.808 | 16.7% | 20.8% | 0.887 |
+| Fusion, logistic (shipped) | 48 | 83.3% | 62.5% | 0.714 | 12.5% | 37.5% | 0.889 |
+| Fusion, LightGBM | 48 | 88.2% | 62.5% | 0.732 | 8.3% | 37.5% | 0.874 |
+| Shipped, counting Caution (25+) | 48 | 82.6% | 79.2% | 0.808 | 16.7% | 20.8% | 0.889 |
+
+### English
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 24 | 83.3% | 41.7% | 0.556 | 8.3% | 58.3% | 0.681 |
+| Language model only | 24 | 81.8% | 75.0% | 0.783 | 16.7% | 25.0% | 0.875 |
+| Fusion, logistic (shipped) | 24 | 85.7% | 50.0% | 0.632 | 8.3% | 50.0% | 0.868 |
+| Fusion, LightGBM | 24 | 85.7% | 50.0% | 0.632 | 8.3% | 50.0% | 0.861 |
+| Shipped, counting Caution (25+) | 24 | 81.8% | 75.0% | 0.783 | 16.7% | 25.0% | 0.868 |
+
+### Malay
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Rules only | 24 | 75.0% | 25.0% | 0.375 | 8.3% | 75.0% | 0.590 |
+| Language model only | 24 | 83.3% | 83.3% | 0.833 | 16.7% | 16.7% | 0.910 |
+| Fusion, logistic (shipped) | 24 | 81.8% | 75.0% | 0.783 | 16.7% | 25.0% | 0.910 |
+| Fusion, LightGBM | 24 | 90.0% | 75.0% | 0.818 | 8.3% | 25.0% | 0.885 |
+| Shipped, counting Caution (25+) | 24 | 83.3% | 83.3% | 0.833 | 16.7% | 16.7% | 0.910 |
+
+Leaving out one whole scam type during training, then testing on it (the rules were still allowed to know that type):
+
+| Left-out type | Messages | Full system | Language model only |
+|---|---|---|---|
+| account takeover | 53 | 98.1% | 56.6% |
+| aid refund | 55 | 89.1% | 100.0% |
+| authority impersonation | 123 | 78.9% | 74.8% |
+| bank impersonation | 154 | 77.9% | 87.7% |
+| business email | 31 | 48.4% | 74.2% |
+| charity | 43 | 100.0% | 79.1% |
+| cod | 19 | 73.7% | 84.2% |
+| delivery | 50 | 100.0% | 100.0% |
+| extortion | 24 | 66.7% | 75.0% |
+| family | 39 | 97.4% | 48.7% |
+| insurance cancel | 41 | 92.7% | 95.1% |
+| investment | 64 | 93.8% | 89.1% |
+| job | 54 | 70.4% | 81.5% |
+| loan | 36 | 100.0% | 97.2% |
+| malware | 50 | 80.0% | 48.0% |
+| marketplace buyer | 36 | 97.2% | 97.2% |
+| mule | 39 | 100.0% | 82.0% |
+| points | 44 | 100.0% | 100.0% |
+| prize | 70 | 100.0% | 100.0% |
+| purchase | 36 | 77.8% | 86.1% |
+| recovery | 32 | 100.0% | 100.0% |
+| remote access | 32 | 96.9% | 62.5% |
+| romance | 43 | 32.6% | 34.9% |
+| school medical | 32 | 90.6% | 90.6% |
+| social account | 27 | 100.0% | 100.0% |
+| subscription | 33 | 100.0% | 100.0% |
+| telco | 21 | 90.5% | 90.5% |
+| toll bill | 27 | 100.0% | 100.0% |
+| travel | 20 | 95.0% | 100.0% |
+
+## False alarms on ordinary Malay text
+
+| Text | Messages | Scored 50 or more | Scored 25 or more |
+|---|---|---|---|
+| articles native | 1000 | 4.3% | 6.7% |
+| tweets translated | 1000 | 0.4% | 2.0% |
+
+## Do the risk bands mean anything?
+
+| Score | Messages | Share that were scams |
+|---|---|---|
+| 0-24 | 1116 | 2.1% |
+| 25-49 | 68 | 51.5% |
+| 50-74 | 40 | 80.0% |
+| 75-100 | 303 | 98.0% |
+
+Brier score 0.0337. The bands rise in order, but the score is conservative: most messages in the Caution band were scams, so Caution should be taken seriously. The app's thresholds are settings (`shared/build_shared.py`, or environment variables on the server).
+
+## Robustness, authored test
+
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| clean | 520 | 96.5% | 90.2% | 0.932 | 3.7% | 9.8% | 0.986 |
+| typos | 520 | 96.0% | 78.9% | 0.866 | 3.7% | 21.1% | 0.960 |
+| leet | 520 | 95.0% | 89.5% | 0.921 | 5.3% | 10.5% | 0.985 |
+| zero width | 520 | 96.5% | 90.2% | 0.932 | 3.7% | 9.8% | 0.986 |
+| no link | 520 | 95.5% | 69.8% | 0.807 | 3.7% | 30.2% | 0.955 |
+| upper | 520 | 96.5% | 90.2% | 0.932 | 3.7% | 9.8% | 0.986 |
+
+Invisible characters and capital letters have no effect. Letter swaps cost the most recall. Removing the link also hurts, so a scam that asks for contact by phone alone is harder to catch.
+
+## Speed
+
+Server engine: median 0.55 ms, 95th percentile 0.92 ms per message (Python 3.13.18 on x86_64, one thread, cloud CPU). Real phones have not been measured.
+
+## Transformer comparison
+
+The neural models were trained and tested on the version 1 corpus and have not been rerun, so in the first table the message sets differ. The second table uses the same 48 messages for all three.
+
+### Held-out test, all sources
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Fusion, logistic (shipped) | 1527 | 95.9% | 84.5% | 0.899 | 1.2% | 15.5% | 0.990 |
+| Fine-tuned distilbert-base-multilingual-cased | 1333 | 79.1% | 90.0% | 0.842 | 5.2% | 10.0% | 0.985 |
+| Sentence embeddings + logistic regression | 1333 | 81.9% | 82.9% | 0.824 | 4.0% | 17.1% | 0.979 |
+
+### Unseen themes, both languages
+| System | Messages | Precision | Recall | F1 | False alarms | Missed scams | ROC-AUC |
+|---|---|---|---|---|---|---|---|
+| Fusion, logistic (shipped) | 48 | 83.3% | 62.5% | 0.714 | 12.5% | 37.5% | 0.889 |
+| Fine-tuned distilbert-base-multilingual-cased | 48 | 90.5% | 79.2% | 0.844 | 8.3% | 20.8% | 0.946 |
+| Sentence embeddings + logistic regression | 48 | 84.0% | 87.5% | 0.857 | 16.7% | 12.5% | 0.910 |
+
+The transformer has 135.3 million parameters and takes 48.4 ms per message on a cloud CPU. It is not shipped in the app. The server can load it with `LANGUAGE_MODEL=transformer`, but the fusion weights were fitted for the shipped model and would need refitting.
+
+## Limits
+
+- The test messages share an author with the training messages, which makes scores on them optimistic. A field study with consented, real Malaysian messages is the most valuable next step.
+- The scam-type label is right for only 56.4% of scams in the authored test. Many scams fit two types, such as a fake bank message with a phishing link. Treat it as a hint.
+- scam.ai is not part of any number here. Its checks need a paid key and were not measured.
+- Link checks were tested on examples, not on a large labelled set of websites.
+- Mandarin and Tamil are not supported. The app says so and lowers its confidence.
+
+## Reproduce
+
+```bash
+bash .github/bootstrap.sh      # data, training, parity vectors
+python ml/evaluate.py          # several minutes
+python ml/make_report.py
+```
