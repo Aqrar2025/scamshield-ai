@@ -68,6 +68,8 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
     }
     /** The result ids go into the state, not a callback, so a rotation or language change while checking cannot lose them. */
     fun opened() = _s.update { it.copy(done = null) }
+    /** Server down or in maintenance: switch every future check to this phone, then redo this one. */
+    fun switchToLocal(type: ScanType) = viewModelScope.launch { store.update { it.copy(mode = ScanMode.DEVICE) }; run(type) }
 
     fun run(type: ScanType, onPhone: Boolean = false) {
         val t = _s.value.text.trim()
@@ -142,6 +144,7 @@ fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -
             Spacer(Modifier.height(16.dp)); Panel(border = shield.caution, padding = 14.dp, modifier = Modifier.testTag("server_failed")) {
                 Text(stringResource(R.string.srv_title), style = MaterialTheme.typography.titleMedium); s.error?.let { Soft(stringResource(it), Modifier.padding(top = 4.dp, bottom = 12.dp)) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuietButton(stringResource(R.string.switch_local), { vm.switchToLocal(st) }, Modifier.testTag("switch_local"), Icons.Rounded.PhoneAndroid)
                     if (s.canUsePhone) QuietButton(stringResource(R.string.use_phone_once), { vm.run(st, onPhone = true) }, Modifier.testTag("use_phone"), Icons.Rounded.PhoneAndroid)
                     QuietButton(stringResource(R.string.change_where), onServer, icon = Icons.Rounded.Dns)
                 }

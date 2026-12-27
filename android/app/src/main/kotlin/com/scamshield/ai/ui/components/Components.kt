@@ -2,8 +2,15 @@ package com.scamshield.ai.ui.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -166,6 +174,8 @@ fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, desc
                 var x = 0f; val total = parts.sumOf { it.second }.coerceAtLeast(.01)
                 parts.forEachIndexed { i, (_, v) -> val w = (size.width * score / 100f * (v / total)).toFloat(); drawRect(tints[i % tints.size], Offset(x, 0f), Size(w, h)); if (i > 0 && w > 0 && x > 0) drawRect(c.panel, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), h)); x += w }
             }
+            // iOS-glass gloss: a soft highlight across the top of the bar.
+            drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) .20f else .32f), Color.White.copy(alpha = 0f)), endY = h * .62f), size = Size(size.width, h), cornerRadius = r)
             for (t in listOf(th.caution, th.high, th.critical)) { val x = size.width * t / 100f; drawLine(c.soft, Offset(x, h + 2.dp.toPx()), Offset(x, size.height), 2.dp.toPx(), StrokeCap.Round) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 2.dp)) {
@@ -243,3 +253,54 @@ fun Confirm(title: String, body: String, yes: String, onYes: () -> Unit, onNo: (
 /** "Just now" for the first minute, then the phone's own wording. */
 @Composable
 fun ago(t: Long): String = if (System.currentTimeMillis() - t < 60_000) stringResource(R.string.just_now) else android.text.format.DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+
+/** iOS-style frosted-glass tab bar: a floating translucent pill with a bright top edge and a filled pill under the active tab. */
+@Composable
+fun GlassBottomBar(items: List<Triple<String, Int, ImageVector>>, current: String?, onSelect: (String) -> Unit) {
+    val c = shield
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(c.panel.copy(alpha = .95f), c.raised.copy(alpha = .9f))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.isDark) .16f else .5f), Color.White.copy(alpha = 0f))), RoundedCornerShape(26.dp))
+            .padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            items.forEach { (r, label, icon) ->
+                val on = current == r; val text = stringResource(label)
+                Column(Modifier.weight(1f).clip(MaterialTheme.shapes.large).clickable(role = Role.Tab) { if (!on) onSelect(r) }.testTag("tab_$r").padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.clip(CircleShape).background(if (on) c.electric else Color.Transparent).padding(horizontal = 18.dp, vertical = 5.dp), Alignment.Center) { Icon(icon, text, Modifier.size(24.dp), tint = if (on) c.onElectric else c.soft) }
+                    Spacer(Modifier.height(3.dp)); Text(text, color = if (on) c.text else c.soft, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false)
+                }
+            }
+        }
+    }
+}
+
+/** A moving sheen used for skeleton placeholders while content loads. */
+@Composable
+fun shimmerBrush(): Brush {
+    val c = shield; val t = rememberInfiniteTransition(label = "shimmer")
+    val x by t.animateFloat(0f, 620f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "x")
+    return Brush.linearGradient(listOf(c.raised, c.line, c.raised), start = Offset(x - 320f, 0f), end = Offset(x, 0f))
+}
+@Composable fun Skeleton(modifier: Modifier) = Box(modifier.clip(MaterialTheme.shapes.small).background(shimmerBrush()))
+
+/** Placeholder shaped like a result, shown while a check runs (it feels quicker, and never looks like a finished verdict). */
+@Composable
+fun SkeletonResult() = Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Skeleton(Modifier.fillMaxWidth(.55f).height(36.dp)); Skeleton(Modifier.fillMaxWidth(.35f).height(20.dp)); Spacer(Modifier.height(2.dp))
+    Skeleton(Modifier.fillMaxWidth().height(26.dp)); repeat(3) { Skeleton(Modifier.fillMaxWidth(if (it == 2) .8f else 1f).height(15.dp)) }
+    Spacer(Modifier.height(2.dp)); Skeleton(Modifier.fillMaxWidth().height(96.dp))
+}
+
+/** A circle that draws itself and then ticks: shown when something the user did has succeeded. */
+@Composable
+fun SuccessCheck(size: Dp = 24.dp, color: Color = shield.cyan) {
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { p.animateTo(1f, tween(540, easing = FastOutSlowInEasing)) }
+    Canvas(Modifier.size(size)) {
+        val s = this.size.minDimension; val st = Stroke(width = s * .1f, cap = StrokeCap.Round)
+        val ring = (p.value / .6f).coerceIn(0f, 1f); val tick = ((p.value - .5f) / .5f).coerceIn(0f, 1f)
+        drawArc(color, -90f, 360f * ring, false, style = st, topLeft = Offset(st.width / 2, st.width / 2), size = Size(s - st.width, s - st.width))
+        val path = Path().apply { moveTo(s * .28f, s * .52f); lineTo(s * .43f, s * .67f); lineTo(s * .74f, s * .35f) }
+        val m = PathMeasure().apply { setPath(path, false) }; val seg = Path(); m.getSegment(0f, m.length * tick, seg, true); drawPath(seg, color, style = st)
+    }
+}

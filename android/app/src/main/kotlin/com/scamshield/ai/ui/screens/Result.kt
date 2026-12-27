@@ -82,7 +82,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
     val state by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d; val lg = lang
     var reporting by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf(false) }; var sent by remember { mutableStateOf<Boolean?>(null) }
     Page(stringResource(R.string.result), onBack) {
-        val r = when (val x = state) { ResultState.Loading -> { CircularProgressIndicator(Modifier.padding(32.dp), shield.cyan); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
+        val r = when (val x = state) { ResultState.Loading -> { SkeletonResult(); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
         val a = r.analysis; val color = shield.level(a.level); val levelName = d.levels.getValue(a.level).show(); val parts = a.contributions.toList()
 
         Text(levelName, Modifier.testTag("level"), color = color, style = MaterialTheme.typography.displayMedium)
@@ -117,7 +117,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
             QuietButton(stringResource(R.string.report), { reporting = true }, Modifier.testTag("report"), Icons.Rounded.Campaign)
             if (r.type == "url" || a.details["qr"] == "url") QuietButton(stringResource(R.string.open_link), { opening = true }, icon = Icons.Rounded.OpenInNew)
         }
-        sent?.let { Notice(stringResource(if (it) R.string.report_sent else R.string.report_local), shield.cyan, Icons.Rounded.CheckCircle, Modifier.padding(top = 14.dp)) }
+        sent?.let { ok -> Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(MaterialTheme.shapes.medium).background(shield.cyan.copy(alpha = .13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { SuccessCheck(22.dp); Spacer(Modifier.width(10.dp)); Text(stringResource(if (ok) R.string.report_sent else R.string.report_local), style = MaterialTheme.typography.bodyMedium) } }
         Text(stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
 
         if (opening) Confirm(stringResource(R.string.open_title), stringResource(if (a.level == "low") R.string.open_low else R.string.open_high, a.details["host"].orEmpty()), stringResource(R.string.open_anyway), { open(ctx, if ("://" in r.content) r.content.trim() else "https://${r.content.trim()}") }, { opening = false })
