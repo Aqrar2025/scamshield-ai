@@ -14,6 +14,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Firebase configuration
+        env: { GOOGLE_SERVICES_JSON: "${{ secrets.GOOGLE_SERVICES_JSON }}" }
+        run: if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; else echo "::warning::No GOOGLE_SERVICES_JSON secret, this build has no push messages"; fi
       - name: Unit tests and engine parity
         working-directory: android
         run: ./gradlew --console=plain :engine:test :app:testDebugUnitTest
@@ -92,4 +95,4 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.publish }}" }
         run: |
           cd out; rm -f test.apk; sha256sum * | tee SHA256SUMS.txt
-          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ScamShield AI $TAG" --notes "Built and tested by run $GITHUB_RUN_ID. Install ScamShield-release.apk on Android 8.0 or newer. See docs/INSTALL.md."
+          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ScamShield AI $TAG" --notes "Built and tested by run $GITHUB_RUN_ID. Install ScamShield-release.apk on Android 8.0 or newer. Version code $GITHUB_RUN_NUMBER, the value for LATEST_APP_VERSION on the server. See docs/INSTALL.md."

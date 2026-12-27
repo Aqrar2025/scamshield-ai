@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     transformer_dir: str = "ml/checkpoints/transformer"
     cors_origins: str = Field(default="", description="comma-separated; empty = no browser access")
     latest_app_version: int = 0                # newest app versionCode; the app prompts to update when it is behind
+    fcm_service_account_b64: str = ""          # Firebase private key file, base64 on one line; empty = no push messages
     release_url: str = "https://github.com/Aqrar2025/scamshield-ai/releases/latest"  # where to send people to update
 
     @model_validator(mode="after")

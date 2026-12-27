@@ -9,6 +9,9 @@ plugins {
 
 // Signing material is only ever read from the environment (CI secrets or your own shell).
 val storePath: String? = System.getenv("SCAMSHIELD_KEYSTORE")
+// From the Firebase console. It is not in the repository; the build works without it, only with no push messages.
+val firebase = file("google-services.json").exists()
+if (firebase) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "com.scamshield.ai"
@@ -18,12 +21,15 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "2.1.0"
+        versionName = "2.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Optional default server, e.g. SCAMSHIELD_API_URL=https://api.example.my/ . Empty = on-device only.
         buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: ""}\"")
         // Shown in the terms and the privacy policy. Set it before any public release, e.g. SCAMSHIELD_CONTACT="Name, name@example.my".
         buildConfigField("String", "CONTACT", "\"${System.getenv("SCAMSHIELD_CONTACT")?.replace("\"", "'") ?: ""}\"")
+        buildConfigField("boolean", "PUSH", "$firebase")
+        // The only page an update notice can open.
+        buildConfigField("String", "RELEASE_URL", "\"${System.getenv("SCAMSHIELD_RELEASE_URL") ?: "https://github.com/Aqrar2025/scamshield-ai/releases/latest"}\"")
     }
     signingConfigs {
         if (storePath != null) create("release") {
@@ -64,6 +70,7 @@ dependencies {
     implementation(libs.datastore); implementation(libs.work.runtime)
     implementation(libs.hilt.android); ksp(libs.hilt.compiler); implementation(libs.hiltx.navigation); implementation(libs.hiltx.work); ksp(libs.hiltx.compiler)
     implementation(libs.camera.core); implementation(libs.camera.camera2); implementation(libs.camera.lifecycle); implementation(libs.camera.view)
+    implementation(platform(libs.firebase.bom)); implementation(libs.firebase.messaging)
     implementation(libs.mlkit.barcode); implementation(libs.mlkit.text); implementation(libs.biometric)
     implementation(libs.retrofit); implementation(libs.retrofit.serialization); implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json); implementation(libs.kotlinx.coroutines.android); implementation(libs.kotlinx.coroutines.play)
