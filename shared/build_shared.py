@@ -181,6 +181,47 @@ rule("personal_donation", 1.0, {"charity": 1.0},
   T("Collects donations into a private account", "Mengutip derma ke akaun peribadi"),
   T("Give through a registered charity's official page. A private account cannot show where the money goes.", "Derma melalui laman rasmi badan amal berdaftar. Akaun peribadi tidak dapat menunjukkan ke mana wang itu pergi."))
 
+rule("utility_cutoff", 1.1, {"phishing": .7, "authority_impersonation": .3},
+  [r"\b(?:electricity|power|water|internet|unifi|line|supply|service)\b.{0,45}\b(?:disconnect(?:ed|ion)?|cut off|terminat(?:ed|ion)|suspend(?:ed)?|interrupt(?:ed|ion))\b.{0,60}\b(?:pay|settle|clear|bill|outstanding|overdue|within|today)\b",
+   r"\b(?:tnb|tenaga nasional|air selangor|syabas|unifi|telekom)\b.{0,50}\b(?:tunggakan|bil|terputus|dipotong|digantung)\b",
+   r"\b(?:bil|bekalan|elektrik|air|internet|talian)\b.{0,45}\b(?:terputus|dipotong|ditamatkan|digantung|tertunggak)\b.{0,60}\b(?:bayar|jelaskan|selesaikan|langsai|hari ini|dalam)\b"],
+  T("Threatens to cut off a utility unless you pay", "Mengugut memotong bekalan jika anda tidak membayar"),
+  T("Utilities send bills through their own app or counter, not a chat link with a deadline. Check your account in the official app.",
+    "Utiliti menghantar bil melalui aplikasi atau kaunter rasmi, bukan pautan chat bertarikh akhir. Semak akaun anda dalam aplikasi rasmi."))
+rule("callback_number", 0.7, {"authority_impersonation": .4, "phishing": .4},
+  [r"\b(?:call|dial|phone|contact|press|tekan)\b.{0,20}\b(?:this number|the number below|\d|1 to|2 to)\b.{0,40}\b(?:officer|agent|support|customer service|department|to (?:speak|dispute|cancel|verify))\b",
+   r"\b(?:to (?:cancel|dispute|stop) (?:this|the) (?:charge|order|payment|transaction))\b.{0,30}\b(?:call|dial|press|contact)\b",
+   r"\b(?:hubungi|dail|telefon|tekan)\b.{0,20}\b(?:nombor ini|nombor di bawah|\d|1 untuk|2 untuk)\b.{0,40}\b(?:pegawai|ejen|khidmat pelanggan|jabatan|untuk (?:batal|bantah|sahkan))\b"],
+  T("Tells you to call a number it gives you", "Menyuruh anda menghubungi nombor yang diberi"),
+  T("A number inside the message reaches the scammer, not the real company. Use the number on your card or the official website.",
+    "Nombor dalam mesej itu menghubungi penipu, bukan syarikat sebenar. Guna nombor pada kad anda atau laman web rasmi."), context=True)
+rule("overpayment_refund", 1.3, {"purchase": .7, "phishing": .5},
+  [r"\b(?:transfer(?:red)?|sent|paid|bank(?:ed)?[- ]?in)\b.{0,40}\b(?:too much|extra|by mistake|wrong(?:ly)?|double|more than)\b.{0,60}\b(?:refund|return|send back|transfer back|pay back|balance|difference)\b",
+   r"\b(?:refund|return|send back|pay back)\b.{0,30}\b(?:the )?(?:extra|difference|balance|overpaid)\b",
+   r"\b(?:terlebih|tersalah|tersilap|dua kali)\b.{0,40}\b(?:transfer|bayar|bank[- ]?in|hantar)\b.{0,60}\b(?:pulang(?:kan)?|refund|bayar balik|kembalikan|baki|lebihan)\b"],
+  T("Claims they overpaid and wants money back", "Mendakwa terlebih bayar dan mahu wang dikembalikan"),
+  T("A faked transfer slip makes you refund real money for a payment that never arrived. Confirm the money is truly in your account first.",
+    "Slip pindahan palsu membuat anda memulangkan wang sebenar bagi bayaran yang tidak pernah masuk. Pastikan wang benar-benar ada dalam akaun dahulu."))
+rule("gift_card_errand", 1.5, {"business_email": .6, "general": .4},
+  [r"\b(?:buy|get|purchase|grab)\b.{0,30}\b(?:google play|itunes|apple|steam|amazon|razer|spotify)\b.{0,15}\b(?:gift ?cards?|cards?|vouchers?|codes?)\b",
+   r"\bgift ?cards?\b.{0,40}\b(?:send|share|scratch|photo|picture|code|pin|at the back)\b",
+   r"\b(?:beli(?:kan)?|dapatkan)\b.{0,30}\b(?:google play|itunes|apple|steam)\b.{0,15}\b(?:gift ?card|kad hadiah|baucar|kod)\b"],
+  T("Asks you to buy gift cards and send the codes", "Meminta anda membeli kad hadiah dan menghantar kodnya"),
+  T("A boss or agency that asks for gift-card codes is a scammer. The codes are spent the moment you send the photo.",
+    "Bos atau agensi yang meminta kod kad hadiah ialah penipu. Kod itu dibelanjakan sebaik sahaja anda menghantar gambarnya."))
+rule("qr_receive_trick", 1.4, {"purchase": .7, "phishing": .5},
+  [r"\b(?:scan|imbas)\b.{0,30}\b(?:qr|duitnow|kod qr)\b.{0,40}\b(?:to (?:receive|get|claim|collect)|untuk (?:terima|dapat|tuntut|menerima))\b.{0,25}\b(?:payment|money|refund|deposit|duit|wang|bayaran)\b",
+   r"\b(?:qr|duitnow)\b.{0,20}\b(?:to receive|untuk terima|untuk menerima)\b"],
+  T("Says to scan a QR code to receive money", "Mengatakan imbas kod QR untuk menerima wang"),
+  T("Scanning a DuitNow QR authorises a payment out of your account. You never scan a code to receive money, only to pay.",
+    "Mengimbas QR DuitNow membenarkan bayaran keluar dari akaun anda. Anda tidak pernah mengimbas kod untuk menerima wang, hanya untuk membayar."))
+rule("case_reference", 0.5, {"authority_impersonation": .6},
+  [r"\b(?:case|report|reference|file|warrant|summons|complaint)\b\.?\s*(?:no|number|id|ref)?\.?\s*[:#]?\s*[A-Z0-9]{2,}[-/][A-Z0-9]{2,}",
+   r"\b(?:no|nombor)\.?\s*(?:kes|laporan|rujukan|fail|waran|saman)\s*[:#]?\s*[A-Z0-9]{2,}[-/][A-Z0-9]{2,}"],
+  T("Quotes an official-looking case or report number", "Memetik nombor kes atau laporan yang kelihatan rasmi"),
+  T("A case number is easy to invent and proves nothing. Verify any case by calling the agency on its official number.",
+    "Nombor kes mudah dicipta dan tidak membuktikan apa-apa. Sahkan sebarang kes dengan menghubungi agensi melalui nombor rasminya."), context=True)
+
 CATEGORIES = {
  "bank_impersonation": T("Bank impersonation", "Penyamaran bank"), "authority_impersonation": T("Fake officer or Macau scam", "Pegawai palsu atau Macau scam"),
  "account_takeover": T("OTP or account theft", "Kecurian OTP atau akaun"), "phishing": T("Phishing link", "Pautan pancingan data"),

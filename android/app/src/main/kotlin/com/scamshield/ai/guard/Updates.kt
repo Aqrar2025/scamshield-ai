@@ -1,6 +1,7 @@
 package com.scamshield.ai.guard
 
 import com.scamshield.ai.BuildConfig
+import com.scamshield.ai.data.Settings
 import com.scamshield.ai.data.SettingsStore
 import com.scamshield.ai.data.remote.ApiProvider
 import kotlinx.coroutines.flow.first
@@ -10,20 +11,25 @@ import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Kept free of Android calls so it can be tested. */
+object UpdateRules {
+    fun due(s: Settings, latest: Int, installed: Int) = s.accepted && s.updateNotices && latest > installed
+    /** Reads the version from a push message. Any text or address in the message is ignored. */
+    fun version(data: Map<String, String>) = data["version_code"]?.trim()?.toIntOrNull() ?: 0
+}
+
 /**
- * Asks the chosen server, on launch, whether a newer build is out, and raises a notification if so.
- * This is the no-account path. If a Firebase project is configured (see docs/INTEGRATIONS.md), the server
- * can also push the same notice through FCM, so a user who has not opened the app still hears about it.
- * Nothing about the phone is sent: it only reads the public status endpoint.
+ * Tells people about a newer version. It hears about one in two ways: from the chosen server when the app opens, and from a
+ * Firebase message, which also reaches a phone where the app is closed. The notice always opens the address built into the app.
  */
 @Singleton
 class Updates @Inject constructor(private val store: SettingsStore, private val api: ApiProvider, private val alerts: Alerts) {
     suspend fun check() {
         val s = store.settings.first()
-        if (!s.accepted) return
-        val url = s.serverUrl
-        if (url.isBlank()) return
-        val status = try { api.plain(url).status() } catch (_: IOException) { return } catch (_: HttpException) { return } catch (_: SerializationException) { return }
-        if (status.latestAppVersion > BuildConfig.VERSION_CODE) alerts.update(status.releaseUrl)
+        if (!s.accepted || !s.updateNotices || s.serverUrl.isBlank()) return
+        val latest = try { api.plain(s.serverUrl).status().latestAppVersion } catch (_: IOException) { return } catch (_: HttpException) { return } catch (_: SerializationException) { return }
+        tell(s, latest)
     }
+    suspend fun pushed(data: Map<String, String>) = tell(store.settings.first(), UpdateRules.version(data))
+    private fun tell(s: Settings, latest: Int) { if (UpdateRules.due(s, latest, BuildConfig.VERSION_CODE)) alerts.update(BuildConfig.RELEASE_URL) }
 }

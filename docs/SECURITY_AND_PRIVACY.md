@@ -7,12 +7,13 @@
 | Text, links, numbers, QR content | Analysed in memory. Encrypted if kept. Unsaved scans are deleted after a day | Sent only when the server is chosen, after consent. Never stored or logged |
 | Pictures | Read on the phone, never stored | Never sent |
 | Message notifications | Checked in memory if allowed. Kept, encrypted, for 7 days only when flagged | Never sent |
+| ID for update notices | Made by Google Firebase after the terms are accepted. Deleted when switched off | Google, with the app and Android version. The ScamShield server never gets it |
 | Apps and settings seen by live protection | Kept in memory. Warnings kept for 7 days | Never sent |
 | Reports | Encrypted | Encrypted, matched by keyed hash, no name or account, deleted on request or after 365 days |
 
 scam.ai receives what the server checks, with card, MyKad and account numbers and one-time codes blanked, and personal values removed from links. Pattern matching cannot catch everything, so the consent text says so. Wi-Fi codes never leave the phone.
 
-The app asks for the camera only on the QR screen, for notifications when live protection or list alerts are turned on, and for notification access only through Android's own settings. It has no permission for SMS, contacts, call log, microphone, location, storage or the full app list. A device test checks this.
+The app asks for the camera only on the QR screen, for notifications once after the introduction (warnings and update notices), and for notification access only through Android's own settings. It has no permission for SMS, contacts, call log, microphone, location, storage or the full app list. A device test checks this.
 
 ## Threats and controls
 

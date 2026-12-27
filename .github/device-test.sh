@@ -5,6 +5,7 @@ mkdir -p shots
 # The emulator's own System UI sometimes stalls and covers the app with a dialog. Freezes of ScamShield itself still fail the job below.
 adb shell settings put global hide_error_dialogs 1
 adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb shell pm grant com.scamshield.ai.debug android.permission.POST_NOTIFICATIONS   # otherwise Android's own question covers the app
 # "Boot completed" comes before the phone is really usable. Wait for the status bar, then keep the screen on.
 adb logcat -G 16M; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 for _ in $(seq 40); do adb shell dumpsys window windows | grep -q "StatusBar" && adb shell dumpsys window | grep -E "mCurrentFocus" | grep -qi launcher && break; sleep 3; done; adb shell dumpsys window | grep mCurrentFocus; sleep 10
@@ -35,6 +36,7 @@ if [ -f old/ScamShield-release.apk ]; then
   echo "--- upgrade from version 1"; adb install -r old/ScamShield-release.apk; adb shell am start -W -n com.scamshield.ai/.MainActivity >/dev/null; sleep 8; tap Skip || { tap Wait; tap Skip; }
 fi
 if adb install -r out/ScamShield-release.apk; then
+  adb shell pm grant com.scamshield.ai android.permission.POST_NOTIFICATIONS
   adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
   adb exec-out screencap -p > shots/release_launch.png
   tap Accept || { tap Wait; tap Accept || { echo "no terms on first start of version 2"; rc=1; }; }; sleep 3

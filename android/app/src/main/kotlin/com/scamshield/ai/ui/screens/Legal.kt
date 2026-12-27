@@ -23,6 +23,7 @@ import com.scamshield.ai.BuildConfig
 import com.scamshield.ai.R
 import com.scamshield.ai.data.SettingsStore
 import com.scamshield.ai.data.TERMS_VERSION
+import com.scamshield.ai.guard.UpdatePush
 import com.scamshield.ai.ui.components.*
 import com.scamshield.ai.ui.theme.shield
 import com.scamshield.ai.work.WorkScheduler
@@ -33,8 +34,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class TermsViewModel @Inject constructor(private val store: SettingsStore, private val work: WorkScheduler) : ViewModel() {
-    fun accept() = viewModelScope.launch { store.update { it.copy(terms = TERMS_VERSION) }; work.restore() }
+class TermsViewModel @Inject constructor(private val store: SettingsStore, private val work: WorkScheduler, private val push: UpdatePush) : ViewModel() {
+    fun accept() = viewModelScope.launch { store.update { it.copy(terms = TERMS_VERSION) }; work.restore(); push.restore() }
 }
 
 /** "# " starts a heading, a blank line starts a paragraph. */

@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -59,4 +59,11 @@ class ModelEvaluation(Base):
     version: Mapped[str] = mapped_column(String(60), ForeignKey("model_versions.version", ondelete="CASCADE"), index=True)
     dataset: Mapped[str] = mapped_column(String(80))
     metrics: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = now()
+
+
+class Announcement(Base):
+    """App versions already announced, so a restart never sends the same notice twice."""
+    __tablename__ = "announcements"
+    version: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     created_at: Mapped[datetime] = now()

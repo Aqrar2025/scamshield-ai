@@ -1790,6 +1790,141 @@
     "en": "Give through a registered charity's official page. A private account cannot show where the money goes.",
     "ms": "Derma melalui laman rasmi badan amal berdaftar. Akaun peribadi tidak dapat menunjukkan ke mana wang itu pergi."
    }
+  },
+  {
+   "id": "utility_cutoff",
+   "contextOnly": false,
+   "weight": 1.1,
+   "categories": {
+    "phishing": 0.7,
+    "authority_impersonation": 0.3
+   },
+   "patterns": [
+    "\\b(?:electricity|power|water|internet|unifi|line|supply|service)\\b.{0,45}\\b(?:disconnect(?:ed|ion)?|cut off|terminat(?:ed|ion)|suspend(?:ed)?|interrupt(?:ed|ion))\\b.{0,60}\\b(?:pay|settle|clear|bill|outstanding|overdue|within|today)\\b",
+    "\\b(?:tnb|tenaga nasional|air selangor|syabas|unifi|telekom)\\b.{0,50}\\b(?:tunggakan|bil|terputus|dipotong|digantung)\\b",
+    "\\b(?:bil|bekalan|elektrik|air|internet|talian)\\b.{0,45}\\b(?:terputus|dipotong|ditamatkan|digantung|tertunggak)\\b.{0,60}\\b(?:bayar|jelaskan|selesaikan|langsai|hari ini|dalam)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Threatens to cut off a utility unless you pay",
+    "ms": "Mengugut memotong bekalan jika anda tidak membayar"
+   },
+   "why": {
+    "en": "Utilities send bills through their own app or counter, not a chat link with a deadline. Check your account in the official app.",
+    "ms": "Utiliti menghantar bil melalui aplikasi atau kaunter rasmi, bukan pautan chat bertarikh akhir. Semak akaun anda dalam aplikasi rasmi."
+   }
+  },
+  {
+   "id": "callback_number",
+   "contextOnly": true,
+   "weight": 0.7,
+   "categories": {
+    "authority_impersonation": 0.4,
+    "phishing": 0.4
+   },
+   "patterns": [
+    "\\b(?:call|dial|phone|contact|press|tekan)\\b.{0,20}\\b(?:this number|the number below|\\d|1 to|2 to)\\b.{0,40}\\b(?:officer|agent|support|customer service|department|to (?:speak|dispute|cancel|verify))\\b",
+    "\\b(?:to (?:cancel|dispute|stop) (?:this|the) (?:charge|order|payment|transaction))\\b.{0,30}\\b(?:call|dial|press|contact)\\b",
+    "\\b(?:hubungi|dail|telefon|tekan)\\b.{0,20}\\b(?:nombor ini|nombor di bawah|\\d|1 untuk|2 untuk)\\b.{0,40}\\b(?:pegawai|ejen|khidmat pelanggan|jabatan|untuk (?:batal|bantah|sahkan))\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Tells you to call a number it gives you",
+    "ms": "Menyuruh anda menghubungi nombor yang diberi"
+   },
+   "why": {
+    "en": "A number inside the message reaches the scammer, not the real company. Use the number on your card or the official website.",
+    "ms": "Nombor dalam mesej itu menghubungi penipu, bukan syarikat sebenar. Guna nombor pada kad anda atau laman web rasmi."
+   }
+  },
+  {
+   "id": "overpayment_refund",
+   "contextOnly": false,
+   "weight": 1.3,
+   "categories": {
+    "purchase": 0.7,
+    "phishing": 0.5
+   },
+   "patterns": [
+    "\\b(?:transfer(?:red)?|sent|paid|bank(?:ed)?[- ]?in)\\b.{0,40}\\b(?:too much|extra|by mistake|wrong(?:ly)?|double|more than)\\b.{0,60}\\b(?:refund|return|send back|transfer back|pay back|balance|difference)\\b",
+    "\\b(?:refund|return|send back|pay back)\\b.{0,30}\\b(?:the )?(?:extra|difference|balance|overpaid)\\b",
+    "\\b(?:terlebih|tersalah|tersilap|dua kali)\\b.{0,40}\\b(?:transfer|bayar|bank[- ]?in|hantar)\\b.{0,60}\\b(?:pulang(?:kan)?|refund|bayar balik|kembalikan|baki|lebihan)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Claims they overpaid and wants money back",
+    "ms": "Mendakwa terlebih bayar dan mahu wang dikembalikan"
+   },
+   "why": {
+    "en": "A faked transfer slip makes you refund real money for a payment that never arrived. Confirm the money is truly in your account first.",
+    "ms": "Slip pindahan palsu membuat anda memulangkan wang sebenar bagi bayaran yang tidak pernah masuk. Pastikan wang benar-benar ada dalam akaun dahulu."
+   }
+  },
+  {
+   "id": "gift_card_errand",
+   "contextOnly": false,
+   "weight": 1.5,
+   "categories": {
+    "business_email": 0.6,
+    "general": 0.4
+   },
+   "patterns": [
+    "\\b(?:buy|get|purchase|grab)\\b.{0,30}\\b(?:google play|itunes|apple|steam|amazon|razer|spotify)\\b.{0,15}\\b(?:gift ?cards?|cards?|vouchers?|codes?)\\b",
+    "\\bgift ?cards?\\b.{0,40}\\b(?:send|share|scratch|photo|picture|code|pin|at the back)\\b",
+    "\\b(?:beli(?:kan)?|dapatkan)\\b.{0,30}\\b(?:google play|itunes|apple|steam)\\b.{0,15}\\b(?:gift ?card|kad hadiah|baucar|kod)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Asks you to buy gift cards and send the codes",
+    "ms": "Meminta anda membeli kad hadiah dan menghantar kodnya"
+   },
+   "why": {
+    "en": "A boss or agency that asks for gift-card codes is a scammer. The codes are spent the moment you send the photo.",
+    "ms": "Bos atau agensi yang meminta kod kad hadiah ialah penipu. Kod itu dibelanjakan sebaik sahaja anda menghantar gambarnya."
+   }
+  },
+  {
+   "id": "qr_receive_trick",
+   "contextOnly": false,
+   "weight": 1.4,
+   "categories": {
+    "purchase": 0.7,
+    "phishing": 0.5
+   },
+   "patterns": [
+    "\\b(?:scan|imbas)\\b.{0,30}\\b(?:qr|duitnow|kod qr)\\b.{0,40}\\b(?:to (?:receive|get|claim|collect)|untuk (?:terima|dapat|tuntut|menerima))\\b.{0,25}\\b(?:payment|money|refund|deposit|duit|wang|bayaran)\\b",
+    "\\b(?:qr|duitnow)\\b.{0,20}\\b(?:to receive|untuk terima|untuk menerima)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Says to scan a QR code to receive money",
+    "ms": "Mengatakan imbas kod QR untuk menerima wang"
+   },
+   "why": {
+    "en": "Scanning a DuitNow QR authorises a payment out of your account. You never scan a code to receive money, only to pay.",
+    "ms": "Mengimbas QR DuitNow membenarkan bayaran keluar dari akaun anda. Anda tidak pernah mengimbas kod untuk menerima wang, hanya untuk membayar."
+   }
+  },
+  {
+   "id": "case_reference",
+   "contextOnly": true,
+   "weight": 0.5,
+   "categories": {
+    "authority_impersonation": 0.6
+   },
+   "patterns": [
+    "\\b(?:case|report|reference|file|warrant|summons|complaint)\\b\\.?\\s*(?:no|number|id|ref)?\\.?\\s*[:#]?\\s*[A-Z0-9]{2,}[-/][A-Z0-9]{2,}",
+    "\\b(?:no|nombor)\\.?\\s*(?:kes|laporan|rujukan|fail|waran|saman)\\s*[:#]?\\s*[A-Z0-9]{2,}[-/][A-Z0-9]{2,}"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Quotes an official-looking case or report number",
+    "ms": "Memetik nombor kes atau laporan yang kelihatan rasmi"
+   },
+   "why": {
+    "en": "A case number is easy to invent and proves nothing. Verify any case by calling the agency on its official number.",
+    "ms": "Nombor kes mudah dicipta dan tidak membuktikan apa-apa. Sahkan sebarang kes dengan menghubungi agensi melalui nombor rasminya."
+   }
   }
  ],
  "categories": {

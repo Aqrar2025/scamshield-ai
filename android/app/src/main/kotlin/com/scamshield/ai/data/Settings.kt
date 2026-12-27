@@ -23,13 +23,15 @@ enum class ThemeMode { DARK, LIGHT, SYSTEM }
 /** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
 enum class ScanMode { DEVICE, SERVER }
 /** Raise this when the terms or the privacy policy change in a way people must agree to again. */
-const val TERMS_VERSION = 2
+const val TERMS_VERSION = 3
 
 data class Settings(
     val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
     val mode: ScanMode = ScanMode.DEVICE, val serverUrl: String = BuildConfig.DEFAULT_API_URL, val uploadConsent: Boolean = false,
     val autoSave: Boolean = false, val alertSync: Boolean = true, val notifications: Boolean = false, val appLock: Boolean = false,
     val guard: Boolean = false, val guardMessages: Boolean = true, val trustedApps: Set<String> = emptySet(),
+    /** Notices about new app versions, on unless switched off. */
+    val updateNotices: Boolean = true, val askedNotify: Boolean = false,
     /** Country assumed for numbers without a country code. */
     val homeRegion: String = "MY",
 ) {
@@ -55,7 +57,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
         val server = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent"); val auto = booleanPreferencesKey("auto_save")
         val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
         val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
-        val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
+        val updates = booleanPreferencesKey("update_notices"); val asked = booleanPreferencesKey("asked_notify"); val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
         /** Left over from version 1, which had accounts. */
         val old = listOf(stringPreferencesKey("session"), stringPreferencesKey("edge_url"))
     }
@@ -65,7 +67,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
         terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
         mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = p[K.server] ?: BuildConfig.DEFAULT_API_URL, uploadConsent = p[K.consent] ?: false,
         autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
-        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), homeRegion = p[K.home] ?: simRegion,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, homeRegion = p[K.home] ?: simRegion,
     )
     private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
     override val settings = ctx.store.data.map(::read).distinctUntilChanged()
@@ -75,7 +77,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
             val n = f(read(p))
             p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
             p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
-            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify
             K.old.forEach { p.remove(it) }
         }
     }

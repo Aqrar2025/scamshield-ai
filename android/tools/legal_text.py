@@ -32,7 +32,7 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 # Penghargaan
 
 Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 2, 27 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+TERMS = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -84,7 +84,7 @@ If these terms change in a way that matters, the app shows the new version and a
 
 # 13. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 2, 27 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -137,7 +137,7 @@ Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi bahar
 # 13. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 2, 27 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
@@ -169,13 +169,17 @@ A report holds the item, the scam type, your note and a random number made by th
 
 Once a day the app downloads the Bank Negara and Securities Commission lists. Bank Negara and OpenSanctions see your internet address, as any website does. Nothing about you or your scans is sent.
 
+# Notices about app updates
+
+Update notices use Firebase Cloud Messaging, a Google service. After you accept, Google receives an ID made for this installation, your internet address and technical data such as the app and Android version, so that it can deliver the notice. It does not receive your scans, messages or reports, and the ScamShield server does not get the ID. If you set a server address, the app also asks that server for the newest version when it opens. You can turn update notices off in Settings, which asks Google to delete the ID.
+
 # Google ML Kit
 
 QR codes and text in pictures are read on the phone by Google ML Kit. Google says ML Kit may send it technical data such as the device model and performance figures, never the picture.
 
 # Permissions
 
-Camera: only while the QR scanner is open. Notifications: to warn you. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists and the server. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists and the server. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
 
 # Your rights
 
@@ -187,7 +191,7 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 2, 27 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
@@ -219,13 +223,17 @@ Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat
 
 Sekali sehari aplikasi memuat turun senarai Bank Negara dan Suruhanjaya Sekuriti. Bank Negara dan OpenSanctions melihat alamat internet anda, seperti mana-mana laman web. Tiada maklumat tentang anda atau imbasan anda dihantar.
 
+# Notis kemas kini aplikasi
+
+Notis kemas kini menggunakan Firebase Cloud Messaging, perkhidmatan Google. Selepas anda bersetuju, Google menerima ID yang dibuat untuk pemasangan ini, alamat internet anda dan data teknikal seperti versi aplikasi dan Android, supaya notis dapat dihantar. Google tidak menerima imbasan, mesej atau laporan anda, dan pelayan ScamShield tidak menerima ID itu. Jika anda menetapkan alamat pelayan, aplikasi juga bertanya pelayan itu tentang versi terbaharu apabila dibuka. Anda boleh mematikan notis kemas kini dalam Tetapan, yang meminta Google memadam ID itu.
+
 # Google ML Kit
 
 Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyatakan ML Kit mungkin menghantar data teknikal seperti model peranti dan angka prestasi, bukan gambar.
 
 # Kebenaran
 
-Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai dan pelayan. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai dan pelayan. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
 
 # Hak anda
 

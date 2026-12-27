@@ -33,6 +33,7 @@ import com.scamshield.ai.data.*
 import com.scamshield.ai.data.remote.SystemStatus
 import com.scamshield.ai.guard.Alerts
 import com.scamshield.ai.guard.Guard
+import com.scamshield.ai.guard.UpdatePush
 import com.scamshield.ai.ui.components.*
 import com.scamshield.ai.ui.theme.shield
 import com.scamshield.ai.work.WorkScheduler
@@ -49,14 +50,15 @@ data class SettingsState(val s: Settings = Settings(), val reports: List<ReportE
 data class TestState(val busy: Boolean = false, val ok: SystemStatus? = null, val error: Int? = null)
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, val engine: Analyzer) : ViewModel() {
+class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, private val push: UpdatePush, val engine: Analyzer) : ViewModel() {
     val state = combine(store.settings, reports.all) { a, b -> SettingsState(a, b) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
     private val _t = MutableStateFlow(TestState()); val test = _t.asStateFlow()
     fun set(f: (Settings) -> Settings) = viewModelScope.launch { store.update(f) }
     fun alertSync(on: Boolean) = viewModelScope.launch { store.update { it.copy(alertSync = on) }; work.setAlertSync(on) }
+    fun updateNotices(on: Boolean) = viewModelScope.launch { store.update { it.copy(updateNotices = on) }; push.restore() }
     fun deleteScans() = viewModelScope.launch { scans.deleteAll(); alerts.deleteAll() }
     fun forgetReports(done: (Boolean) -> Unit) = viewModelScope.launch { done(reports.forget()) }
-    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); store.clear() }
+    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); store.clear(); push.restore() }
     fun test(raw: String) = viewModelScope.launch {
         val url = intel.normalise(raw); if (url == null) { _t.value = TestState(error = R.string.err_address); return@launch }
         _t.value = TestState(true)
@@ -76,6 +78,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onServer: () -> Unit
         Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
             Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(if (s.usesServer) R.string.m_server else R.string.m_device), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
             Toggle(Icons.Rounded.Update, stringResource(R.string.auto_list), stringResource(R.string.auto_list_b), s.alertSync) { vm.alertSync(it) }
+            Toggle(Icons.Rounded.SystemUpdate, stringResource(R.string.upd_notices), stringResource(R.string.upd_notices_b), s.updateNotices) { vm.updateNotices(it) }
             Toggle(Icons.Rounded.Notifications, stringResource(R.string.notifs), stringResource(R.string.notifs_b), s.notifications, s.alertSync) { on -> if (on && Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.set { it.copy(notifications = on) } }
         }
         Heading(stringResource(R.string.language)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Bahasa Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }

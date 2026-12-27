@@ -1,11 +1,15 @@
 package com.scamshield.ai
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +33,7 @@ import com.scamshield.ai.ui.theme.ScamShieldTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -39,6 +44,7 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var guard: Guard
     @Inject lateinit var updates: com.scamshield.ai.guard.Updates
     private val shared = MutableStateFlow<Shared?>(null)
+    private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -46,6 +52,11 @@ class MainActivity : AppCompatActivity() {
         val state = store.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, null as Settings?)
         splash.setKeepOnScreenCondition { state.value == null }
         if (savedInstanceState == null) read(intent)
+        // Asked once, after the terms and the introduction. Warnings and update notices need it; everything else works without it.
+        if (Build.VERSION.SDK_INT >= 33) lifecycleScope.launch {
+            store.settings.first { it.accepted && it.onboarded && !it.askedNotify }; store.update { it.copy(askedNotify = true) }
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             val s by state.collectAsStateWithLifecycle()
             val settings = s ?: return@setContent

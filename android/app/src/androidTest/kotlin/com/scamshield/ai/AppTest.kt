@@ -87,7 +87,7 @@ class AppTest {
     @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
         assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
         val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
-        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.QUERY_ALL_PACKAGES, Manifest.permission.RECORD_AUDIO)) assertFalse(p, p in asked)
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.QUERY_ALL_PACKAGES, Manifest.permission.RECORD_AUDIO, "com.google.android.gms.permission.AD_ID")) assertFalse(p, p in asked)
     }
     @Test fun g_everyTabAndHelpOpens() {
         home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("20_help"); back(); await(hasTestTag("scan_now"))
@@ -107,6 +107,17 @@ class AppTest {
         c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
         c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
         c.waitForIdle(); Thread.sleep(1500)
+    }
+    /** Runs what a Firebase message would trigger. The delivery itself needs Google's servers, which this emulator cannot reach. */
+    @Test fun y_updateNoticeOnlyForNewerVersionsAndOnlyIfWanted() {
+        home(); assertEquals(BuildConfig.PUSH, com.google.firebase.FirebaseApp.getApps(c.activity).isNotEmpty())
+        val nm = c.activity.getSystemService(android.app.NotificationManager::class.java); fun shown() = nm.activeNotifications.firstOrNull { it.tag == "update" }
+        fun push(v: Int) = kotlinx.coroutines.runBlocking { c.activity.updates.pushed(mapOf("version_code" to "$v", "url" to "https://evil.example")) }
+        nm.cancelAll(); push(BuildConfig.VERSION_CODE); Thread.sleep(800); assertNull(shown())
+        push(BuildConfig.VERSION_CODE + 1); c.waitUntil(5000) { shown() != null }; assertEquals("updates", shown()!!.notification.channelId)
+        ins.uiAutomation.executeShellCommand("cmd statusbar expand-notifications").close(); Thread.sleep(1500); shot("32_update_notice"); ins.uiAutomation.executeShellCommand("cmd statusbar collapse").close(); Thread.sleep(1000)
+        nm.cancelAll(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.upd_notices))); c.onNodeWithText(s(R.string.upd_notices)).performScrollTo().performClick(); Thread.sleep(1500); push(BuildConfig.VERSION_CODE + 1); Thread.sleep(800); assertNull(shown())
+        c.onNodeWithText(s(R.string.upd_notices)).performScrollTo().performClick(); c.waitForIdle()
     }
     /** Last, and left on: the shell script then checks that it catches a scam message and a new app while in the background. */
     @Suppress("DEPRECATION")

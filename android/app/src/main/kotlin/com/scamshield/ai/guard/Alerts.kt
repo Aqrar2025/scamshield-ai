@@ -74,10 +74,11 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
         post(null, 1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
     }
 
+    fun updateChannel() = channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
     /** A newer build is out. Its own channel means the user can silence just this, keeping scam warnings. */
-    fun update(url: String?) {
-        channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
-        val pi = if (!url.isNullOrBlank()) PendingIntent.getActivity(ctx, "update".hashCode(), Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) else open("settings")
+    fun update(url: String) {
+        updateChannel()
+        val pi = PendingIntent.getActivity(ctx, "update".hashCode(), Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         post("update", 3, NotificationCompat.Builder(ctx, UPDATES).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.update_title)).setContentText(ctx.getString(R.string.update_body))
             .setStyle(NotificationCompat.BigTextStyle().bigText(ctx.getString(R.string.update_body))).setContentIntent(pi).setAutoCancel(true).build())
     }

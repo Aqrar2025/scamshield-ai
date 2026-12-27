@@ -15,3 +15,5 @@ android/local.properties
 keystore.properties
 backend/outbox/
 android/app/schemas/
+google-services.json
+*firebase-adminsdk*.json

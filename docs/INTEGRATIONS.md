@@ -31,49 +31,28 @@ Implement `fetch`, `store` and `status` as in `OfficialList` (`backend/app/servi
 
 Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date they were checked. On 27 December 2026, malaysia.gov.my listed NSRC 997 as open daily for 24 hours and still advised a police report. Check again before each release and update `verified_on`.
 
-## Update notifications
+## Update notices
 
-Two layers, so the app can tell people to update without any third party, and optionally push harder with Firebase.
+The app hears about a new version in two ways. Either way, it compares the version with its own and opens only the page built into the app (`SCAMSHIELD_RELEASE_URL` at build time), never an address from the server. A message written by hand in the Firebase console can carry its own text and link, so protect that Google account.
 
-### Working now: on-launch check (no account, no Google)
+1. **When it opens**, if a server address is set, it reads `latest_app_version` from `GET /api/v1/system/status`.
+2. **Through Firebase Cloud Messaging**, which also reaches phones where the app is closed.
 
-When a server is configured, the app reads `latest_app_version` and `release_url` from `GET /system/status`
-on launch (`guard/Updates.kt`). If the server's number is higher than the installed `versionCode`, it raises a
-notification on its own **"App updates"** channel — so a user can silence just updates in system settings and
-still get scam warnings. Nothing about the phone is sent; it only reads the public status endpoint.
+Phones join one Firebase topic, `updates`, after the terms are accepted. The server keeps no list of phones. People can switch notices off in Settings, which asks Google to delete the ID, or silence the "App updates" channel in Android. On Android 13 and newer nothing appears unless notifications are allowed.
 
-Set it on the server: `LATEST_APP_VERSION=<newest versionCode>` and `RELEASE_URL=<where to update>` in
-`backend/.env`. With the Supabase backend, set the same two keys in the `app_meta` table.
+### Setup
 
-### Optional: Firebase Cloud Messaging (server-initiated push)
+- `google-services.json` identifies the Firebase project. On GitHub it is the Actions secret `GOOGLE_SERVICES_JSON`. For a local build put the file in `android/app/`; git ignores it. It must list both `com.scamshield.ai` and `com.scamshield.ai.debug`. Without it the app builds, but gets no push messages.
+- The server needs the Firebase private key: Project settings, Service accounts, Generate new private key. Run `base64 -w0 your-key.json` and put the result in `backend/.env` as `FCM_SERVICE_ACCOUNT_B64`. Anyone with this key can send notices to every phone, so keep it only on the server.
 
-This reaches a user who has **not** opened the app. It needs **your own Firebase project**, so it is kept out
-of the shipping build (and out of the privacy-first default) until you opt in. It is **not tested here**.
+### Announcing a version
 
-To activate:
+Set `LATEST_APP_VERSION` in `backend/.env` to the new **version code**, which is the number in the GitHub release notes and not "2.1.1". Then run `docker compose up -d`. The server announces each version once and tries again daily if Firebase does not answer. By hand: `python -m app.cli announce`.
 
-1. Create a Firebase project, add an Android app with id `com.scamshield.ai`, download `google-services.json`
-   into `android/app/`.
-2. In `android/app/build.gradle.kts`, apply the plugin only when that file exists (keeps CI green without it):
-   ```kotlin
-   if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
-   ```
-   and add `implementation(platform("com.google.firebase:firebase-bom:33.7.0"))` +
-   `implementation("com.google.firebase:firebase-messaging")`.
-3. Add a service (guard it so the app still runs with no Firebase config):
-   ```kotlin
-   class ScamShieldMessaging : FirebaseMessagingService() {
-       override fun onMessageReceived(m: RemoteMessage) {
-           // Reuse the same channel + text as the on-launch check:
-           Alerts(applicationContext, …).update(m.data["release_url"])
-       }
-       override fun onNewToken(token: String) { /* POST to your server to store for broadcast */ }
-   }
-   ```
-   and register it in `AndroidManifest.xml` with the `MESSAGING_EVENT` intent filter.
-4. Send from your server (or Supabase function) with the FCM HTTP v1 API using a service-account key held
-   **only** on the server.
+### Trying it without a server
 
-**Privacy note.** FCM registers a device token with Google — a real shift for an app built to be account-free
-and to keep everything on the phone. The on-launch check above has no such cost, so prefer it unless you truly
-need to reach closed apps. Whichever you use, let people turn update notices off (the dedicated channel does).
+In the Firebase console open Messaging and create a notification campaign with the topic `updates` as its target. Put the app in the background first: Android then shows the campaign's own text. With the app open, the notice only appears if you add custom data `version_code` with a number higher than the installed one.
+
+### What is tested
+
+The rules, the notice and the switch run on the emulator, and the server's sending is tested against a stand-in. Delivery by Google has to be tried on a real phone.

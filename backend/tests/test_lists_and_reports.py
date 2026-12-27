@@ -20,7 +20,7 @@ def report(client, who, **b):
 
 def test_scans_leave_no_trace(client, db):
     tables = db.scalars(text("select table_name from information_schema.tables where table_schema='public'")).all()
-    assert set(tables) == {"alembic_version", "threat_intelligence", "community_reports", "model_versions", "model_evaluations"}
+    assert set(tables) == {"alembic_version", "threat_intelligence", "community_reports", "model_versions", "model_evaluations", "announcements"}
     before = [db.execute(text(f"select count(*) from {t}")).scalar() for t in sorted(tables)]  # noqa: S608
     assert "scan_id" not in client.post(A + "message", json={"content": SCAM}).json()
     db.rollback()

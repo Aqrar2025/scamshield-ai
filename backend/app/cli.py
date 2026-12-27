@@ -1,4 +1,4 @@
-"""Maintenance commands: python -m app.cli sync | purge | register-model | reports | reject ID"""
+"""Maintenance commands: python -m app.cli sync | purge | announce | register-model | reports | reject ID"""
 import hashlib
 import json
 import sys
@@ -13,7 +13,7 @@ from .engine import get_analyzer
 from .engine.data import shared_dir
 from .models import CommunityReport, ModelEvaluation, ModelVersion
 from .security import utcnow
-from .services import intel
+from .services import intel, push
 
 
 def sync():
@@ -53,6 +53,15 @@ def register_model():
     print("registered", ver)
 
 
+def announce():
+    """Push the update notice for LATEST_APP_VERSION, once. Safe to run any time."""
+    try:
+        print("update notice:", push.announce())
+    except Exception as e:  # noqa: BLE001 - never print the message, it could hold part of the key
+        print(f"update notice: not sent ({type(e).__name__}), it is tried again tomorrow or at the next start")
+        return True
+
+
 def reports():
     """Items reported by enough phones to be shown, with an id for `reject`. Contents stay encrypted."""
     with factory()() as db:
@@ -71,4 +80,4 @@ def reject(report_id: str):
 
 
 if __name__ == "__main__":
-    sys.exit({"sync": sync, "purge": purge, "register-model": register_model, "reports": reports, "reject": reject}[sys.argv[1]](*sys.argv[2:]) or 0)
+    sys.exit({"sync": sync, "purge": purge, "announce": announce, "register-model": register_model, "reports": reports, "reject": reject}[sys.argv[1]](*sys.argv[2:]) or 0)
