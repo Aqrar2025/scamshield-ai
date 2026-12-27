@@ -260,6 +260,10 @@
     <string name="srv_failed">Pelayan menghadapi masalah dan tidak dapat menyiapkan semakan.</string>
     <string name="use_phone_once">Semak di telefon ini</string>
     <string name="change_where">Tukar tempat semakan</string>
+    <string name="switch_local">Sentiasa semak di telefon ini</string>
+    <string name="ch_updates">Kemas kini aplikasi</string>
+    <string name="update_title">Kemas kini tersedia</string>
+    <string name="update_body">Versi ScamShield yang lebih baharu dan selamat telah sedia. Ketik untuk kemas kini.</string>
     <string name="results">Keputusan</string>
     <string name="batch_some">%1$d daripada %2$d kelihatan berisiko</string>
     <string name="batch_none">Tiada yang menonjol daripada %1$d</string>
