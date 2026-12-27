@@ -17,7 +17,8 @@ class FakeStore(s: Settings = Settings()) : SettingsStore {
 }
 class FakeScanDao : ScanDao {
     val rows = MutableStateFlow<Map<String, ScanEntity>>(emptyMap())
-    override suspend fun put(e: ScanEntity) = rows.update { it + (e.id to e) }
+    /** Two rows with the same id count as equal, so the old one goes first or the flow would keep it. */
+    override suspend fun put(e: ScanEntity) { rows.update { it - e.id }; rows.update { it + (e.id to e) } }
     override suspend fun get(id: String) = rows.value[id]
     override fun saved(limit: Int) = rows.map { r -> r.values.filter { it.saved }.sortedByDescending { it.createdAt }.take(limit) }
     override suspend fun setSaved(id: String, saved: Boolean) = rows.update { r -> r[id]?.let { r + (id to it.copy(saved = saved)) } ?: r }
@@ -27,13 +28,15 @@ class FakeScanDao : ScanDao {
     override fun levels(): Flow<List<LevelCount>> = rows.map { r -> r.values.filter { it.saved }.groupBy { it.level }.map { LevelCount(it.key, it.value.size) } }
     override fun categories(): Flow<List<CategoryCount>> = rows.map { emptyList() }
 }
-class FakeAlertDao(var rows: List<AlertEntity> = emptyList()) : AlertDao {
+class FakeAlertDao(start: List<AlertEntity> = emptyList()) : AlertDao {
+    private val flow = MutableStateFlow(start)
+    var rows: List<AlertEntity> get() = flow.value; set(v) { flow.value = v }
     override suspend fun putAll(e: List<AlertEntity>) { rows = rows + e }
     override suspend fun clear(source: String) { rows = rows.filter { it.source != source } }
     override suspend fun bySite(keys: List<String>) = rows.filter { it.siteKey in keys }
     override suspend fun search(q: String) = rows.filter { it.name.contains(q, true) }
-    override fun sources(): Flow<List<SourceInfo>> = MutableStateFlow(rows.groupBy { it.source }.map { (s, l) -> SourceInfo(s, l.distinctBy { it.name }.size, l.maxOf { it.fetchedAt }) })
-    override fun newest(limit: Int): Flow<List<AlertEntity>> = MutableStateFlow(rows.sortedByDescending { it.addedOn }.take(limit))
+    override fun sources(): Flow<List<SourceInfo>> = flow.map { r -> r.groupBy { it.source }.map { (s, l) -> SourceInfo(s, l.distinctBy { it.name }.size, l.maxOf { it.fetchedAt }) } }
+    override fun newest(limit: Int): Flow<List<AlertEntity>> = flow.map { r -> r.sortedByDescending { it.addedOn }.take(limit) }
 }
 class FakeRemote(val many: (BatchRequest) -> BatchResponse = { error("no batch expected") }, val answer: (String, AnalyzeRequest) -> AnalyzeResponse) : RemoteAnalyzer {
     val calls = mutableListOf<Pair<String, AnalyzeRequest>>(); val batches = mutableListOf<BatchRequest>()

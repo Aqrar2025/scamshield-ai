@@ -68,7 +68,7 @@ class AppTest {
     }
     @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("16_result_phone") }
     @Test fun e2_numbersFromOtherCountries() {
-        home(); scan("tool_3", "+65 6123 4567, +44 7911 123456, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
+        home(); scan("tool_3", "+65 6123 4567, +44 20 7946 0958, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
         c.onNodeWithTag("batch_title").assertTextEquals("None of the 3 stood out")
     }
     @Test fun e3_homeCountryCanBeChanged() {

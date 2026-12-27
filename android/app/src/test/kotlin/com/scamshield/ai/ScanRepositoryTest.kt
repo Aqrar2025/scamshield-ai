@@ -32,7 +32,7 @@ class ScanRepositoryTest {
     @Test fun batchOnThePhoneKeepsOrderAndDropsRepeats() = runTest { val l = repo().first.analyzeMany(ScanType.URL, listOf("example.com", "http://maybank2u-my.top/pay", "example.com")); assertEquals(listOf("example.com", "http://maybank2u-my.top/pay"), l.map { it.content }); assertTrue(l[1].analysis.score > 50); assertEquals(2, dao.rows.value.size) }
     @Test fun batchOnTheServerIsOneRequest() = runTest {
         val net = FakeRemote({ q -> BatchResponse(q.items.map { BatchItem(it, engine.phone(it, home = q.home)) }) }) { _, _ -> error("single") }
-        val l = repo(onServer.copy(homeRegion = "SG"), remote = net).first.analyzeMany(ScanType.PHONE, listOf("81234567", "+44 7911 123456"))
+        val l = repo(onServer.copy(homeRegion = "SG"), remote = net).first.analyzeMany(ScanType.PHONE, listOf("81234567", "+44 20 7946 0958"))
         assertEquals(1, net.batches.size); assertEquals("SG", net.batches[0].home); assertEquals(listOf("Singapore", "United Kingdom"), l.map { it.analysis.details["country"] }); assertTrue(l.all { it.origin == Origin.SERVER })
     }
     @Test fun liveProtectionStaysOnThePhoneAndKeepsOnlyWarnings() = runTest {
@@ -41,7 +41,7 @@ class ScanRepositoryTest {
     }
     @Test fun warningsOutliveOtherUnsavedScans() = runTest {
         val (r, _) = repo(); val g = r.guard(scam)!!.id; val m = r.analyze(ScanType.MESSAGE, scam).id; val old = System.currentTimeMillis() - 2 * ScanRepository.DAY
-        dao.rows.value = dao.rows.value.mapValues { it.value.copy(createdAt = old) }; r.purgeUnsaved(); assertNull(r.get(m)); assertNotNull(r.get(g))
+        dao.rows.value.values.forEach { dao.put(it.copy(createdAt = old)) }; r.purgeUnsaved(); assertNull(r.get(m)); assertNotNull(r.get(g))
     }
     @Test fun contentIsSealedBeforeStorage() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; assertFalse(String(dao.rows.value.getValue(id).content).contains("Tahniah")); assertEquals(scam, r.get(id)!!.content) }
     @Test fun scansFromVersionOneStillOpen() = runTest { val (r, _) = repo(); val id = r.analyze(ScanType.MESSAGE, scam).id; dao.put(dao.rows.value.getValue(id).copy(origin = "CLOUD_FALLBACK")); assertEquals(Origin.SERVER, r.get(id)!!.origin); dao.put(dao.rows.value.getValue(id).copy(origin = "DEVICE_FALLBACK")); assertEquals(Origin.DEVICE, r.get(id)!!.origin) }

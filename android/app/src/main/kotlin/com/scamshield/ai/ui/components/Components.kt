@@ -40,8 +40,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -105,7 +107,10 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, minLines: Int = 1, singleLine: Boolean = minLines == 1, error: String? = null, mono: Boolean = false, placeholder: String? = null,
           keyboard: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default, visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, trailing: @Composable (() -> Unit)? = null) {
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = placeholder?.let { { Text(it, color = shield.soft) } }, minLines = minLines, maxLines = if (singleLine) 1 else 14, singleLine = singleLine, isError = error != null,
+    // Keeps the cursor at the end when a button changes the text, for example after "Paste" or "Add another".
+    var tf by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }; var last by remember { mutableStateOf(value) }
+    if (value != last) { last = value; if (value != tf.text) tf = TextFieldValue(value, TextRange(value.length)) }
+    OutlinedTextField(tf, { tf = it; if (it.text != value) onChange(it.text) }, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = placeholder?.let { { Text(it, color = shield.soft) } }, minLines = minLines, maxLines = if (singleLine) 1 else 14, singleLine = singleLine, isError = error != null,
         supportingText = error?.let { { Text(it, color = shield.critical) } }, shape = MaterialTheme.shapes.medium, keyboardOptions = keyboard, visualTransformation = visual, trailingIcon = trailing,
         textStyle = MaterialTheme.typography.bodyLarge.let { if (mono) it.copy(fontFamily = AtkinsonMono) else it },
         colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = shield.panel, focusedContainerColor = shield.panel, errorContainerColor = shield.panel, unfocusedBorderColor = shield.line, focusedBorderColor = shield.cyan, focusedLabelColor = shield.cyan, cursorColor = shield.cyan))

@@ -4,29 +4,29 @@
 
 | Data | Phone | Server |
 |---|---|---|
-| Text, links, numbers, QR content | Analysed in memory. Encrypted if kept. Unsaved scans are deleted after a day | Sent only in server or edge mode, after consent. Stored only when `save` is set |
+| Text, links, numbers, QR content | Analysed in memory. Encrypted if kept. Unsaved scans are deleted after a day | Sent only when the server is chosen, after consent. Never stored or logged |
 | Pictures | Read on the phone, never stored | Never sent |
-| Account | Session encrypted with an Android Keystore key | Argon2id password hash, hashed refresh tokens |
-| Reports | Encrypted | Encrypted, matched by keyed hash, shown as unverified |
-| Anonymous results (opt-in) | Not kept separately | Score, category, indicator names and day |
+| Message notifications | Checked in memory if allowed. Kept, encrypted, for 7 days only when flagged | Never sent |
+| Apps and settings seen by live protection | Kept in memory. Warnings kept for 7 days | Never sent |
+| Reports | Encrypted | Encrypted, matched by keyed hash, no name or account, deleted on request or after 365 days |
 
-The app asks for the camera only on the QR screen, and for notifications only from Settings. It has no permission for SMS, contacts, call log, location or storage. A device test checks this.
+scam.ai receives what the server checks, with card, MyKad and account numbers and one-time codes blanked, and personal values removed from links. Pattern matching cannot catch everything, so the consent text says so. Wi-Fi codes never leave the phone.
+
+The app asks for the camera only on the QR screen, for notifications when live protection or list alerts are turned on, and for notification access only through Android's own settings. It has no permission for SMS, contacts, call log, microphone, location, storage or the full app list. A device test checks this.
 
 ## Threats and controls
 
 | Threat | Control | Tested |
 |---|---|---|
-| Reading another user's scans | Every query filters by owner. Others get 404, not 403 | Yes |
-| Stolen refresh token | One use each. Re-use revokes the whole session family | Yes |
-| Password guessing | Argon2id, rate limit, same amount of work for unknown accounts | Yes |
-| Finding out who has an account | Register, forgot and resend answer the same either way | Yes |
-| Guessing emailed codes | Six digits, 15 minutes, five tries, stored as a keyed hash | Yes |
-| Forged tokens | HS256 only, expiry required, type checked | Yes |
+| Someone else's scans or reports | Scans are not stored. Reports have no read route | Yes |
+| Taking the scam.ai key out of the app | It is only on the server | Yes |
+| Running up the scam.ai bill | Daily cap, ten-minute cache, per-address rate limit that counts every item in a batch | Yes |
+| A failed scam.ai check looking like a clean one | The result and the app name the state | Yes |
+| Screens opened by other apps through our notification intent | Only three harmless routes are accepted | Configuration |
 | Secrets in logs or errors | Validation errors omit input. No access log. Content is never logged | Yes |
-| Server-side request forgery | The address being checked is never requested | Yes |
+| Server-side request forgery | This server never requests the address being checked. scam.ai opens it in its own sandbox | Yes |
 | Prompt injection into the LLM | It never sees the user's message and cannot change the score | Yes |
-| Report flooding | Verified email, one report per person per item, score capped below Critical | Yes |
-| Re-identifying people by state | States with fewer than five reports are hidden | Yes |
+| Report flooding | One report per phone per item, three phones before anyone sees it, rate limit, score capped below Critical. Someone who fakes many phones from many addresses could still pass, so moderators can reject an item | Partly |
 | Oversized requests | 64 KB body limit, 10,000 characters per field | Yes |
 | Traffic interception | HTTPS only in release builds | Configuration |
 | Reading the phone's backup | Backup and device transfer are disabled | Configuration |
@@ -37,12 +37,14 @@ The app asks for the camera only on the QR screen, and for notifications only fr
 - The rate limiter is per process. Behind several workers, add a limit at the proxy.
 - The privacy policy and terms are drafts and need a lawyer, including a check against the Personal Data Protection Act.
 - There is no certificate pinning, because the server address is chosen by the user.
-- `DATA_KEY` rotation is manual. Changing it makes stored scans and report matching unreadable.
+- `DATA_KEY` rotation is manual. Changing it makes stored reports and report matching unreadable.
+- Reading notifications is powerful. Google Play reviews apps that ask for it, and may refuse or require changes.
+- scam.ai has only been tested through a stand-in. Read its terms and data policy before real users rely on it.
 
 ## Secrets
 
-Everything sensitive comes from environment variables. The release signing key is a GitHub Actions secret and is not in the repository. The server refuses to start in production without `JWT_SECRET` and `DATA_KEY`.
+Everything sensitive comes from environment variables. The release signing key is a GitHub Actions secret and is not in the repository. The server refuses to start in production without `DATA_KEY`.
 
 ## Retention
 
-Saved server scans expire after 180 days, or the user's own setting of 1 to 730. `python -m app.cli purge` removes expired scans, sessions, codes and audit rows older than 90 days. Docker Compose runs it daily.
+On the phone: unsaved scans one day, live protection warnings seven days, saved scans until deleted. On the server: reports 365 days, removed by `python -m app.cli purge`, which Docker Compose runs daily.
