@@ -52,6 +52,8 @@ jobs:
       - name: Get version 1 for the upgrade test
         env: { GH_TOKEN: "${{ github.token }}" }
         run: mkdir -p old && gh release download v1.0.0 -R "$GITHUB_REPOSITORY" -p ScamShield-release.apk -D old || echo "::warning::version 1 not found, the upgrade test is skipped"
+      - name: Make room for the emulator
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; df -h / | tail -1
       - name: Enable KVM
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: actions/setup-python@v5
@@ -70,6 +72,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
+          disk-size: 4096M
           disable-animations: true
           # No name lookups: the test must not depend on, or download from, anyone else's website.
           emulator-options: -dns-server 127.0.0.1 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
