@@ -204,11 +204,10 @@
     <string name="testing">Menguji</string>
     <string name="conn_ok">Bersambung ke pelayan ScamShield</string>
     <string name="conn_model">Model %1$s, enjin %2$s</string>
-    <string name="consent">Saya bersetuju apa yang saya semak dihantar ke pelayan ini dan ke scam.ai untuk dianalisis. Nombor kad, IC, akaun dan kod sekali guna dikosongkan sebelum dilihat oleh scam.ai.</string>
-    <string name="need_both">Masukkan alamat dan tandakan kotak untuk meneruskan.</string>
+    <string name="consent">Apa yang anda semak dihantar ke pelayan ScamShield, dan ke scam.ai jika ia ditetapkan di situ. Nombor kad, IC, akaun dan kod sekali guna dikosongkan sebelum dilihat oleh scam.ai.</string>
+    <string name="agree_server">Setuju dan guna pelayan</string>
     <string name="save_settings">Simpan</string>
-    <string name="err_address">Itu bukan alamat yang sah.</string>
-    <string name="err_unreachable">Tidak dapat menyambung. Semak alamat, internet anda dan pastikan ia bermula dengan https.</string>
+    <string name="err_unreachable">Tidak dapat menyambung. Semak internet anda dan cuba lagi.</string>
     <string name="err_not_shield">Ada jawapan, tetapi ia bukan pelayan ScamShield.</string>
     <string name="rep_empty">Belum ada laporan</string>
     <string name="rep_empty_b">Buka keputusan dan pilih Laporkan.</string>
@@ -361,7 +360,6 @@
     <string name="list_credit">Kedua-dua senarai dibaca daripada salinan yang diterbitkan semula setiap hari oleh OpenSanctions (CC BY-NC 4.0). Semak Mule tiada suapan data awam, jadi ia dibuka di lamannya sendiri. INTERPOL menerbitkan nasihat tetapi tiada senarai awam nombor atau laman web penipuan.</string>
     <string name="m_server">Di pelayan ScamShield</string>
     <string name="m_server_b">Lebih kuat. Menambah scam.ai, yang boleh membuka pautan dalam pelayar terkawal, serta usia domain dan laporan pengguna. Memerlukan internet.</string>
-    <string name="server_addr">Alamat pelayan</string>
     <string name="conn_sa_on">Semakan scam.ai dihidupkan.</string>
     <string name="conn_sa_off">scam.ai belum ditetapkan di pelayan ini.</string>
     <string name="conn_sa_paused">scam.ai dijeda: pelayan mencapai had atau tiada kredit.</string>

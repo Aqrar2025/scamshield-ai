@@ -205,11 +205,10 @@
     <string name="testing">Testing</string>
     <string name="conn_ok">Connected to a ScamShield server</string>
     <string name="conn_model">Model %1$s, engine %2$s</string>
-    <string name="consent">I agree that what I check is sent to this server and to scam.ai for analysis. Card, IC and account numbers and one-time codes are blanked before scam.ai sees them.</string>
-    <string name="need_both">Enter an address and tick the box to continue.</string>
+    <string name="consent">What you check is sent to the ScamShield server, and to scam.ai when it is set up there. Card, IC and account numbers and one-time codes are blanked before scam.ai sees them.</string>
+    <string name="agree_server">Agree and use the server</string>
     <string name="save_settings">Save</string>
-    <string name="err_address">That is not a valid address.</string>
-    <string name="err_unreachable">Could not connect. Check the address, your internet and that it starts with https.</string>
+    <string name="err_unreachable">Could not connect. Check your internet and try again.</string>
     <string name="err_not_shield">Something answered, but it is not a ScamShield server.</string>
     <string name="rep_empty">No reports yet</string>
     <string name="rep_empty_b">Open a result and choose Report.</string>
@@ -362,7 +361,6 @@
     <string name="list_credit">Both lists are read from the copy OpenSanctions republishes every day (CC BY-NC 4.0). Semak Mule has no public data feed, so it opens on its own site. INTERPOL publishes advice but no public list of scam numbers or websites.</string>
     <string name="m_server">On the ScamShield server</string>
     <string name="m_server_b">Stronger. Adds scam.ai, which can open a link in a sealed browser, plus domain age and user reports. Needs internet.</string>
-    <string name="server_addr">Server address</string>
     <string name="conn_sa_on">scam.ai checks are on.</string>
     <string name="conn_sa_off">scam.ai is not set up on this server.</string>
     <string name="conn_sa_paused">scam.ai is paused: the server reached its limit or has no credit.</string>

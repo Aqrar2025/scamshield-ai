@@ -10,7 +10,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -21,7 +20,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -59,12 +57,12 @@ class SettingsViewModel @Inject constructor(private val store: SettingsStore, pr
     fun deleteScans() = viewModelScope.launch { scans.deleteAll(); alerts.deleteAll() }
     fun forgetReports(done: (Boolean) -> Unit) = viewModelScope.launch { done(reports.forget()) }
     fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); store.clear(); push.restore() }
-    fun test(raw: String) = viewModelScope.launch {
-        val url = intel.normalise(raw); if (url == null) { _t.value = TestState(error = R.string.err_address); return@launch }
-        _t.value = TestState(true)
+    fun test() = viewModelScope.launch {
+        val url = store.settings.first().serverUrl; _t.value = TestState(true)
         _t.value = try { TestState(ok = intel.status(url)) } catch (_: IOException) { TestState(error = R.string.err_unreachable) } catch (_: HttpException) { TestState(error = R.string.err_not_shield) } catch (_: SerializationException) { TestState(error = R.string.err_not_shield) }
     }
-    fun saveServer(mode: ScanMode, address: String, consent: Boolean) = set { it.copy(mode = mode, serverUrl = intel.normalise(address).orEmpty(), uploadConsent = consent && mode == ScanMode.SERVER) }
+    /** The button says "Agree and use the server", so choosing the server and agreeing to the upload are one step. */
+    fun choose(mode: ScanMode) = set { it.copy(mode = mode, uploadConsent = mode == ScanMode.SERVER) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -101,23 +99,22 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onServer: () -> Unit
 @Composable
 fun ServerScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle(); val t by vm.test.collectAsStateWithLifecycle(); val s = st.s
-    var mode by remember(s.mode) { mutableStateOf(s.mode) }; var address by remember(s.serverUrl) { mutableStateOf(s.serverUrl) }; var consent by remember(s.uploadConsent) { mutableStateOf(s.uploadConsent) }; var saved by remember { mutableStateOf(false) }
+    var mode by remember(s.mode) { mutableStateOf(s.mode) }; var saved by remember { mutableStateOf(false) }
     Page(stringResource(R.string.where), onBack) {
         Soft(stringResource(R.string.where_intro)); Spacer(Modifier.height(14.dp))
         listOf(Triple(ScanMode.DEVICE, R.string.m_device, R.string.m_device_b), Triple(ScanMode.SERVER, R.string.m_server, R.string.m_server_b)).forEach { (m, a, b) ->
             Panel(Modifier.padding(bottom = 10.dp).selectable(mode == m, role = Role.RadioButton) { mode = m; saved = false }.testTag("mode_$m"), border = if (mode == m) shield.cyan else null, padding = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == m, null, colors = RadioButtonDefaults.colors(shield.cyan, shield.soft)); Column(Modifier.padding(start = 12.dp)) { Text(stringResource(a), style = MaterialTheme.typography.titleSmall); Text(stringResource(b), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
         if (mode == ScanMode.SERVER) {
-            Field(address, { address = it; saved = false }, stringResource(R.string.server_addr), Modifier.testTag("server_url"), mono = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri), placeholder = "https://api.example.my"); Spacer(Modifier.height(10.dp))
-            if (address.isNotBlank()) { QuietButton(stringResource(if (t.busy) R.string.testing else R.string.test_conn), { vm.test(address) }, Modifier.fillMaxWidth().testTag("test_server"), Icons.Rounded.NetworkCheck, !t.busy); Spacer(Modifier.height(10.dp)) }
+            Soft(stringResource(R.string.consent), Modifier.padding(bottom = 12.dp).testTag("consent"))
+            QuietButton(stringResource(if (t.busy) R.string.testing else R.string.test_conn), { vm.test() }, Modifier.fillMaxWidth().testTag("test_server"), Icons.Rounded.NetworkCheck, !t.busy); Spacer(Modifier.height(10.dp))
             t.error?.let { Notice(stringResource(it), shield.critical, Icons.Rounded.CloudOff) }
             t.ok?.let { o -> Panel(border = shield.cyan, modifier = Modifier.testTag("server_ok")) {
                 Text(stringResource(R.string.conn_ok), style = MaterialTheme.typography.titleSmall); Soft(stringResource(R.string.conn_model, o.modelVersion, o.engineVersion))
                 Soft(stringResource(when (o.scamai) { "active" -> R.string.conn_sa_on; "not_set_up" -> R.string.conn_sa_off; else -> R.string.conn_sa_paused }))
                 o.adapters.filter { it.access == "open_data" }.forEach { a -> Text("${a.name}: ${a.records}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) } } }
-            Spacer(Modifier.height(8.dp)); Row(Modifier.fillMaxWidth().selectable(consent, role = Role.Checkbox) { consent = !consent; saved = false }.padding(vertical = 10.dp).testTag("consent")) { Checkbox(consent, null, colors = CheckboxDefaults.colors(shield.electric, shield.soft)); Text(stringResource(R.string.consent), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
-        Spacer(Modifier.height(14.dp)); val ready = mode == ScanMode.DEVICE || (address.isNotBlank() && consent); if (!ready) Soft(stringResource(R.string.need_both), Modifier.padding(bottom = 10.dp))
-        BigButton(stringResource(if (saved) R.string.saved else R.string.save_settings), { vm.saveServer(mode, address, consent); saved = true }, Modifier.testTag("save_server"), enabled = ready)
+        Spacer(Modifier.height(14.dp))
+        BigButton(stringResource(if (saved) R.string.saved else if (mode == ScanMode.SERVER) R.string.agree_server else R.string.save_settings), { vm.choose(mode); saved = true }, Modifier.testTag("save_server"))
     }
 }
 

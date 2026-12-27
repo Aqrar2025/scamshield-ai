@@ -63,9 +63,11 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
     }
     private val simRegion by lazy { ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso?.uppercase()?.takeIf { it.length == 2 } ?: "MY" }
 
+    /** People never type an address. Only the debug build, used by the automated tests, can point at another server. */
+    private fun server(p: Preferences) = p[K.server]?.takeIf { BuildConfig.DEBUG && it.isNotBlank() } ?: BuildConfig.DEFAULT_API_URL
     private fun read(p: Preferences) = Settings(
         terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
-        mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = p[K.server] ?: BuildConfig.DEFAULT_API_URL, uploadConsent = p[K.consent] ?: false,
+        mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = server(p), uploadConsent = p[K.consent] ?: false,
         autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
         guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, homeRegion = p[K.home] ?: simRegion,
     )

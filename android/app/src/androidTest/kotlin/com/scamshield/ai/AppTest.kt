@@ -98,7 +98,8 @@ class AppTest {
     /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */
     @Test fun h2_unreachableServerIsSaidPlainly() {
         home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_SERVER")); shot("24_where")
-        c.onNodeWithTag("mode_SERVER").performClick(); c.onNodeWithTag("server_url").performScrollTo().performTextInput("http://10.0.2.2:9"); c.onNodeWithTag("consent").performScrollTo().performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved))); back()
+        kotlinx.coroutines.runBlocking { c.activity.store.update { it.copy(serverUrl = "http://10.0.2.2:9/") } }
+        c.onNodeWithTag("mode_SERVER").performClick(); await(hasTestTag("consent")); assertFalse(has("server_url")); await(hasText(s(R.string.agree_server))); shot("24b_server_one_tap"); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved))); back()
         c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); scan("tool_1", "https://example.com", "server_failed"); assertFalse(has("score")); assertFalse(has("use_phone")); shot("25_server_unreachable"); back()
         c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_DEVICE")); c.onNodeWithTag("mode_DEVICE").performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved)))
     }

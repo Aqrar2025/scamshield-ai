@@ -38,8 +38,8 @@ class LiveServerTest {
         await(hasTestTag("scan_now")); c.onNodeWithTag("tab_settings").performClick()
 
         // 1. Choose the server
-        tap(hasText(s(R.string.where))); tap(hasTestTag("mode_SERVER")); type("server_url", server!!); tap(hasTestTag("test_server")); await(hasTestTag("server_ok")); await(hasText(s(R.string.conn_sa_on))); shot("40_server_connected")
-        tap(hasTestTag("consent")); tap(hasTestTag("save_server")); await(hasText(s(R.string.saved))); toTabs()
+        tap(hasText(s(R.string.where))); kotlinx.coroutines.runBlocking { c.activity.store.update { it.copy(serverUrl = server!!.trimEnd('/') + "/") } }; tap(hasTestTag("mode_SERVER")); tap(hasTestTag("test_server")); await(hasTestTag("server_ok")); await(hasText(s(R.string.conn_sa_on))); shot("40_server_connected")
+        tap(hasTestTag("save_server")); await(hasText(s(R.string.saved))); toTabs()
 
         // 2. Two links in one go. Only scam.ai knows quiet-shop is bad, so its score proves the server did the work.
         c.onNodeWithTag("tab_home").performClick(); tap(hasTestTag("tool_1")); type("input", "https://quiet-shop.example.org/login, https://www.maybank2u.com.my"); shot("41_server_links"); tap(hasTestTag("check"))

@@ -19,14 +19,14 @@ object UpdateRules {
 }
 
 /**
- * Tells people about a newer version. It hears about one in two ways: from the chosen server when the app opens, and from a
+ * Tells people about a newer version. It hears about one in two ways: from the server when the app opens, if checks run there, and from a
  * Firebase message, which also reaches a phone where the app is closed. The notice always opens the address built into the app.
  */
 @Singleton
 class Updates @Inject constructor(private val store: SettingsStore, private val api: ApiProvider, private val alerts: Alerts) {
     suspend fun check() {
         val s = store.settings.first()
-        if (!s.accepted || !s.updateNotices || s.serverUrl.isBlank()) return
+        if (!s.accepted || !s.updateNotices || !s.usesServer) return
         val latest = try { api.plain(s.serverUrl).status().latestAppVersion } catch (_: IOException) { return } catch (_: HttpException) { return } catch (_: SerializationException) { return }
         tell(s, latest)
     }
