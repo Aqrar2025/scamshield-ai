@@ -77,7 +77,7 @@ private fun QuickCheck(q: ScanState, vm: ScanViewModel, onServer: () -> Unit) {
             colors = TextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedTextColor = Color(0xFF0A1838), unfocusedTextColor = Color(0xFF0A1838), cursorColor = Color(0xFF1F55E0), focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
             trailingIcon = { IconButton({ if (q.text.isEmpty()) clip.getText()?.text?.let(vm::text) else vm.text("") }) { Icon(if (q.text.isEmpty()) Icons.Rounded.ContentPaste else Icons.Rounded.Close, stringResource(if (q.text.isEmpty()) R.string.paste else R.string.clear), tint = Color(0xFF1F55E0)) } })
         q.error?.let { Text(stringResource(it), Modifier.padding(top = 10.dp).testTag("quick_error"), color = Color.White, style = MaterialTheme.typography.titleSmall) }
-        if (q.failed && q.canUsePhone) TextButton({ vm.run(ScanType.MESSAGE, onPhone = true) }) { Text(stringResource(R.string.use_phone_once), color = Color.White, style = MaterialTheme.typography.labelLarge) }
+        if (q.failed) TextButton({ vm.switchToLocal(ScanType.MESSAGE) }) { Text(stringResource(R.string.switch_local), color = Color.White, style = MaterialTheme.typography.labelLarge) }
         if (q.failed) TextButton(onServer) { Text(stringResource(R.string.change_where), color = Color.White, style = MaterialTheme.typography.labelLarge) }
         Spacer(Modifier.height(12.dp))
         BigButton(stringResource(if (q.busy) R.string.checking else R.string.check), { focus.clearFocus(); vm.run(ScanType.MESSAGE) }, Modifier.testTag("scan_now"), Icons.Rounded.Search, busy = q.busy, color = Color(0xFF071330), onColor = Color.White)

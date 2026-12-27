@@ -74,8 +74,16 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
         post(null, 1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
     }
 
+    /** A newer build is out. Its own channel means the user can silence just this, keeping scam warnings. */
+    fun update(url: String?) {
+        channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
+        val pi = if (!url.isNullOrBlank()) PendingIntent.getActivity(ctx, "update".hashCode(), Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE) else open("settings")
+        post("update", 3, NotificationCompat.Builder(ctx, UPDATES).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.update_title)).setContentText(ctx.getString(R.string.update_body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(ctx.getString(R.string.update_body))).setContentIntent(pi).setAutoCancel(true).build())
+    }
+
     suspend fun purge() = events.purge(System.currentTimeMillis() - 7 * 24 * 3600_000L)
     suspend fun deleteAll() = events.deleteAll()
 
-    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val ONGOING_ID = 10 }
+    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val UPDATES = "updates"; const val ONGOING_ID = 10 }
 }

@@ -37,6 +37,7 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var store: SettingsStore
     @Inject lateinit var guard: Guard
+    @Inject lateinit var updates: com.scamshield.ai.guard.Updates
     private val shared = MutableStateFlow<Shared?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +67,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Android can refuse to start the service while the app is in the background, so make sure it runs once the app is open. */
-    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() } }
+    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() }; lifecycleScope.launch { updates.check() } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
 
     private fun read(i: Intent?) {

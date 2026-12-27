@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     language_model: str = "portable"           # portable | transformer
     transformer_dir: str = "ml/checkpoints/transformer"
     cors_origins: str = Field(default="", description="comma-separated; empty = no browser access")
+    latest_app_version: int = 0                # newest app versionCode; the app prompts to update when it is behind
+    release_url: str = "https://github.com/Aqrar2025/scamshield-ai/releases/latest"  # where to send people to update
 
     @model_validator(mode="after")
     def check(self):

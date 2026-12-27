@@ -25,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.scamshield.ai.R
 import com.scamshield.ai.data.Settings
+import com.scamshield.ai.ui.components.GlassBottomBar
 import com.scamshield.ai.ui.screens.*
 import com.scamshield.ai.ui.theme.shield
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,14 +60,7 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
     }
     Scaffold(
         containerColor = shield.ink, contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (tabs.any { it.first == route }) NavigationBar(containerColor = shield.panel, tonalElevation = 0.dp) {
-                tabs.forEach { (r, label, icon) ->
-                    NavigationBarItem(route == r, { if (route != r) tab(r) }, { Icon(icon, null) }, Modifier.testTag("tab_$r"), label = { Text(stringResource(label), style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = shield.onElectric, indicatorColor = shield.electric, selectedTextColor = shield.text, unselectedIconColor = shield.soft, unselectedTextColor = shield.soft))
-                }
-            }
-        },
+        bottomBar = { if (tabs.any { it.first == route }) GlassBottomBar(tabs, route, tab) },
     ) { pad ->
         val back: () -> Unit = { nav.popBackStack() }
         val openResult: (String) -> Unit = { nav.navigate(Route.result(it)) }
