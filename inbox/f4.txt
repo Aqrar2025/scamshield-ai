@@ -1,0 +1,1632 @@
+=====FILE android/tools/build_strings.py
+"""English and Malay UI text side by side. Run: python android/tools/build_strings.py"""
+from pathlib import Path
+from xml.sax.saxutils import escape
+from legal_text import ABOUT, POLICY, TERMS
+
+S = {
+    "app_name": ("ScamShield AI", "ScamShield AI"),
+    "tagline": ("Detect. Verify. Protect.", "Kesan. Sahkan. Lindungi."),
+    "share_target": ("Check with ScamShield", "Semak dengan ScamShield"),
+    "loading_model": ("Loading the detection model", "Memuatkan model pengesanan"),
+    "back": ("Back", "Kembali"),
+    "cancel": ("Cancel", "Batal"),
+    "delete": ("Delete", "Padam"),
+    "delete_all": ("Delete all", "Padam semua"),
+    "skip": ("Skip", "Langkau"),
+    "next": ("Next", "Seterusnya"),
+    "start": ("Start using ScamShield", "Mula guna ScamShield"),
+    "retry": ("Try again", "Cuba lagi"),
+    "onb_t1": ("Detect threats before they reach you.", "Kesan ancaman sebelum ia sampai kepada anda."),
+    "onb_b1": ("Paste a message and see the exact words that make it suspicious.", "Tampal mesej dan lihat perkataan yang menjadikannya mencurigakan."),
+    "onb_t2": ("Analyse suspicious messages, links and QR codes.", "Analisis mesej, pautan dan kod QR yang mencurigakan."),
+    "onb_b2": ("Checks run on this phone, even with no internet. You can switch to the ScamShield server in Settings.", "Semakan dibuat di telefon ini, walaupun tanpa internet. Anda boleh bertukar ke pelayan ScamShield dalam Tetapan."),
+    "onb_t3": ("Make safer decisions using explainable AI.", "Buat keputusan lebih selamat dengan AI yang boleh dijelaskan."),
+    "onb_b3": ("Every score shows what raised it. It is an estimate, so a low score never means guaranteed safe.", "Setiap skor menunjukkan puncanya. Ia satu anggaran, jadi skor rendah tidak bermakna dijamin selamat."),
+    "onb_sample": ("Your parcel is held at customs. Pay RM4.80 within 24 hours or it will be returned.", "Bungkusan anda ditahan kastam. Bayar RM4.80 dalam masa 24 jam atau ia dipulangkan."),
+    "onb_mark1": ("parcel is held", "Bungkusan anda ditahan"),
+    "onb_mark2": ("Pay RM4.80", "Bayar RM4.80"),
+    "onb_mark3": ("within 24 hours", "dalam masa 24 jam"),
+    "onb_message": ("SMS, WhatsApp, Telegram, email or a screenshot", "SMS, WhatsApp, Telegram, e-mel atau tangkapan skrin"),
+    "onb_url": ("One link or up to 20 at once", "Satu pautan atau sehingga 20 serentak"),
+    "onb_qr": ("See what a code holds before you follow it", "Lihat isi kod sebelum mengikutinya"),
+    "onb_phone": ("Numbers from any country", "Nombor dari mana-mana negara"),
+    "onb_example": ("Example result", "Contoh keputusan"),
+    "lock_title": ("ScamShield is locked", "ScamShield dikunci"),
+    "lock_body": ("Use your fingerprint, face or screen lock", "Guna cap jari, wajah atau kunci skrin"),
+    "unlock": ("Unlock", "Buka kunci"),
+    "tab_home": ("Home", "Utama"),
+    "tab_history": ("History", "Sejarah"),
+    "tab_threats": ("Threats", "Ancaman"),
+    "tab_settings": ("Settings", "Tetapan"),
+    "just_now": ("just now", "baru sahaja"),
+    "hero_title": ("Got something suspicious?", "Terima sesuatu yang mencurigakan?"),
+    "scan_now": ("Scan now", "Imbas sekarang"),
+    "tool_message": ("Message scanner", "Pengimbas mesej"),
+    "tool_url": ("Link scanner", "Pengimbas pautan"),
+    "tool_qr": ("QR scanner", "Pengimbas QR"),
+    "tool_phone": ("Phone number checker", "Penyemak nombor telefon"),
+    "lost_money": ("Already sent money?", "Sudah menghantar wang?"),
+    "lost_money_body": ("What to do in the next few minutes", "Apa perlu dibuat dalam beberapa minit ini"),
+    "recent": ("Recent scans", "Imbasan terkini"),
+    "see_all": ("See all history", "Lihat semua sejarah"),
+    "habits": ("Three habits that stop most scams", "Tiga tabiat yang menghalang kebanyakan penipuan"),
+    "habit1": ("Keep codes to yourself", "Simpan kod untuk diri sendiri"),
+    "habit1b": ("Nobody from a bank or agency needs your OTP or TAC.", "Tiada sesiapa dari bank atau agensi memerlukan OTP atau TAC anda."),
+    "habit2": ("Hang up, then call back", "Letak telefon, kemudian hubungi semula"),
+    "habit2b": ("Use the number on your card or the official website.", "Guna nombor pada kad anda atau laman web rasmi."),
+    "habit3": ("Install only from Trusted Sources", "Pasang hanya daripada Sumber Dipercayai"),
+    "habit3b": ("An APK sent by chat can read your messages and bank codes.", "APK yang dihantar melalui chat boleh membaca mesej dan kod bank anda."),
+    "message_hint": ("Paste the message as you received it. You can also paste a link or phone number.", "Tampal mesej seperti yang diterima. Anda juga boleh menampal pautan atau nombor telefon."),
+    "message_label": ("Message", "Mesej"),
+    "url_hint": ("Add one link, or several with a comma between them. We read the address only and never open the page.", "Masukkan satu pautan, atau beberapa dengan koma di antaranya. Kami membaca alamat sahaja dan tidak membuka laman itu."),
+    "url_label": ("Web addresses", "Alamat web"),
+    "phone_hint": ("Any country works. Start with + and the country code, or choose a country below. Put a comma between several numbers.", "Semua negara boleh disemak. Mulakan dengan + dan kod negara, atau pilih negara di bawah. Letak koma di antara beberapa nombor."),
+    "phone_label": ("Phone numbers", "Nombor telefon"),
+    "paste": ("Paste", "Tampal"),
+    "from_screenshot": ("From screenshot", "Dari tangkapan skrin"),
+    "reading": ("Reading picture", "Membaca gambar"),
+    "clear": ("Clear", "Kosongkan"),
+    "msg_language": ("Message language", "Bahasa mesej"),
+    "lang_auto": ("Detect", "Kesan"),
+    "lang_en": ("English", "Inggeris"),
+    "lang_ms": ("Malay", "Melayu"),
+    "lang_other": ("Other", "Lain-lain"),
+    "lang_other_note": ("The model has only learned English and Malay. Treat this result as a rough guide.", "Model hanya mempelajari bahasa Inggeris dan Melayu. Anggap keputusan ini sebagai panduan kasar."),
+    "check": ("Check it", "Semak"),
+    "checking": ("Checking", "Menyemak"),
+    "stays_here": ("This stays on your phone.", "Ini kekal di telefon anda."),
+    "err_empty": ("Paste or type something to check first.", "Tampal atau taip sesuatu untuk disemak dahulu."),
+    "err_ocr": ("No text was found in that picture. Try a clearer screenshot or paste the text.", "Tiada teks ditemui dalam gambar itu. Cuba tangkapan skrin yang lebih jelas atau tampal teks."),
+    "err_noqr": ("No QR code was found in that picture. Try one where the whole code is visible.", "Tiada kod QR ditemui dalam gambar itu. Cuba gambar yang menunjukkan keseluruhan kod."),
+    "qr_hint": ("Point the camera at the code. Nothing opens by itself.", "Halakan kamera ke kod. Tiada apa akan terbuka sendiri."),
+    "from_gallery": ("Choose a picture", "Pilih gambar"),
+    "cam_title": ("Camera needed to scan", "Kamera diperlukan untuk mengimbas"),
+    "cam_body": ("The camera is used only on this screen. You can also pick a saved picture.", "Kamera hanya digunakan di skrin ini. Anda juga boleh memilih gambar yang disimpan."),
+    "cam_denied": ("Camera access is off. Turn it on in Android settings, or pick a saved picture.", "Akses kamera dimatikan. Hidupkan dalam tetapan Android, atau pilih gambar yang disimpan."),
+    "cam_allow": ("Allow camera", "Benarkan kamera"),
+    "open_settings": ("Open Android settings", "Buka tetapan Android"),
+    "qr_found": ("This code contains", "Kod ini mengandungi"),
+    "qr_is_url": ("A web address. It has not been opened.", "Alamat web. Ia belum dibuka."),
+    "qr_is_payment": ("A payment request. Nothing has been paid.", "Permintaan bayaran. Tiada bayaran dibuat."),
+    "qr_is_phone": ("A phone number or SMS.", "Nombor telefon atau SMS."),
+    "qr_is_wifi": ("A Wi-Fi network.", "Rangkaian Wi-Fi."),
+    "qr_is_text": ("Plain text.", "Teks biasa."),
+    "qr_check": ("Check this code", "Semak kod ini"),
+    "qr_again": ("Scan another", "Imbas yang lain"),
+    "result": ("Result", "Keputusan"),
+    "gone": ("This scan is no longer here", "Imbasan ini tiada lagi"),
+    "gone_body": ("Scans you do not save are removed after a day.", "Imbasan yang tidak disimpan akan dipadam selepas sehari."),
+    "out_of": ("out of 100", "daripada 100"),
+    "score_desc": ("Risk score %1$d out of 100, %2$s", "Skor risiko %1$d daripada 100, %2$s"),
+    "sig_language": ("Wording", "Gaya bahasa"),
+    "sig_rules": ("Warning signs", "Tanda amaran"),
+    "sig_link": ("Link", "Pautan"),
+    "sig_number": ("Number", "Nombor"),
+    "basis_confirmed": ("This matches an entry on an official alert list.", "Ini sepadan dengan entri dalam senarai amaran rasmi."),
+    "basis_low": ("Nothing stood out. That is not proof it is safe.", "Tiada yang menonjol. Itu bukan bukti ia selamat."),
+    "basis_model": ("This is an estimate from patterns, not proof of a scam.", "Ini anggaran berdasarkan corak, bukan bukti penipuan."),
+    "paid_title": ("Sent money or shared a code already?", "Sudah menghantar wang atau berkongsi kod?"),
+    "paid_body": ("Call your bank and the National Scam Response Centre straight away. The line is open 24 hours.", "Hubungi bank anda dan Pusat Respons Scam Kebangsaan segera. Talian dibuka 24 jam."),
+    "call_997": ("Call 997", "Hubungi 997"),
+    "call_999": ("In danger? Call 999", "Dalam bahaya? Hubungi 999"),
+    "all_steps": ("See every step", "Lihat semua langkah"),
+    "sec_message": ("What it says", "Kandungan mesej"),
+    "sec_url": ("The address", "Alamat"),
+    "sec_qr": ("Inside the code", "Isi kod"),
+    "sec_phone": ("The number", "Nombor"),
+    "real_domain": ("The site you would actually reach: %1$s", "Laman sebenar yang akan dibuka: %1$s"),
+    "phone_where": ("%1$s, %2$s", "%1$s, %2$s"),
+    "k_mobile": ("mobile", "mudah alih"),
+    "k_land": ("landline", "talian tetap"),
+    "k_either": ("landline or mobile", "talian tetap atau mudah alih"),
+    "k_free": ("toll-free", "bebas tol"),
+    "k_premium": ("premium rate", "kadar premium"),
+    "k_voip": ("internet phone", "telefon internet"),
+    "k_short": ("official short number", "nombor pendek rasmi"),
+    "k_unknown": ("type unknown", "jenis tidak diketahui"),
+    "pay_to": ("Pays", "Bayar kepada"),
+    "pay_city": ("City", "Bandar"),
+    "pay_amount": ("Amount", "Jumlah"),
+    "not_given": ("Not in the code", "Tiada dalam kod"),
+    "g_confirmed": ("Confirmed match", "Padanan disahkan"),
+    "g_confirmed_b": ("From an official published list.", "Daripada senarai rasmi yang diterbitkan."),
+    "g_signs": ("Signs we found", "Tanda yang ditemui"),
+    "g_community": ("Reports from users", "Laporan pengguna"),
+    "g_community_b": ("Not checked by anyone yet.", "Belum disemak oleh sesiapa."),
+    "g_info": ("Good to know", "Perlu diketahui"),
+    "what_to_do": ("What to do", "Apa perlu dibuat"),
+    "check_yourself": ("Check it yourself", "Semak sendiri"),
+    "save": ("Save to history", "Simpan ke sejarah"),
+    "saved": ("Saved", "Disimpan"),
+    "share": ("Share report", "Kongsi laporan"),
+    "report": ("Report", "Laporkan"),
+    "open_link": ("Open link", "Buka pautan"),
+    "open_title": ("Open this link?", "Buka pautan ini?"),
+    "open_low": ("Your browser will go to %1$s. A low score does not guarantee the site is safe.", "Pelayar anda akan membuka %1$s. Skor rendah tidak menjamin laman itu selamat."),
+    "open_high": ("%1$s shows signs of a scam. If you continue, do not type a password, card number or OTP there.", "%1$s menunjukkan tanda penipuan. Jika diteruskan, jangan taip kata laluan, nombor kad atau OTP di situ."),
+    "open_anyway": ("Open anyway", "Buka juga"),
+    "meta": ("%1$s. Checked %2$s with model %3$s, %4$s.", "%1$s. Disemak %2$s dengan model %3$s, %4$s."),
+    "on_phone": ("on this phone", "di telefon ini"),
+    "share_head": ("ScamShield AI result: %1$s (%2$d out of 100)", "Keputusan ScamShield AI: %1$s (%2$d daripada 100)"),
+    "share_foot": ("This is an automated estimate, not proof. Lost money? Call your bank and NSRC 997.", "Ini anggaran automatik, bukan bukti. Kehilangan wang? Hubungi bank anda dan NSRC 997."),
+    "report_title": ("Report this", "Laporkan ini"),
+    "report_body": ("Reports are anonymous. Others see one only after several different phones reported the same thing, always marked as unverified. This does not replace a police report.", "Laporan adalah tanpa nama. Orang lain hanya melihatnya selepas beberapa telefon berbeza melaporkan perkara yang sama, dan sentiasa ditanda belum disahkan. Ini tidak menggantikan laporan polis."),
+    "report_type": ("Type of scam", "Jenis penipuan"),
+    "report_note": ("Anything to add? Leave out personal details.", "Ada tambahan? Jangan sertakan butiran peribadi."),
+    "report_send": ("Send report", "Hantar laporan"),
+    "report_sent": ("Report saved. It is sent to the ScamShield server when you are online.", "Laporan disimpan. Ia dihantar ke pelayan ScamShield apabila anda dalam talian."),
+    "report_local": ("Report saved on this phone only, because checks run on this phone. To alert the authorities, use the official links above.", "Laporan disimpan di telefon ini sahaja kerana semakan dibuat di telefon ini. Untuk memaklumkan pihak berkuasa, guna pautan rasmi di atas."),
+    "search_history": ("Search your scans", "Cari imbasan anda"),
+    "f_message": ("Messages", "Mesej"),
+    "f_url": ("Links", "Pautan"),
+    "f_qr": ("QR codes", "Kod QR"),
+    "f_phone": ("Phone numbers", "Nombor telefon"),
+    "hist_empty": ("No saved scans", "Tiada imbasan disimpan"),
+    "hist_empty_b": ("Save a result to find it here later. Saved scans are encrypted on this phone.", "Simpan keputusan untuk mencarinya di sini. Imbasan yang disimpan disulitkan di telefon ini."),
+    "no_match": ("No matches", "Tiada padanan"),
+    "no_match_b": ("Try another word or remove a filter.", "Cuba perkataan lain atau buang penapis."),
+    "wipe_title": ("Delete all scans?", "Padam semua imbasan?"),
+    "wipe_body": ("Every scan on this phone will be removed. This cannot be undone.", "Semua imbasan di telefon ini akan dipadam. Tindakan ini tidak boleh dibatalkan."),
+    "del_title": ("Delete this scan?", "Padam imbasan ini?"),
+    "del_body": ("It will be removed from this phone. This cannot be undone.", "Ia akan dipadam dari telefon ini. Tindakan ini tidak boleh dibatalkan."),
+    "threats_title": ("Official warnings", "Amaran rasmi"),
+    "threats_sub": ("Names and websites published by Malaysian authorities. Nothing on this page comes from users or from AI.", "Nama dan laman web yang diterbitkan oleh pihak berkuasa Malaysia. Tiada apa di halaman ini datang daripada pengguna atau AI."),
+    "this_phone": ("This phone", "Telefon ini"),
+    "language": ("Language", "Bahasa"),
+    "theme": ("Theme", "Tema"),
+    "dark": ("Dark", "Gelap"),
+    "light": ("Light", "Cerah"),
+    "system": ("Match phone", "Ikut telefon"),
+    "scanning": ("Scanning", "Pengimbasan"),
+    "where": ("Where checks run", "Di mana semakan dibuat"),
+    "m_device": ("On this phone", "Di telefon ini"),
+    "m_device_b": ("Private and works offline. Link checks read the address only.", "Peribadi dan berfungsi tanpa internet. Semakan pautan membaca alamat sahaja."),
+    "auto_list": ("Update official lists daily", "Kemas kini senarai rasmi setiap hari"),
+    "auto_list_b": ("Bank Negara and Securities Commission. Sends nothing about you.", "Bank Negara dan Suruhanjaya Sekuriti. Tidak menghantar maklumat anda."),
+    "notifs": ("Notify me about new alerts", "Maklumkan amaran baharu"),
+    "notifs_b": ("Tells you when names are added to the lists.", "Memaklumkan apabila nama ditambah ke dalam senarai."),
+    "privacy": ("Privacy", "Privasi"),
+    "auto_save": ("Save every scan", "Simpan setiap imbasan"),
+    "auto_save_b": ("Off: only scans you choose to save are kept.", "Dimatikan: hanya imbasan yang anda pilih disimpan."),
+    "app_lock": ("Lock the app", "Kunci aplikasi"),
+    "app_lock_b": ("Ask for fingerprint, face or screen lock.", "Minta cap jari, wajah atau kunci skrin."),
+    "app_lock_none": ("Set a screen lock on this phone first.", "Tetapkan kunci skrin di telefon ini dahulu."),
+    "my_reports": ("Reports I sent", "Laporan yang saya hantar"),
+    "my_reports_n": ("%1$d on this phone", "%1$d di telefon ini"),
+    "del_scans": ("Delete scan history", "Padam sejarah imbasan"),
+    "del_scans_b": ("Removes every scan and warning from this phone.", "Memadam setiap imbasan dan amaran dari telefon ini."),
+    "del_every": ("Delete everything on this phone", "Padam semua di telefon ini"),
+    "del_every_b": ("Scans, warnings, reports and settings.", "Imbasan, amaran, laporan dan tetapan."),
+    "every_title": ("Delete everything?", "Padam semua?"),
+    "every_body": ("Scans, warnings, reports and settings are removed, live protection is turned off, and the server is asked to erase your reports. ScamShield will then start as if new. This cannot be undone.", "Imbasan, amaran, laporan dan tetapan dipadam, perlindungan langsung dimatikan, dan pelayan diminta memadam laporan anda. ScamShield kemudian bermula seperti baharu. Tindakan ini tidak boleh dibatalkan."),
+    "about": ("About", "Perihal"),
+    "about_app": ("About ScamShield AI", "Perihal ScamShield AI"),
+    "terms": ("Terms and conditions", "Terma dan syarat"),
+    "policy": ("Privacy policy", "Dasar privasi"),
+    "where_intro": ("Pick one. Every check runs there and nowhere else.", "Pilih satu. Setiap semakan dibuat di situ sahaja."),
+    "test_conn": ("Test connection", "Uji sambungan"),
+    "testing": ("Testing", "Menguji"),
+    "conn_ok": ("Connected to a ScamShield server", "Bersambung ke pelayan ScamShield"),
+    "conn_model": ("Model %1$s, engine %2$s", "Model %1$s, enjin %2$s"),
+    "consent": ("I agree that what I check is sent to this server and to scam.ai for analysis. Card, IC and account numbers and one-time codes are blanked before scam.ai sees them.", "Saya bersetuju apa yang saya semak dihantar ke pelayan ini dan ke scam.ai untuk dianalisis. Nombor kad, IC, akaun dan kod sekali guna dikosongkan sebelum dilihat oleh scam.ai."),
+    "need_both": ("Enter an address and tick the box to continue.", "Masukkan alamat dan tandakan kotak untuk meneruskan."),
+    "save_settings": ("Save", "Simpan"),
+    "err_address": ("That is not a valid address.", "Itu bukan alamat yang sah."),
+    "err_unreachable": ("Could not connect. Check the address, your internet and that it starts with https.", "Tidak dapat menyambung. Semak alamat, internet anda dan pastikan ia bermula dengan https."),
+    "err_not_shield": ("Something answered, but it is not a ScamShield server.", "Ada jawapan, tetapi ia bukan pelayan ScamShield."),
+    "rep_empty": ("No reports yet", "Belum ada laporan"),
+    "rep_empty_b": ("Open a result and choose Report.", "Buka keputusan dan pilih Laporkan."),
+    "rs_sent": ("Sent without your name", "Dihantar tanpa nama anda"),
+    "rs_queued": ("Waiting to be sent", "Menunggu untuk dihantar"),
+    "rs_rejected": ("The server did not accept it", "Pelayan tidak menerimanya"),
+    "rs_local": ("Kept on this phone only", "Disimpan di telefon ini sahaja"),
+    "help_title": ("If you have been scammed", "Jika anda ditipu"),
+    "help_lead": ("Act now. Money can sometimes be stopped.", "Bertindak sekarang. Wang kadangkala boleh dihalang."),
+    "help_order": ("Do these in order", "Lakukan mengikut turutan"),
+    "checked_on": ("Numbers checked against malaysia.gov.my on %1$s.", "Nombor disemak dengan malaysia.gov.my pada %1$s."),
+    "notif_channel": ("New official warnings", "Amaran rasmi baharu"),
+    "notif_title": ("Official alert lists updated", "Senarai amaran rasmi dikemas kini"),
+    "version": ("Version %1$s, engine %2$s, model %3$s", "Versi %1$s, enjin %2$s, model %3$s"),
+    "gate_title": ("Before you start", "Sebelum anda bermula"),
+    "gate_1": ("Scores are estimates", "Skor ialah anggaran"),
+    "gate_1b": ("A low score never means guaranteed safe. You make the final decision.", "Skor rendah tidak bermakna dijamin selamat. Keputusan akhir di tangan anda."),
+    "gate_2": ("Your phone does the work", "Telefon anda membuat semakan"),
+    "gate_2b": ("Nothing you check is uploaded unless you choose the ScamShield server.", "Tiada apa yang anda semak dimuat naik melainkan anda memilih pelayan ScamShield."),
+    "gate_3": ("Lost money? Call 997", "Kehilangan wang? Hubungi 997"),
+    "gate_3b": ("This app does not contact your bank or the police for you.", "Aplikasi ini tidak menghubungi bank atau polis bagi pihak anda."),
+    "gate_agree": ("Tap Accept to agree to the terms and conditions and the privacy policy. If you decline, ScamShield closes.", "Ketik Terima untuk bersetuju dengan terma dan syarat serta dasar privasi. Jika anda menolak, ScamShield akan ditutup."),
+    "accept": ("Accept", "Terima"),
+    "decline": ("Decline and close", "Tolak dan tutup"),
+    "read_policy": ("Read the privacy policy", "Baca dasar privasi"),
+    "back_to_terms": ("Back to the terms", "Kembali ke terma"),
+    "contact": ("Contact", "Hubungi"),
+    "no_contact": ("The publisher of this test version has not added contact details yet.", "Penerbit versi ujian ini belum menambah maklumat perhubungan."),
+    "tab_protection": ("Protection", "Pelindung"),
+    "t_message": ("Message", "Mesej"),
+    "t_url": ("Links", "Pautan"),
+    "t_qr": ("QR code", "Kod QR"),
+    "t_phone": ("Numbers", "Nombor"),
+    "quick_hint": ("Paste a message, link or phone number", "Tampal mesej, pautan atau nombor telefon"),
+    "goes_server": ("This is sent to the ScamShield server for checking.", "Ini dihantar ke pelayan ScamShield untuk disemak."),
+    "goes_server_url": ("The ScamShield server does the scan. Nothing is analysed or opened on your phone, which only shows the result.", "Pelayan ScamShield membuat imbasan. Tiada apa dianalisis atau dibuka di telefon anda, yang hanya memaparkan keputusan."),
+    "url_hint_server": ("Add one link, or several with a comma between them. The server checks them for you.", "Masukkan satu pautan, atau beberapa dengan koma di antaranya. Pelayan menyemaknya untuk anda."),
+    "add_another": ("Add another", "Tambah lagi"),
+    "check_n": ("Check all %1$d", "Semak semua %1$d"),
+    "checking_server": ("The server is checking", "Pelayan sedang menyemak"),
+    "home_country": ("%1$s, +%2$d", "%1$s, +%2$d"),
+    "home_country_b": ("Used for numbers without a country code", "Digunakan untuk nombor tanpa kod negara"),
+    "pick_country": ("Choose a country", "Pilih negara"),
+    "search_country": ("Country or code", "Negara atau kod"),
+    "err_many": ("You can check up to 20 at a time. Remove a few and try again.", "Anda boleh menyemak sehingga 20 serentak. Buang beberapa dan cuba lagi."),
+    "srv_title": ("No result from the server", "Tiada keputusan daripada pelayan"),
+    "srv_offline": ("The ScamShield server could not be reached. Check your internet connection and try again.", "Pelayan ScamShield tidak dapat dihubungi. Semak sambungan internet anda dan cuba lagi."),
+    "srv_busy": ("The server is busy. Wait a minute, then try again.", "Pelayan sibuk. Tunggu seminit, kemudian cuba lagi."),
+    "srv_failed": ("The server had a problem and could not finish the check.", "Pelayan menghadapi masalah dan tidak dapat menyiapkan semakan."),
+    "use_phone_once": ("Check on this phone", "Semak di telefon ini"),
+    "change_where": ("Change where checks run", "Tukar tempat semakan"),
+    "switch_local": ("Always check on this phone", "Sentiasa semak di telefon ini"),
+    "upd_notices": ("Tell me about app updates", "Maklumkan kemas kini aplikasi"),
+    "upd_notices_b": ("Uses Google Firebase. Google gets an ID for this installation, never what you check.", "Menggunakan Google Firebase. Google menerima ID pemasangan ini, bukan apa yang anda semak."),
+    "ch_updates": ("App updates", "Kemas kini aplikasi"),
+    "update_title": ("Update available", "Kemas kini tersedia"),
+    "update_body": ("A newer version of ScamShield is ready. Tap to see it.", "Versi ScamShield yang lebih baharu telah sedia. Ketik untuk melihatnya."),
+    "results": ("Results", "Keputusan"),
+    "batch_some": ("%1$d of %2$d look risky", "%1$d daripada %2$d kelihatan berisiko"),
+    "batch_none": ("None of the %1$d stood out", "Tiada yang menonjol daripada %1$d"),
+    "batch_hint": ("Riskiest first. Tap one to see why.", "Paling berisiko dahulu. Ketik untuk melihat sebabnya."),
+    "batch_server": ("Checked on the ScamShield server.", "Disemak di pelayan ScamShield."),
+    "batch_phone": ("Checked on this phone.", "Disemak di telefon ini."),
+    "save_all": ("Save all to history", "Simpan semua ke sejarah"),
+    "sig_scamai": ("scam.ai check", "Semakan scam.ai"),
+    "on_server": ("on the ScamShield server", "di pelayan ScamShield"),
+    "by_guard": ("by live protection on this phone", "oleh perlindungan langsung di telefon ini"),
+    "sa_done": ("Also checked by scam.ai. Its findings are marked below.", "Turut disemak oleh scam.ai. Penemuannya ditanda di bawah."),
+    "sa_off": ("scam.ai is not set up on this server, so it took no part in this result.", "scam.ai belum ditetapkan di pelayan ini, jadi ia tidak terlibat dalam keputusan ini."),
+    "sa_limit": ("scam.ai was not used this time because the server reached its limit.", "scam.ai tidak digunakan kali ini kerana pelayan mencapai hadnya."),
+    "sa_failed": ("scam.ai did not answer, so this result comes from ScamShield only.", "scam.ai tidak menjawab, jadi keputusan ini daripada ScamShield sahaja."),
+    "guard_title": ("Live protection", "Perlindungan langsung"),
+    "guard_sub": ("Works in the background while you use your phone, and warns you when something looks wrong. Everything stays on this phone.", "Berjalan di latar semasa anda menggunakan telefon, dan memberi amaran apabila ada yang tidak kena. Semuanya kekal di telefon ini."),
+    "guard_on": ("Live protection is on", "Perlindungan langsung dihidupkan"),
+    "guard_off": ("Live protection is off", "Perlindungan langsung dimatikan"),
+    "guard_on_b": ("Checks new apps, Wi-Fi and phone settings.", "Menyemak aplikasi baharu, Wi-Fi dan tetapan telefon."),
+    "guard_off_b": ("Turn it on to be warned while you use your phone.", "Hidupkan untuk menerima amaran semasa menggunakan telefon."),
+    "guard_off_long": ("ScamShield only checks what you paste or share.", "ScamShield hanya menyemak apa yang anda tampal atau kongsi."),
+    "guard_looking": ("Checking this phone now.", "Sedang menyemak telefon ini."),
+    "guard_note_ok": ("Nothing needs your attention.", "Tiada yang memerlukan perhatian anda."),
+    "guard_start": ("Turn on", "Hidupkan"),
+    "guard_stop": ("Turn off", "Matikan"),
+    "not_now": ("Not now", "Bukan sekarang"),
+    "guard_ask": ("Turn on live protection?", "Hidupkan perlindungan langsung?"),
+    "guard_ask_b": ("While your phone is in use, ScamShield will look at:\n\n- newly installed apps and where they came from\n- whether the Wi-Fi is open\n- the screen lock, updates and debugging\n\nIt shows a permanent notification while it runs and starts again after a restart. Nothing is uploaded. It uses a little battery. Checking incoming messages is a separate choice.", "Semasa telefon anda digunakan, ScamShield akan melihat:\n\n- aplikasi yang baru dipasang dan sumbernya\n- sama ada Wi-Fi itu terbuka\n- kunci skrin, kemas kini dan penyahpepijatan\n\nIa memaparkan pemberitahuan kekal semasa berjalan dan bermula semula selepas telefon dihidupkan semula. Tiada apa dimuat naik. Ia menggunakan sedikit bateri. Semakan mesej masuk ialah pilihan berasingan."),
+    "guard_agree": ("Turn on", "Hidupkan"),
+    "guard_muted": ("Notifications are off for ScamShield, so you will not see warnings. Turn them on in Android settings.", "Pemberitahuan dimatikan untuk ScamShield, jadi anda tidak akan melihat amaran. Hidupkannya dalam tetapan Android."),
+    "guard_messages": ("Incoming messages", "Mesej masuk"),
+    "guard_messages_b": ("ScamShield can check messages from WhatsApp, Telegram, SMS, email and similar apps as their notifications arrive. Android asks you to allow this. Messages that look ordinary are not stored, and nothing is ever sent from your phone.", "ScamShield boleh menyemak mesej daripada WhatsApp, Telegram, SMS, e-mel dan aplikasi serupa apabila pemberitahuannya tiba. Android meminta kebenaran anda. Mesej yang kelihatan biasa tidak disimpan, dan tiada apa dihantar dari telefon anda."),
+    "guard_allow": ("Allow in Android settings", "Benarkan dalam tetapan Android"),
+    "guard_restricted": ("If Android says \"Restricted setting\", open App info, tap the three dots at the top, choose \"Allow restricted settings\", then come back.", "Jika Android memaparkan \"Tetapan terhad\", buka Maklumat aplikasi, ketik tiga titik di atas, pilih \"Benarkan tetapan terhad\", kemudian kembali ke sini."),
+    "guard_msg_on": ("Check incoming messages", "Semak mesej masuk"),
+    "guard_msg_on_b": ("You get a warning when one looks like a scam.", "Anda menerima amaran apabila mesej kelihatan seperti penipuan."),
+    "guard_msg_wait": ("Works once live protection is on.", "Berfungsi apabila perlindungan langsung dihidupkan."),
+    "phone_checked": ("%1$d apps you installed, checked %2$s.", "%1$d aplikasi yang anda pasang, disemak %2$s."),
+    "phone_limits": ("Android lets ScamShield see apps that have an icon or an accessibility service. It cannot see hidden apps or scan files, so it does not replace Google Play Protect or an antivirus.", "Android membenarkan ScamShield melihat aplikasi yang mempunyai ikon atau perkhidmatan kebolehcapaian. Ia tidak dapat melihat aplikasi tersembunyi atau mengimbas fail, jadi ia tidak menggantikan Google Play Protect atau antivirus."),
+    "fix": ("Open settings", "Buka tetapan"),
+    "open_app_info": ("App info", "Maklumat aplikasi"),
+    "trust_app": ("I trust this app", "Saya percaya aplikasi ini"),
+    "untrust": ("Check %1$d trusted apps again", "Semak semula %1$d aplikasi dipercayai"),
+    "f_lock": ("No screen lock", "Tiada kunci skrin"),
+    "f_lock_b": ("Anyone who picks up this phone can open your bank app. Set a PIN or fingerprint.", "Sesiapa yang memegang telefon ini boleh membuka aplikasi bank anda. Tetapkan PIN atau cap jari."),
+    "f_lock_ok": ("Screen lock is on", "Kunci skrin dihidupkan"),
+    "f_lock_ok_b": ("Your phone asks for a PIN, pattern, face or fingerprint.", "Telefon anda meminta PIN, corak, wajah atau cap jari."),
+    "f_patch": ("Security updates are old", "Kemas kini keselamatan sudah lama"),
+    "f_patch_ok": ("Security updates look recent", "Kemas kini keselamatan masih baharu"),
+    "f_patch_b": ("The last Android security update here is %1$d months old.", "Kemas kini keselamatan Android terakhir di sini berusia %1$d bulan."),
+    "f_patch_new": ("The last Android security update is less than two months old.", "Kemas kini keselamatan Android terakhir berusia kurang dua bulan."),
+    "f_adb": ("USB debugging is on", "Penyahpepijatan USB dihidupkan"),
+    "f_adb_b": ("A computer connected by cable could control this phone. Turn it off unless you are developing apps.", "Komputer yang disambung dengan kabel boleh mengawal telefon ini. Matikan melainkan anda membangunkan aplikasi."),
+    "f_adb_ok": ("USB debugging is off", "Penyahpepijatan USB dimatikan"),
+    "f_adb_ok_b": ("A cable alone cannot control this phone.", "Kabel sahaja tidak dapat mengawal telefon ini."),
+    "f_wifi": ("This Wi-Fi has no password", "Wi-Fi ini tiada kata laluan"),
+    "f_wifi_b": ("Others nearby can watch the traffic. Use mobile data for banking.", "Orang berhampiran boleh melihat trafik. Guna data mudah alih untuk perbankan."),
+    "f_wifi_ok": ("This Wi-Fi is protected", "Wi-Fi ini dilindungi"),
+    "f_wifi_ok_b": ("It uses a password. Only join networks you know.", "Ia menggunakan kata laluan. Sertai rangkaian yang anda kenal sahaja."),
+    "f_remote": ("%1$s can show your screen to others", "%1$s boleh memaparkan skrin anda kepada orang lain"),
+    "f_remote_b": ("It is an ordinary tool, but scammers ask people to install it. Remove it if a caller told you to add it.", "Ia alat biasa, tetapi penipu menyuruh orang memasangnya. Buang jika pemanggil menyuruh anda memasangnya."),
+    "f_side": ("%1$s did not come from an app store", "%1$s bukan dari gedung aplikasi"),
+    "f_side_b": ("No app store checked it. Remove it if you do not remember installing it.", "Tiada gedung aplikasi menyemaknya. Buang jika anda tidak ingat memasangnya."),
+    "f_side_act_b": ("It can also read text messages, which is how fake apps steal bank codes. Remove it unless you are sure about it.", "Ia juga boleh membaca mesej teks, iaitu cara aplikasi palsu mencuri kod bank. Buang melainkan anda pasti."),
+    "f_reader": ("%1$s can read and control your screen", "%1$s boleh membaca dan mengawal skrin anda"),
+    "f_reader_b": ("Accessibility access is on. Keep it only for apps you chose for that purpose.", "Akses kebolehcapaian dihidupkan. Kekalkan hanya untuk aplikasi yang anda pilih untuk tujuan itu."),
+    "f_reader_act_b": ("Accessibility access is on for an app from outside an app store. Harmful apps use this to empty accounts. Turn it off.", "Akses kebolehcapaian dihidupkan untuk aplikasi dari luar gedung aplikasi. Aplikasi berbahaya menggunakannya untuk mengosongkan akaun. Matikan."),
+    "f_admin": ("%1$s is a device administrator", "%1$s ialah pentadbir peranti"),
+    "f_admin_b": ("It can lock or erase this phone. Work phones often need this. Remove it if you do not know why it is there.", "Ia boleh mengunci atau memadam telefon ini. Telefon kerja sering memerlukannya. Buang jika anda tidak tahu sebabnya."),
+    "warnings": ("Recent warnings", "Amaran terkini"),
+    "warnings_none": ("None in the last 7 days.", "Tiada dalam 7 hari lepas."),
+    "warnings_clear": ("Clear warnings", "Kosongkan amaran"),
+    "warn_message": ("Possible scam in %1$s", "Kemungkinan penipuan dalam %1$s"),
+    "warn_message_b": ("%1$s. %2$s. Tap to see why before you reply or open anything.", "%1$s. %2$s. Ketik untuk melihat sebabnya sebelum membalas atau membuka apa-apa."),
+    "warn_app": ("%1$s was installed from outside an app store", "%1$s dipasang dari luar gedung aplikasi"),
+    "warn_remote": ("%1$s was installed", "%1$s telah dipasang"),
+    "ch_ongoing": ("Live protection status", "Status perlindungan langsung"),
+    "ch_warn": ("Scam warnings", "Amaran penipuan"),
+    "list_bnm": ("Financial Consumer Alert: companies and websites not authorised by Bank Negara", "Amaran Pengguna Kewangan: syarikat dan laman web yang tidak dibenarkan oleh Bank Negara"),
+    "list_sc": ("Investor Alert List: unlicensed investment offers and clones", "Senarai Amaran Pelabur: tawaran pelaburan tanpa lesen dan klon"),
+    "list_none": ("Not downloaded yet", "Belum dimuat turun"),
+    "list_have": ("%1$d names, updated %2$s", "%1$d nama, dikemas kini %2$s"),
+    "list_error": ("Could not download. Check your connection.", "Tidak dapat dimuat turun. Semak sambungan anda."),
+    "list_get": ("Download the lists", "Muat turun senarai"),
+    "list_update": ("Update now", "Kemas kini sekarang"),
+    "list_updating": ("Updating", "Mengemas kini"),
+    "list_search_title": ("Look up a company", "Cari syarikat"),
+    "list_search": ("Name or website", "Nama atau laman web"),
+    "list_nohit": ("Not on either list. That does not mean it is licensed or safe.", "Tiada dalam kedua-dua senarai. Itu tidak bermakna ia berlesen atau selamat."),
+    "list_newest": ("Newest entries", "Entri terbaharu"),
+    "authorities": ("Check with the authorities", "Semak dengan pihak berkuasa"),
+    "nsrc_b": ("Call 997 if you lost money. Open 24 hours.", "Hubungi 997 jika anda kehilangan wang. Dibuka 24 jam."),
+    "list_credit": ("Both lists are read from the copy OpenSanctions republishes every day (CC BY-NC 4.0). Semak Mule has no public data feed, so it opens on its own site. INTERPOL publishes advice but no public list of scam numbers or websites.", "Kedua-dua senarai dibaca daripada salinan yang diterbitkan semula setiap hari oleh OpenSanctions (CC BY-NC 4.0). Semak Mule tiada suapan data awam, jadi ia dibuka di lamannya sendiri. INTERPOL menerbitkan nasihat tetapi tiada senarai awam nombor atau laman web penipuan."),
+    "m_server": ("On the ScamShield server", "Di pelayan ScamShield"),
+    "m_server_b": ("Stronger. Adds scam.ai, which can open a link in a sealed browser, plus domain age and user reports. Needs internet.", "Lebih kuat. Menambah scam.ai, yang boleh membuka pautan dalam pelayar terkawal, serta usia domain dan laporan pengguna. Memerlukan internet."),
+    "server_addr": ("Server address", "Alamat pelayan"),
+    "conn_sa_on": ("scam.ai checks are on.", "Semakan scam.ai dihidupkan."),
+    "conn_sa_off": ("scam.ai is not set up on this server.", "scam.ai belum ditetapkan di pelayan ini."),
+    "conn_sa_paused": ("scam.ai is paused: the server reached its limit or has no credit.", "scam.ai dijeda: pelayan mencapai had atau tiada kredit."),
+    "rep_forget": ("Delete my reports", "Padam laporan saya"),
+    "rep_forget_b": ("They are removed from this phone and from the server. This cannot be undone.", "Ia dipadam dari telefon ini dan dari pelayan. Tindakan ini tidak boleh dibatalkan."),
+    "rep_forget_failed": ("The server did not answer, so nothing was deleted. Try again when you are online.", "Pelayan tidak menjawab, jadi tiada apa dipadam. Cuba lagi apabila anda dalam talian."),
+}
+S.update(about_text=ABOUT, terms_text=TERMS, policy_text=POLICY)
+P = {
+    "notif_body": ({"one": "%1$d new name was added.", "other": "%1$d new names were added."}, {"other": "%1$d nama baharu ditambah."}),
+    "guard_note_look": ({"one": "%1$d thing needs a look.", "other": "%1$d things need a look."}, {"other": "%1$d perkara perlu dilihat."}),
+}
+def esc(s): return escape(s).replace("'", "\\'").replace('"', '\\"').replace("\n", "\\n").replace("@", "\\@")
+def main():
+    res = Path(__file__).resolve().parents[1] / "app/src/main/res"
+    for i, d in enumerate(("values", "values-ms")):
+        o = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Generated by android/tools/build_strings.py -->", "<resources>"]
+        for k, v in S.items(): o.append(f'    <string name="{k}"{" translatable=\"false\"" if k == "app_name" and i == 0 else ""}>{esc(v[i])}</string>') if not (k == "app_name" and i) else None
+        for k, v in P.items(): o.append(f'    <plurals name="{k}">' + "".join(f'<item quantity="{q}">{esc(t)}</item>' for q, t in v[i].items()) + "</plurals>")
+        (res / d / "strings.xml").write_text("\n".join(o + ["</resources>", ""]), "utf-8")
+    return S, P
+if __name__ == "__main__":
+    import re
+    main(); src = Path(__file__).resolve().parents[1] / "app/src/main"
+    used = {m for f in src.rglob("*.kt") for m in re.findall(r"R\.(?:string|plurals)\.(\w+)", f.read_text())} | {"share_target"}
+    print("missing:", sorted(used - set(S) - set(P)), "unused:", sorted(set(S) - used))
+=====FILE ml/reports/evaluation.json
+{
+ "model_version": "lr-ngram-2.1.0",
+ "fusion": {
+  "intercept": -1.47028,
+  "language": 0.64309,
+  "rules": 2.67146,
+  "link": 2.64097,
+  "has_link": 1.65357
+ },
+ "rules_threshold": 0.2,
+ "test": {
+  "rules_only": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.9088,
+    "recall": 0.6418,
+    "f1": 0.7523,
+    "fpr": 0.0219,
+    "fnr": 0.3582,
+    "fp": 25,
+    "fn": 139,
+    "roc_auc": 0.8157
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9569,
+    "recall": 0.8605,
+    "f1": 0.9061,
+    "fpr": 0.042,
+    "fnr": 0.1395,
+    "fp": 5,
+    "fn": 18,
+    "roc_auc": 0.9253
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.9528,
+    "recall": 0.8288,
+    "f1": 0.8864,
+    "fpr": 0.0476,
+    "fnr": 0.1712,
+    "fp": 6,
+    "fn": 25,
+    "roc_auc": 0.9083
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.5484,
+    "recall": 0.1504,
+    "f1": 0.2361,
+    "fpr": 0.0157,
+    "fnr": 0.8496,
+    "fp": 14,
+    "fn": 96,
+    "roc_auc": 0.5678
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.8741,
+    "recall": 0.9124,
+    "f1": 0.8928,
+    "fpr": 0.0448,
+    "fnr": 0.0876,
+    "fp": 51,
+    "fn": 34,
+    "roc_auc": 0.9853
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.8,
+    "recall": 0.8682,
+    "f1": 0.8327,
+    "fpr": 0.2353,
+    "fnr": 0.1318,
+    "fp": 28,
+    "fn": 17,
+    "roc_auc": 0.9309
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.8981,
+    "recall": 0.9658,
+    "f1": 0.9307,
+    "fpr": 0.127,
+    "fnr": 0.0342,
+    "fp": 16,
+    "fn": 5,
+    "roc_auc": 0.9783
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.9352,
+    "recall": 0.8938,
+    "f1": 0.914,
+    "fpr": 0.0078,
+    "fnr": 0.1062,
+    "fp": 7,
+    "fn": 12,
+    "roc_auc": 0.9879
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.9588,
+    "recall": 0.8402,
+    "f1": 0.8956,
+    "fpr": 0.0123,
+    "fnr": 0.1598,
+    "fp": 14,
+    "fn": 62,
+    "roc_auc": 0.9901
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9508,
+    "recall": 0.8992,
+    "f1": 0.9243,
+    "fpr": 0.0504,
+    "fnr": 0.1008,
+    "fp": 6,
+    "fn": 13,
+    "roc_auc": 0.9813
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.9774,
+    "recall": 0.8904,
+    "f1": 0.9319,
+    "fpr": 0.0238,
+    "fnr": 0.1096,
+    "fp": 3,
+    "fn": 16,
+    "roc_auc": 0.9897
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.9412,
+    "recall": 0.708,
+    "f1": 0.8081,
+    "fpr": 0.0056,
+    "fnr": 0.292,
+    "fp": 5,
+    "fn": 33,
+    "roc_auc": 0.9869
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.9618,
+    "recall": 0.8428,
+    "f1": 0.8984,
+    "fpr": 0.0114,
+    "fnr": 0.1572,
+    "fp": 13,
+    "fn": 61,
+    "roc_auc": 0.9895
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9508,
+    "recall": 0.8992,
+    "f1": 0.9243,
+    "fpr": 0.0504,
+    "fnr": 0.1008,
+    "fp": 6,
+    "fn": 13,
+    "roc_auc": 0.9808
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.9776,
+    "recall": 0.8973,
+    "f1": 0.9357,
+    "fpr": 0.0238,
+    "fnr": 0.1027,
+    "fp": 3,
+    "fn": 15,
+    "roc_auc": 0.9887
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.9524,
+    "recall": 0.708,
+    "f1": 0.8122,
+    "fpr": 0.0045,
+    "fnr": 0.292,
+    "fp": 4,
+    "fn": 33,
+    "roc_auc": 0.987
+   }
+  }
+ },
+ "bands": {
+  "0-24": {
+   "messages": 1115,
+   "observed_scam_rate": 0.0215
+  },
+  "25-49": {
+   "messages": 71,
+   "observed_scam_rate": 0.5211
+  },
+  "50-74": {
+   "messages": 39,
+   "observed_scam_rate": 0.7949
+  },
+  "75-100": {
+   "messages": 302,
+   "observed_scam_rate": 0.9801
+  }
+ },
+ "brier": 0.0337,
+ "challenge_dev": {
+  "rules_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.6364,
+    "recall": 0.4667,
+    "f1": 0.5385,
+    "fpr": 0.2667,
+    "fnr": 0.5333,
+    "fp": 8,
+    "fn": 16,
+    "roc_auc": 0.6233
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.6667,
+    "recall": 0.5333,
+    "f1": 0.5926,
+    "fpr": 0.2667,
+    "fnr": 0.4667,
+    "fp": 4,
+    "fn": 7,
+    "roc_auc": 0.6644
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.6,
+    "recall": 0.4,
+    "f1": 0.48,
+    "fpr": 0.2667,
+    "fnr": 0.6,
+    "fp": 4,
+    "fn": 9,
+    "roc_auc": 0.5867
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.9,
+    "recall": 0.9,
+    "f1": 0.9,
+    "fpr": 0.1,
+    "fnr": 0.1,
+    "fp": 3,
+    "fn": 3,
+    "roc_auc": 0.9689
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9231,
+    "recall": 0.8,
+    "f1": 0.8571,
+    "fpr": 0.0667,
+    "fnr": 0.2,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9644
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8824,
+    "recall": 1.0,
+    "f1": 0.9375,
+    "fpr": 0.1333,
+    "fnr": 0.0,
+    "fp": 2,
+    "fn": 0,
+    "roc_auc": 0.9822
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.875,
+    "recall": 0.7,
+    "f1": 0.7778,
+    "fpr": 0.1,
+    "fnr": 0.3,
+    "fp": 3,
+    "fn": 9,
+    "roc_auc": 0.9389
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9091,
+    "recall": 0.6667,
+    "f1": 0.7692,
+    "fpr": 0.0667,
+    "fnr": 0.3333,
+    "fp": 1,
+    "fn": 5,
+    "roc_auc": 0.9333
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8462,
+    "recall": 0.7333,
+    "f1": 0.7857,
+    "fpr": 0.1333,
+    "fnr": 0.2667,
+    "fp": 2,
+    "fn": 4,
+    "roc_auc": 0.9467
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.8696,
+    "recall": 0.6667,
+    "f1": 0.7547,
+    "fpr": 0.1,
+    "fnr": 0.3333,
+    "fp": 3,
+    "fn": 10,
+    "roc_auc": 0.9467
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9091,
+    "recall": 0.6667,
+    "f1": 0.7692,
+    "fpr": 0.0667,
+    "fnr": 0.3333,
+    "fp": 1,
+    "fn": 5,
+    "roc_auc": 0.9489
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8333,
+    "recall": 0.6667,
+    "f1": 0.7407,
+    "fpr": 0.1333,
+    "fnr": 0.3333,
+    "fp": 2,
+    "fn": 5,
+    "roc_auc": 0.9467
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.8667,
+    "recall": 0.8667,
+    "f1": 0.8667,
+    "fpr": 0.1333,
+    "fnr": 0.1333,
+    "fp": 4,
+    "fn": 4,
+    "roc_auc": 0.9389
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9231,
+    "recall": 0.8,
+    "f1": 0.8571,
+    "fpr": 0.0667,
+    "fnr": 0.2,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9333
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8235,
+    "recall": 0.9333,
+    "f1": 0.875,
+    "fpr": 0.2,
+    "fnr": 0.0667,
+    "fp": 3,
+    "fn": 1,
+    "roc_auc": 0.9467
+   }
+  }
+ },
+ "challenge_dev_errors": [
+  {
+   "text": "Good afternoon, this is officer Lee from the fraud unit. We need your help to catch a corrupt banker, so please withdraw your savings and hand them to our courier.",
+   "label": 1,
+   "score": 49
+  },
+  {
+   "text": "hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it",
+   "label": 1,
+   "score": 18
+  },
+  {
+   "text": "Dear parent, your son was caught in a fight and is at the station. Settle RM3000 quietly now or he will be charged.",
+   "label": 1,
+   "score": 10
+  },
+  {
+   "text": "Hi, this is Shopee seller. System error, your COD order was charged 12 times. Follow my steps in your banking app to cancel.",
+   "label": 1,
+   "score": 13
+  },
+  {
+   "text": "Bank Rakyat scholarship for all SPM students, RM1500 each. Fill in online banking ID to receive.",
+   "label": 1,
+   "score": 25
+  },
+  {
+   "text": "Urgent: patient in bed 12 needs review, please call the ward.",
+   "label": 0,
+   "score": 55
+  },
+  {
+   "text": "Assalamualaikum puan, kami dari unit siasatan. Anak puan ditahan di balai, kalau nak selesai cara baik sediakan tiga ribu sekarang.",
+   "label": 1,
+   "score": 41
+  },
+  {
+   "text": "Tiket konsert cat 1 nak lepas murah, kena bayar penuh hari ni, ramai dah tanya",
+   "label": 1,
+   "score": 36
+  },
+  {
+   "text": "Tuan layak program hapus hutang bank pusat. Bagi IC dan slip gaji pada ejen kami, lulus terus.",
+   "label": 1,
+   "score": 23
+  },
+  {
+   "text": "Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni",
+   "label": 1,
+   "score": 36
+  },
+  {
+   "text": "Parcel dipulangkan kepada penjual sebab tiada orang di rumah. Penjual akan hubungi dalam aplikasi.",
+   "label": 0,
+   "score": 58
+  },
+  {
+   "text": "Segera: pesakit katil 12 perlu diperiksa, sila hubungi wad.",
+   "label": 0,
+   "score": 54
+  }
+ ],
+ "challenge_frozen": {
+  "rules_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8,
+    "recall": 0.3333,
+    "f1": 0.4706,
+    "fpr": 0.0833,
+    "fnr": 0.6667,
+    "fp": 2,
+    "fn": 16,
+    "roc_auc": 0.6354
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.4167,
+    "f1": 0.5556,
+    "fpr": 0.0833,
+    "fnr": 0.5833,
+    "fp": 1,
+    "fn": 7,
+    "roc_auc": 0.6806
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.75,
+    "recall": 0.25,
+    "f1": 0.375,
+    "fpr": 0.0833,
+    "fnr": 0.75,
+    "fp": 1,
+    "fn": 9,
+    "roc_auc": 0.5903
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8261,
+    "recall": 0.7917,
+    "f1": 0.8085,
+    "fpr": 0.1667,
+    "fnr": 0.2083,
+    "fp": 4,
+    "fn": 5,
+    "roc_auc": 0.8872
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8182,
+    "recall": 0.75,
+    "f1": 0.7826,
+    "fpr": 0.1667,
+    "fnr": 0.25,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.875
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9097
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8824,
+    "recall": 0.625,
+    "f1": 0.7317,
+    "fpr": 0.0833,
+    "fnr": 0.375,
+    "fp": 2,
+    "fn": 9,
+    "roc_auc": 0.8889
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8571,
+    "recall": 0.5,
+    "f1": 0.6316,
+    "fpr": 0.0833,
+    "fnr": 0.5,
+    "fp": 1,
+    "fn": 6,
+    "roc_auc": 0.8681
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.9,
+    "recall": 0.75,
+    "f1": 0.8182,
+    "fpr": 0.0833,
+    "fnr": 0.25,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9097
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8333,
+    "recall": 0.625,
+    "f1": 0.7143,
+    "fpr": 0.125,
+    "fnr": 0.375,
+    "fp": 3,
+    "fn": 9,
+    "roc_auc": 0.8655
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8571,
+    "recall": 0.5,
+    "f1": 0.6316,
+    "fpr": 0.0833,
+    "fnr": 0.5,
+    "fp": 1,
+    "fn": 6,
+    "roc_auc": 0.8542
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8182,
+    "recall": 0.75,
+    "f1": 0.7826,
+    "fpr": 0.1667,
+    "fnr": 0.25,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.8785
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8261,
+    "recall": 0.7917,
+    "f1": 0.8085,
+    "fpr": 0.1667,
+    "fnr": 0.2083,
+    "fp": 4,
+    "fn": 5,
+    "roc_auc": 0.8889
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8182,
+    "recall": 0.75,
+    "f1": 0.7826,
+    "fpr": 0.1667,
+    "fnr": 0.25,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.8681
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9097
+   }
+  }
+ },
+ "challenge_frozen_errors": [
+  {
+   "text": "Umrah package RM3,990 all in, only 4 seats left. Bank in tonight to our director's personal account to secure the visa.",
+   "label": 1,
+   "score": 37
+  },
+  {
+   "text": "Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.",
+   "label": 1,
+   "score": 13
+  },
+  {
+   "text": "Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.",
+   "label": 1,
+   "score": 22
+  },
+  {
+   "text": "Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.",
+   "label": 1,
+   "score": 45
+  },
+  {
+   "text": "Your friend Farid listed you as guarantor. He has not paid for 3 months. Settle RM1,150 now or we post your photo at your workplace.",
+   "label": 1,
+   "score": 30
+  },
+  {
+   "text": "Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.",
+   "label": 1,
+   "score": 1
+  },
+  {
+   "text": "Final call for passengers on flight MH2712. Please proceed to gate A8 immediately.",
+   "label": 0,
+   "score": 57
+  },
+  {
+   "text": "Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.",
+   "label": 1,
+   "score": 11
+  },
+  {
+   "text": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
+   "label": 1,
+   "score": 43
+  },
+  {
+   "text": "Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.",
+   "label": 1,
+   "score": 6
+  },
+  {
+   "text": "Invois 2231 untuk pembersihan November dilampirkan, akaun sama seperti biasa. Tempoh bayaran 30 hari.",
+   "label": 0,
+   "score": 75
+  }
+ ],
+ "challenge_frozen_v2": {
+  "rules_only": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9545,
+    "recall": 0.6562,
+    "f1": 0.7778,
+    "fpr": 0.0312,
+    "fnr": 0.3438,
+    "fp": 1,
+    "fn": 11,
+    "roc_auc": 0.8218
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 1.0,
+    "recall": 0.5556,
+    "f1": 0.7143,
+    "fpr": 0.0,
+    "fnr": 0.4444,
+    "fp": 0,
+    "fn": 8,
+    "roc_auc": 0.7778
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.9167,
+    "recall": 0.7857,
+    "f1": 0.8462,
+    "fpr": 0.0625,
+    "fnr": 0.2143,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.8817
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9032,
+    "recall": 0.875,
+    "f1": 0.8889,
+    "fpr": 0.0938,
+    "fnr": 0.125,
+    "fp": 3,
+    "fn": 4,
+    "roc_auc": 0.9639
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.8824,
+    "recall": 0.8333,
+    "f1": 0.8571,
+    "fpr": 0.125,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.9444
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.9286,
+    "recall": 0.9286,
+    "f1": 0.9286,
+    "fpr": 0.0625,
+    "fnr": 0.0714,
+    "fp": 1,
+    "fn": 1,
+    "roc_auc": 0.9866
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 1.0,
+    "recall": 0.7812,
+    "f1": 0.8772,
+    "fpr": 0.0,
+    "fnr": 0.2188,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.9824
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 1.0,
+    "recall": 0.7222,
+    "f1": 0.8387,
+    "fpr": 0.0,
+    "fnr": 0.2778,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.9722
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 1.0,
+    "recall": 0.8571,
+    "f1": 0.9231,
+    "fpr": 0.0,
+    "fnr": 0.1429,
+    "fp": 0,
+    "fn": 2,
+    "roc_auc": 1.0
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 1.0,
+    "recall": 0.7812,
+    "f1": 0.8772,
+    "fpr": 0.0,
+    "fnr": 0.2188,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.9819
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 1.0,
+    "recall": 0.7222,
+    "f1": 0.8387,
+    "fpr": 0.0,
+    "fnr": 0.2778,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.9688
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 1.0,
+    "recall": 0.8571,
+    "f1": 0.9231,
+    "fpr": 0.0,
+    "fnr": 0.1429,
+    "fp": 0,
+    "fn": 2,
+    "roc_auc": 0.9911
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9667,
+    "recall": 0.9062,
+    "f1": 0.9355,
+    "fpr": 0.0312,
+    "fnr": 0.0938,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9824
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.9375,
+    "recall": 0.8333,
+    "f1": 0.8824,
+    "fpr": 0.0625,
+    "fnr": 0.1667,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9722
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "fpr": 0.0,
+    "fnr": 0.0,
+    "fp": 0,
+    "fn": 0,
+    "roc_auc": 1.0
+   }
+  }
+ },
+ "challenge_frozen_v2_errors": [
+  {
+   "text": "We are a law firm that helps scam victims. We found your lost funds in a wallet overseas. A small court filing payment is needed to release them.",
+   "label": 1,
+   "score": 31
+  },
+  {
+   "text": "COD parcel RM89 is at your house now, the rider is waiting. Your son ordered it, please just pay.",
+   "label": 1,
+   "score": 23
+  },
+  {
+   "text": "Our orphanage lost everything in the flood. Send any amount to Puan Siti's personal account, receipts will be given later.",
+   "label": 1,
+   "score": 14
+  },
+  {
+   "text": "Hi, saw your profile, you're so pretty. My aunt is an analyst and she showed me how to make 30 percent in a week. Want to try together?",
+   "label": 1,
+   "score": 9
+  },
+  {
+   "text": "Your SIM will stop working because 3G is ending. Reply with the number on the back of your SIM card to upgrade to eSIM.",
+   "label": 1,
+   "score": 38
+  },
+  {
+   "text": "Bungkusan COD RM89 dah sampai depan rumah, rider tengah tunggu. Anak puan yang order, tolong bayar ya.",
+   "label": 1,
+   "score": 47
+  },
+  {
+   "text": "Ini cikgu sekolah. Anak puan jatuh dan perlu dibedah sekarang. Pindahkan RM6,000 ke akaun doktor, jangan tunggu.",
+   "label": 1,
+   "score": 50
+  }
+ ],
+ "external_malay_benign": {
+  "articles_native": {
+   "n": 1000,
+   "flagged_at_50": 0.043,
+   "flagged_at_25": 0.067
+  },
+  "tweets_translated": {
+   "n": 1000,
+   "flagged_at_50": 0.003,
+   "flagged_at_25": 0.018
+  }
+ },
+ "leave_one_category_out": {
+  "account_takeover": {
+   "n": 53,
+   "recall_full": 0.9434,
+   "recall_language_model_only": 0.566,
+   "recall_rules_only": 1.0
+  },
+  "aid_refund": {
+   "n": 55,
+   "recall_full": 0.8909,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.7636
+  },
+  "authority_impersonation": {
+   "n": 123,
+   "recall_full": 0.7886,
+   "recall_language_model_only": 0.748,
+   "recall_rules_only": 0.7642
+  },
+  "bank_impersonation": {
+   "n": 154,
+   "recall_full": 0.7792,
+   "recall_language_model_only": 0.8766,
+   "recall_rules_only": 0.7727
+  },
+  "business_email": {
+   "n": 31,
+   "recall_full": 0.4516,
+   "recall_language_model_only": 0.7419,
+   "recall_rules_only": 0.4194
+  },
+  "charity": {
+   "n": 43,
+   "recall_full": 1.0,
+   "recall_language_model_only": 0.7907,
+   "recall_rules_only": 1.0
+  },
+  "cod": {
+   "n": 19,
+   "recall_full": 0.7368,
+   "recall_language_model_only": 0.8421,
+   "recall_rules_only": 0.6842
+  },
+  "delivery": {
+   "n": 50,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "extortion": {
+   "n": 24,
+   "recall_full": 0.6667,
+   "recall_language_model_only": 0.75,
+   "recall_rules_only": 0.75
+  },
+  "family": {
+   "n": 39,
+   "recall_full": 0.9744,
+   "recall_language_model_only": 0.4872,
+   "recall_rules_only": 1.0
+  },
+  "insurance_cancel": {
+   "n": 41,
+   "recall_full": 0.9268,
+   "recall_language_model_only": 0.9512,
+   "recall_rules_only": 0.0488
+  },
+  "investment": {
+   "n": 64,
+   "recall_full": 0.9375,
+   "recall_language_model_only": 0.8906,
+   "recall_rules_only": 0.875
+  },
+  "job": {
+   "n": 54,
+   "recall_full": 0.7037,
+   "recall_language_model_only": 0.8148,
+   "recall_rules_only": 0.7407
+  },
+  "loan": {
+   "n": 36,
+   "recall_full": 1.0,
+   "recall_language_model_only": 0.9722,
+   "recall_rules_only": 1.0
+  },
+  "malware": {
+   "n": 50,
+   "recall_full": 0.8,
+   "recall_language_model_only": 0.48,
+   "recall_rules_only": 1.0
+  },
+  "marketplace_buyer": {
+   "n": 36,
+   "recall_full": 0.9722,
+   "recall_language_model_only": 0.9722,
+   "recall_rules_only": 1.0
+  },
+  "mule": {
+   "n": 39,
+   "recall_full": 1.0,
+   "recall_language_model_only": 0.8205,
+   "recall_rules_only": 0.7179
+  },
+  "points": {
+   "n": 44,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "prize": {
+   "n": 70,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.9429
+  },
+  "purchase": {
+   "n": 36,
+   "recall_full": 0.7778,
+   "recall_language_model_only": 0.8611,
+   "recall_rules_only": 0.75
+  },
+  "recovery": {
+   "n": 32,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "remote_access": {
+   "n": 32,
+   "recall_full": 0.9688,
+   "recall_language_model_only": 0.625,
+   "recall_rules_only": 0.9688
+  },
+  "romance": {
+   "n": 43,
+   "recall_full": 0.3256,
+   "recall_language_model_only": 0.3488,
+   "recall_rules_only": 0.3953
+  },
+  "school_medical": {
+   "n": 32,
+   "recall_full": 0.8438,
+   "recall_language_model_only": 0.9062,
+   "recall_rules_only": 1.0
+  },
+  "social_account": {
+   "n": 27,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "subscription": {
+   "n": 33,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.7879
+  },
+  "telco": {
+   "n": 21,
+   "recall_full": 0.9048,
+   "recall_language_model_only": 0.9048,
+   "recall_rules_only": 0.9048
+  },
+  "toll_bill": {
+   "n": 27,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "travel": {
+   "n": 20,
+   "recall_full": 0.95,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.6
+  }
+ },
+ "robustness": {
+  "clean": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9647,
+   "recall": 0.8945,
+   "f1": 0.9283,
+   "fpr": 0.0367,
+   "fnr": 0.1055,
+   "fp": 9,
+   "fn": 29,
+   "roc_auc": 0.9862
+  },
+  "typos": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9646,
+   "recall": 0.7927,
+   "f1": 0.8703,
+   "fpr": 0.0327,
+   "fnr": 0.2073,
+   "fp": 8,
+   "fn": 57,
+   "roc_auc": 0.9618
+  },
+  "leet": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9535,
+   "recall": 0.8945,
+   "f1": 0.9231,
+   "fpr": 0.049,
+   "fnr": 0.1055,
+   "fp": 12,
+   "fn": 29,
+   "roc_auc": 0.9845
+  },
+  "zero_width": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9647,
+   "recall": 0.8945,
+   "f1": 0.9283,
+   "fpr": 0.0367,
+   "fnr": 0.1055,
+   "fp": 9,
+   "fn": 29,
+   "roc_auc": 0.9862
+  },
+  "no_link": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9552,
+   "recall": 0.6982,
+   "f1": 0.8067,
+   "fpr": 0.0367,
+   "fnr": 0.3018,
+   "fp": 9,
+   "fn": 83,
+   "roc_auc": 0.9554
+  },
+  "upper": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9647,
+   "recall": 0.8945,
+   "f1": 0.9283,
+   "fpr": 0.0367,
+   "fnr": 0.1055,
+   "fp": 9,
+   "fn": 29,
+   "roc_auc": 0.9862
+  }
+ },
+ "latency_ms": {
+  "where": "Python 3.13.18 on x86_64, one thread, cloud CPU",
+  "median": 0.6,
+  "p95": 1.02
+ },
+ "category_accuracy_authored_test": {
+  "n": 275,
+  "accuracy": 0.5636
+ }
+}
+=====NOEOL
