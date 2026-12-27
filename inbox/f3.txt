@@ -1,0 +1,575 @@
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Settings.kt
+package com.scamshield.ai.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.SystemStatus
+import com.scamshield.ai.guard.Alerts
+import com.scamshield.ai.guard.Guard
+import com.scamshield.ai.guard.UpdatePush
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+data class SettingsState(val s: Settings = Settings(), val reports: List<ReportEntity> = emptyList())
+data class TestState(val busy: Boolean = false, val ok: SystemStatus? = null, val error: Int? = null)
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, private val push: UpdatePush, val engine: Analyzer) : ViewModel() {
+    val state = combine(store.settings, reports.all) { a, b -> SettingsState(a, b) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
+    private val _t = MutableStateFlow(TestState()); val test = _t.asStateFlow()
+    fun set(f: (Settings) -> Settings) = viewModelScope.launch { store.update(f) }
+    fun alertSync(on: Boolean) = viewModelScope.launch { store.update { it.copy(alertSync = on) }; work.setAlertSync(on) }
+    fun updateNotices(on: Boolean) = viewModelScope.launch { store.update { it.copy(updateNotices = on) }; push.restore() }
+    fun deleteScans() = viewModelScope.launch { scans.deleteAll(); alerts.deleteAll() }
+    fun forgetReports(done: (Boolean) -> Unit) = viewModelScope.launch { done(reports.forget()) }
+    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); store.clear(); push.restore() }
+    fun test(raw: String) = viewModelScope.launch {
+        val url = intel.normalise(raw); if (url == null) { _t.value = TestState(error = R.string.err_address); return@launch }
+        _t.value = TestState(true)
+        _t.value = try { TestState(ok = intel.status(url)) } catch (_: IOException) { TestState(error = R.string.err_unreachable) } catch (_: HttpException) { TestState(error = R.string.err_not_shield) } catch (_: SerializationException) { TestState(error = R.string.err_not_shield) }
+    }
+    fun saveServer(mode: ScanMode, address: String, consent: Boolean) = set { it.copy(mode = mode, serverUrl = intel.normalise(address).orEmpty(), uploadConsent = consent && mode == ScanMode.SERVER) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onServer: () -> Unit, onLegal: (String) -> Unit, onReports: () -> Unit) {
+    val st by vm.state.collectAsStateWithLifecycle(); val s = st.s; val act = LocalActivity.current as? AppCompatActivity; val ctx = LocalContext.current
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.set { it.copy(notifications = ok) } }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.tab_settings), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
+        Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
+            Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(if (s.usesServer) R.string.m_server else R.string.m_device), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Toggle(Icons.Rounded.Update, stringResource(R.string.auto_list), stringResource(R.string.auto_list_b), s.alertSync) { vm.alertSync(it) }
+            Toggle(Icons.Rounded.SystemUpdate, stringResource(R.string.upd_notices), stringResource(R.string.upd_notices_b), s.updateNotices) { vm.updateNotices(it) }
+            Toggle(Icons.Rounded.Notifications, stringResource(R.string.notifs), stringResource(R.string.notifs_b), s.notifications, s.alertSync) { on -> if (on && Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.set { it.copy(notifications = on) } }
+        }
+        Heading(stringResource(R.string.language)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Bahasa Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }
+        Heading(stringResource(R.string.theme)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(ThemeMode.DARK to R.string.dark, ThemeMode.LIGHT to R.string.light, ThemeMode.SYSTEM to R.string.system).forEach { (k, l) -> Chip(stringResource(l), s.theme == k) { vm.set { it.copy(theme = k) } } } }
+        Heading(stringResource(R.string.privacy)); Panel(padding = 14.dp) {
+            Toggle(Icons.Rounded.BookmarkAdd, stringResource(R.string.auto_save), stringResource(R.string.auto_save_b), s.autoSave) { on -> vm.set { it.copy(autoSave = on) } }
+            Toggle(Icons.Rounded.Fingerprint, stringResource(R.string.app_lock), stringResource(if (canLock(ctx)) R.string.app_lock_b else R.string.app_lock_none), s.appLock, canLock(ctx)) { on -> if (act != null) prompt(act) { vm.set { it.copy(appLock = on) } } }
+            Row2(Icons.Rounded.Campaign, stringResource(R.string.my_reports), stringResource(R.string.my_reports_n, st.reports.size), onClick = onReports) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Row2(Icons.Rounded.DeleteOutline, stringResource(R.string.del_scans), stringResource(R.string.del_scans_b), shield.critical, { dialog = "scans" }); Row2(Icons.Rounded.DeleteForever, stringResource(R.string.del_every), stringResource(R.string.del_every_b), shield.critical, { dialog = "all" })
+        }
+        Heading(stringResource(R.string.about)); Panel(padding = 14.dp) { listOf(Triple(Icons.Rounded.Info, R.string.about_app, "about"), Triple(Icons.Rounded.Gavel, R.string.terms, "terms"), Triple(Icons.Rounded.PrivacyTip, R.string.policy, "privacy")).forEach { (i, l, r) -> Row2(i, stringResource(l), onClick = { onLegal(r) }) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } } }
+    }
+    when (dialog) {
+        "scans" -> Confirm(stringResource(R.string.wipe_title), stringResource(R.string.wipe_body), stringResource(R.string.delete_all), { vm.deleteScans() }, { dialog = null })
+        "all" -> Confirm(stringResource(R.string.every_title), stringResource(R.string.every_body), stringResource(R.string.delete_all), { vm.deleteEverything() }, { dialog = null })
+    }
+}
+
+/** Two places, one choice. */
+@Composable
+fun ServerScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); val t by vm.test.collectAsStateWithLifecycle(); val s = st.s
+    var mode by remember(s.mode) { mutableStateOf(s.mode) }; var address by remember(s.serverUrl) { mutableStateOf(s.serverUrl) }; var consent by remember(s.uploadConsent) { mutableStateOf(s.uploadConsent) }; var saved by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.where), onBack) {
+        Soft(stringResource(R.string.where_intro)); Spacer(Modifier.height(14.dp))
+        listOf(Triple(ScanMode.DEVICE, R.string.m_device, R.string.m_device_b), Triple(ScanMode.SERVER, R.string.m_server, R.string.m_server_b)).forEach { (m, a, b) ->
+            Panel(Modifier.padding(bottom = 10.dp).selectable(mode == m, role = Role.RadioButton) { mode = m; saved = false }.testTag("mode_$m"), border = if (mode == m) shield.cyan else null, padding = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == m, null, colors = RadioButtonDefaults.colors(shield.cyan, shield.soft)); Column(Modifier.padding(start = 12.dp)) { Text(stringResource(a), style = MaterialTheme.typography.titleSmall); Text(stringResource(b), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
+        if (mode == ScanMode.SERVER) {
+            Field(address, { address = it; saved = false }, stringResource(R.string.server_addr), Modifier.testTag("server_url"), mono = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri), placeholder = "https://api.example.my"); Spacer(Modifier.height(10.dp))
+            if (address.isNotBlank()) { QuietButton(stringResource(if (t.busy) R.string.testing else R.string.test_conn), { vm.test(address) }, Modifier.fillMaxWidth().testTag("test_server"), Icons.Rounded.NetworkCheck, !t.busy); Spacer(Modifier.height(10.dp)) }
+            t.error?.let { Notice(stringResource(it), shield.critical, Icons.Rounded.CloudOff) }
+            t.ok?.let { o -> Panel(border = shield.cyan, modifier = Modifier.testTag("server_ok")) {
+                Text(stringResource(R.string.conn_ok), style = MaterialTheme.typography.titleSmall); Soft(stringResource(R.string.conn_model, o.modelVersion, o.engineVersion))
+                Soft(stringResource(when (o.scamai) { "active" -> R.string.conn_sa_on; "not_set_up" -> R.string.conn_sa_off; else -> R.string.conn_sa_paused }))
+                o.adapters.filter { it.access == "open_data" }.forEach { a -> Text("${a.name}: ${a.records}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) } } }
+            Spacer(Modifier.height(8.dp)); Row(Modifier.fillMaxWidth().selectable(consent, role = Role.Checkbox) { consent = !consent; saved = false }.padding(vertical = 10.dp).testTag("consent")) { Checkbox(consent, null, colors = CheckboxDefaults.colors(shield.electric, shield.soft)); Text(stringResource(R.string.consent), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium) }
+        }
+        Spacer(Modifier.height(14.dp)); val ready = mode == ScanMode.DEVICE || (address.isNotBlank() && consent); if (!ready) Soft(stringResource(R.string.need_both), Modifier.padding(bottom = 10.dp))
+        BigButton(stringResource(if (saved) R.string.saved else R.string.save_settings), { vm.saveServer(mode, address, consent); saved = true }, Modifier.testTag("save_server"), enabled = ready)
+    }
+}
+
+@Composable
+fun ReportsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); var ask by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.my_reports), onBack) {
+        if (st.reports.isEmpty()) { Empty(Icons.Rounded.Campaign, stringResource(R.string.rep_empty), stringResource(R.string.rep_empty_b)); return@Page }
+        st.reports.forEach { r -> Row2(Icons.Rounded.Campaign, vm.engine.d.categories[r.category]?.show() ?: r.category, ago(r.createdAt) + "\n" + stringResource(when (r.state) { "SENT" -> R.string.rs_sent; "QUEUED" -> R.string.rs_queued; "REJECTED" -> R.string.rs_rejected; else -> R.string.rs_local })) }
+        if (failed) Notice(stringResource(R.string.rep_forget_failed), shield.critical, Icons.Rounded.CloudOff, Modifier.padding(top = 10.dp))
+        Spacer(Modifier.height(16.dp)); QuietButton(stringResource(R.string.rep_forget), { ask = true }, Modifier.fillMaxWidth().testTag("forget_reports"), Icons.Rounded.DeleteOutline)
+    }
+    if (ask) Confirm(stringResource(R.string.rep_forget), stringResource(R.string.rep_forget_b), stringResource(R.string.delete_all), { vm.forgetReports { failed = !it } }, { ask = false })
+}
+=====FILE android/app/src/test/kotlin/com/scamshield/ai/GuardTest.kt
+package com.scamshield.ai
+
+import com.scamshield.ai.data.ScanMode
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.TERMS_VERSION
+import com.scamshield.ai.guard.MessageFilter
+import com.scamshield.ai.guard.PhoneRules
+import com.scamshield.ai.guard.Severity
+import com.scamshield.ai.guard.UpdateRules
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class GuardTest {
+    @Test fun nothingRunsBeforeTheTermsAreAccepted() { assertFalse(Settings(guard = true).guarding); assertFalse(Settings(guard = true, terms = TERMS_VERSION - 1).guarding); assertTrue(Settings(guard = true, terms = TERMS_VERSION).guarding) }
+    @Test fun serverNeedsAnAddressAndConsent() { assertFalse(Settings(mode = ScanMode.SERVER, serverUrl = "https://x/").usesServer); assertFalse(Settings(mode = ScanMode.SERVER, serverUrl = "", uploadConsent = true).usesServer) }
+    @Test fun appsFromOutsideAShopAreWorseWhenTheyReadMessages() {
+        assertTrue(PhoneRules.fromStore("com.android.vending")); assertFalse(PhoneRules.fromStore(null)); assertFalse(PhoneRules.fromStore("com.google.android.packageinstaller")); assertFalse(PhoneRules.fromStore("com.whatsapp"))
+        assertEquals(Severity.LOOK, PhoneRules.sideloaded(listOf("android.permission.INTERNET"))); assertEquals(Severity.ACT, PhoneRules.sideloaded(listOf("android.permission.RECEIVE_SMS")))
+    }
+    @Test fun updateNoticesNeedANewerVersionAndConsent() {
+        val ok = Settings(terms = TERMS_VERSION); assertTrue(UpdateRules.due(ok, 5, 4)); assertFalse(UpdateRules.due(ok, 4, 4)); assertFalse(UpdateRules.due(ok.copy(updateNotices = false), 5, 4)); assertFalse(UpdateRules.due(Settings(), 5, 4))
+        assertEquals(24, UpdateRules.version(mapOf("version_code" to " 24 ", "url" to "http://evil.example"))); assertEquals(0, UpdateRules.version(mapOf("version_code" to "24; rm"))); assertEquals(0, UpdateRules.version(emptyMap()))
+    }
+    @Test fun oldUpdatesAreFlaggedAfterAYear() {
+        val now = LocalDate.of(2026, 12, 27); assertEquals(Severity.OK to 1, PhoneRules.updates("2026-11-05", now)); assertEquals(Severity.LOOK to 12, PhoneRules.updates("2025-12-05", now)); assertEquals(Severity.OK to 0, PhoneRules.updates("unknown", now))
+    }
+    @Test fun onlyMessagesAreRead() {
+        assertTrue(MessageFilter.isMessage("com.whatsapp", null, null)); assertTrue(MessageFilter.isMessage("my.sms", null, "my.sms")); assertTrue(MessageFilter.isMessage("x.y", "msg", null)); assertFalse(MessageFilter.isMessage("com.spotify.music", "transport", "my.sms"))
+        assertFalse(MessageFilter.worthChecking("ok")); assertFalse(MessageFilter.worthChecking("2 new messages")); assertTrue(MessageFilter.worthChecking("Your parcel is held, pay RM5"))
+    }
+}
+=====FILE android/build.gradle.kts
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    alias(libs.plugins.kotlin.serialization) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.hilt) apply false
+    alias(libs.plugins.google.services) apply false
+}
+=====FILE android/gradle/libs.versions.toml
+[versions]
+agp = "8.11.1"
+kotlin = "2.1.21"
+ksp = "2.1.21-2.0.2"
+hilt = "2.56.2"
+hiltx = "1.2.0"
+composeBom = "2025.06.01"
+activity = "1.10.1"
+appcompat = "1.7.1"
+core = "1.16.0"
+lifecycle = "2.9.1"
+navigation = "2.9.0"
+room = "2.7.2"
+datastore = "1.1.7"
+work = "2.10.2"
+camera = "1.4.2"
+barcode = "17.3.0"
+textrec = "16.0.1"
+biometric = "1.1.0"
+retrofit = "3.0.0"
+okhttp = "4.12.0"
+serialization = "1.8.1"
+coroutines = "1.10.2"
+phonenumber = "9.0.9"
+splash = "1.0.1"
+firebase = "35.3.0"
+googleServices = "4.6.0"
+junit = "4.13.2"
+androidxTestExt = "1.2.1"
+espresso = "3.6.1"
+testRunner = "1.6.2"
+
+[libraries]
+androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+androidx-splash = { module = "androidx.core:core-splashscreen", version.ref = "splash" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-tooling = { module = "androidx.compose.ui:ui-tooling" }
+compose-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-icons = { module = "androidx.compose.material:material-icons-extended", version = "1.7.8" }
+compose-test-junit = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
+navigation-testing = { module = "androidx.navigation:navigation-testing", version.ref = "navigation" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+hiltx-navigation = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltx" }
+hiltx-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltx" }
+hiltx-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hiltx" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camera" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
+mlkit-barcode = { module = "com.google.mlkit:barcode-scanning", version.ref = "barcode" }
+mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "textrec" }
+biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
+retrofit-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "phonenumber" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-ext = { module = "androidx.test.ext:junit", version.ref = "androidxTestExt" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
+androidx-test-rules = { module = "androidx.test:rules", version = "1.6.1" }
+espresso = { module = "androidx.test.espresso:espresso-core", version.ref = "espresso" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+=====FILE .github/device-test.sh
+#!/usr/bin/env bash
+# Runs on an emulator: UI tests on the debug build, then a launch and scan check on the shrunk release build.
+set -uo pipefail
+mkdir -p shots
+# The emulator's own System UI sometimes stalls and covers the app with a dialog. Freezes of ScamShield itself still fail the job below.
+adb shell settings put global hide_error_dialogs 1
+adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb shell pm grant com.scamshield.ai.debug android.permission.POST_NOTIFICATIONS   # otherwise Android's own question covers the app
+# "Boot completed" comes before the phone is really usable. Wait for the status bar, then keep the screen on.
+adb logcat -G 16M; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+for _ in $(seq 40); do adb shell dumpsys window windows | grep -q "StatusBar" && adb shell dumpsys window | grep -E "mCurrentFocus" | grep -qi launcher && break; sleep 3; done; adb shell dumpsys window | grep mCurrentFocus; sleep 10
+adb logcat -c
+adb shell am instrument -w -r -e notClass com.scamshield.ai.LiveServerTest com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+echo "--- live protection in the background"
+# Ending the UI tests stops the app, so open it once: it must switch protection back on by itself, then keep running behind other apps.
+adb shell am start -W -n com.scamshield.ai.debug/com.scamshield.ai.MainActivity >/dev/null; sleep 8; adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell cmd notification allow_listener com.scamshield.ai.debug/com.scamshield.ai.guard.MessageGuard; sleep 3
+adb shell "cmd notification post -S messaging --conversation 'Ali' --message 'Ali:Jom makan malam ni pukul 8, saya tunggu di kedai biasa' calm 'x'" >/dev/null; sleep 2
+adb shell "cmd notification post -S messaging --conversation 'Hadiah' --message 'Hadiah:Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut' scam 'x'" >/dev/null; sleep 5
+[ -f out/ScamShield-release.apk ] && adb install -r out/ScamShield-release.apk >/dev/null; sleep 6   # any app installed by cable counts as from outside a shop
+adb shell dumpsys notification --noredact > shots/notifications.txt; adb shell cmd statusbar expand-notifications; sleep 2; adb exec-out screencap -p > shots/ui_live_warnings.png; adb shell cmd statusbar collapse
+live=0; n=$(grep -c "android.title=String (Possible scam in" shots/notifications.txt); echo "message warnings: $n"; [ "$n" -ge 1 ] || live=1
+grep -q "was installed from outside an app store" shots/notifications.txt && echo "new app warning: yes" || { echo "new app warning: NO"; live=1; }
+grep -q "Live protection is on" shots/notifications.txt && echo "permanent notice: yes" || { echo "permanent notice: NO"; live=1; }
+adb shell am start -W -n com.scamshield.ai.debug/com.scamshield.ai.MainActivity >/dev/null; sleep 4; adb exec-out screencap -p > shots/ui_after_warnings.png
+adb uninstall com.scamshield.ai >/dev/null
+echo "--- app against the live server"
+adb shell am instrument -w -r -e class com.scamshield.ai.LiveServerTest -e server http://10.0.2.2:8000 com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/live.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run)|Error|Exception" | head -40
+docker exec pg psql -U scamshield -c "select (select count(*) from community_reports) reports_left, (select count(*) from information_schema.tables where table_schema='public') tables" | tee shots/live_db.txt; cp server.log shots/ 2>/dev/null
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt; adb logcat -d -s UITREE > shots/uitree.txt; adb logcat -d | grep -iE "scamshield|ActivityTaskManager" | tail -400 > shots/logcat.txt
+adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+rc=$live; grep -q "^OK (" shots/instrument.txt || rc=1; grep -q "^OK (1 test)" shots/live.txt || rc=1
+adb uninstall com.scamshield.ai.debug >/dev/null
+tap() { local b; for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oP "text=\"$1\"[^>]*?bounds=\"\K[^\"]+" | head -1); [ -n "$b" ] && break; sleep 2; done; [ -n "$b" ] || { echo "no '$1' on screen"; return 1; }; adb shell input tap $(echo "$b" | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); sleep 2; }
+if [ -f old/ScamShield-release.apk ]; then
+  echo "--- upgrade from version 1"; adb install -r old/ScamShield-release.apk; adb shell am start -W -n com.scamshield.ai/.MainActivity >/dev/null; sleep 8; tap Skip || { tap Wait; tap Skip; }
+fi
+if adb install -r out/ScamShield-release.apk; then
+  adb shell pm grant com.scamshield.ai android.permission.POST_NOTIFICATIONS
+  adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
+  adb exec-out screencap -p > shots/release_launch.png
+  tap Accept || { tap Wait; tap Accept || { echo "no terms on first start of version 2"; rc=1; }; }; sleep 3
+  [ -f old/ScamShield-release.apk ] || tap Skip
+  adb exec-out screencap -p > shots/release_home.png
+  # Code shrinking can break loading of rules, model or saved data, so run a whole scan here too, through the Share menu.
+  adb shell "am start -W -n com.scamshield.ai/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut'"; sleep 4
+  adb exec-out screencap -p > shots/release_shared.png; tap "Check it"; sleep 6; adb exec-out screencap -p > shots/release_scan.png
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; if adb shell cat /sdcard/u.xml | grep -q "Critical risk"; then echo "RELEASE SCAN OK"; else echo "release build did not finish a scan"; rc=1; fi
+  adb shell pidof com.scamshield.ai || { echo "release build is not running"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E | tee shots/release_crash.txt | head -40; [ "$(grep -c FATAL shots/release_crash.txt)" = 0 ] || rc=1
+else echo "release APK did not install (unsigned?)"; rc=1; fi
+if adb logcat -d -b all | grep -E "ANR in com\.scamshield"; then echo "the app stopped responding"; rc=1; fi
+exit $rc
+=====FILE android/tools/legal_text.py
+"""About, terms and privacy policy, English then Malay. "# " starts a heading. Raise TERMS_VERSION in Settings.kt when the meaning changes."""
+ABOUT = ("""ScamShield AI helps you spot scam messages, fake websites, risky QR codes and suspicious phone numbers from any country, in English and Malay.
+
+# How it decides
+
+On your phone, three signals are combined: a language model trained on scam and everyday messages, a set of written warning signs, and an inspection of any link. The result shows how much each one added. If you choose the ScamShield server, scam.ai adds a separate check that is always labelled as its own.
+
+# What it cannot do
+
+It misses new kinds of scams and sometimes flags honest messages. In our own test on messages kept aside, it rated about 6 in 10 scams as high risk and wrongly did the same for about 1 in 10 honest messages. Use it to slow down and check, not as the final word.
+
+# Not an official service
+
+ScamShield AI is an independent research prototype for the Global Innovation Hackathon Malaysia 2027. It is not run or endorsed by Bank Negara Malaysia, the Securities Commission, PDRM, NSRC, CyberSecurity Malaysia, INTERPOL, scam.ai or any bank.
+
+# Credits
+
+Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the Securities Commission Malaysia, copies by OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next by the Braille Institute (SIL OFL 1.1). SMS Spam Collection by Almeida and Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber by Google (Apache 2.0).""", """ScamShield AI membantu anda mengesan mesej penipuan, laman web palsu, kod QR berisiko dan nombor telefon mencurigakan dari mana-mana negara, dalam bahasa Inggeris dan Melayu.
+
+# Cara ia menilai
+
+Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mesej penipuan dan mesej harian, satu set tanda amaran bertulis, dan pemeriksaan pautan. Keputusan menunjukkan sumbangan setiap satu. Jika anda memilih pelayan ScamShield, scam.ai menambah semakan berasingan yang sentiasa dilabel sebagai miliknya.
+
+# Apa yang ia tidak boleh buat
+
+Ia terlepas jenis penipuan baharu dan kadangkala menandakan mesej jujur. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 6 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai kira-kira 1 daripada 10 mesej jujur. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
+
+# Bukan perkhidmatan rasmi
+
+ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackathon Malaysia 2027. Ia tidak dikendalikan atau disokong oleh Bank Negara Malaysia, Suruhanjaya Sekuriti, PDRM, NSRC, CyberSecurity Malaysia, INTERPOL, scam.ai atau mana-mana bank.
+
+# Penghargaan
+
+Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
+TERMS = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+
+# 1. What you are agreeing to
+
+These terms are between you and the publisher of ScamShield AI. By tapping Accept you agree to them and confirm that you have read the privacy policy. If you do not agree, tap Decline and do not use the app. If you are under 18, ask a parent or guardian to read this with you.
+
+# 2. What ScamShield does
+
+It checks messages, links, QR codes and phone numbers that you give it, and gives an estimate of how risky they look with reasons. If you turn on live protection, it also watches for risky changes on your phone. It is free.
+
+# 3. Results are estimates
+
+A low score does not mean something is safe. A high score does not prove that a person or company did anything wrong. ScamShield makes mistakes in both directions. Do not rely on it alone for a decision about money, and check important matters with your bank or the authority concerned.
+
+# 4. Emergencies
+
+ScamShield does not contact your bank, the police or anyone else for you. If you have lost money or shared a code, call your bank and the National Scam Response Centre at 997. If you are in danger, call 999.
+
+# 5. Using it fairly
+
+Check only content you are allowed to have. Do not use ScamShield to harass, defame or spy on anyone, to send false reports, to attack or overload a server, or to break the law. Do not present a score as an official finding.
+
+# 6. Live protection
+
+It is off until you turn it on. While it runs you see a permanent notification. It looks at newly installed apps, open Wi-Fi and a few security settings. It checks incoming messages only if you also allow that in Android settings. Android limits what any app can see, so it cannot find every harmful app or message, and it does not replace Google Play Protect, an antivirus or your own judgement.
+
+# 7. The ScamShield server and scam.ai
+
+If you choose the server, what you check is sent there and may be passed to scam.ai, a separate company with its own terms. A server can be slow, unavailable or limited. The person who runs the server you choose is responsible for it.
+
+# 8. Reports
+
+Reports are anonymous and shown to others only as unverified. Report only what you honestly believe is a scam, and leave out personal details. We may hide or remove any report. A report here is not a police report.
+
+# 9. Official lists
+
+The alert lists belong to Bank Negara Malaysia and the Securities Commission Malaysia and reach you through OpenSanctions under a licence for non-commercial use. They may be incomplete or out of date. A name that is missing from a list is not approved by anyone.
+
+# 10. No warranty, and limits on responsibility
+
+ScamShield is provided as it is. As far as Malaysian law allows, the publisher is not responsible for losses that come from using it, relying on a result, or not being able to use it. Nothing here removes rights you have under the Consumer Protection Act 1999 or other laws that cannot be waived.
+
+# 11. Ending
+
+You can stop at any time by deleting your data in Settings and removing the app. The publisher may stop offering ScamShield or its server.
+
+# 12. Changes
+
+If these terms change in a way that matters, the app shows the new version and asks you to accept it before you continue.
+
+# 13. Law
+
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+
+# 1. Apa yang anda persetujui
+
+Terma ini adalah antara anda dan penerbit ScamShield AI. Dengan mengetik Terima, anda bersetuju dengannya dan mengesahkan bahawa anda telah membaca dasar privasi. Jika anda tidak bersetuju, ketik Tolak dan jangan gunakan aplikasi ini. Jika anda di bawah 18 tahun, minta ibu bapa atau penjaga membacanya bersama anda.
+
+# 2. Apa yang ScamShield lakukan
+
+Ia menyemak mesej, pautan, kod QR dan nombor telefon yang anda berikan, dan memberi anggaran tahap risiko berserta sebabnya. Jika anda menghidupkan perlindungan langsung, ia turut memerhati perubahan berisiko pada telefon anda. Ia percuma.
+
+# 3. Keputusan ialah anggaran
+
+Skor rendah tidak bermakna sesuatu itu selamat. Skor tinggi tidak membuktikan bahawa seseorang atau syarikat melakukan kesalahan. ScamShield boleh tersilap dalam kedua-dua arah. Jangan bergantung padanya sahaja untuk keputusan berkaitan wang, dan semak perkara penting dengan bank anda atau pihak berkuasa berkenaan.
+
+# 4. Kecemasan
+
+ScamShield tidak menghubungi bank, polis atau sesiapa bagi pihak anda. Jika anda kehilangan wang atau berkongsi kod, hubungi bank anda dan Pusat Respons Scam Kebangsaan di 997. Jika anda dalam bahaya, hubungi 999.
+
+# 5. Penggunaan yang adil
+
+Semak hanya kandungan yang anda dibenarkan miliki. Jangan gunakan ScamShield untuk mengganggu, memfitnah atau mengintip sesiapa, menghantar laporan palsu, menyerang atau membebankan pelayan, atau melanggar undang-undang. Jangan kemukakan skor sebagai penemuan rasmi.
+
+# 6. Perlindungan langsung
+
+Ia dimatikan sehingga anda menghidupkannya. Semasa ia berjalan, anda melihat pemberitahuan kekal. Ia melihat aplikasi yang baru dipasang, Wi-Fi terbuka dan beberapa tetapan keselamatan. Ia menyemak mesej masuk hanya jika anda turut membenarkannya dalam tetapan Android. Android mengehadkan apa yang boleh dilihat oleh aplikasi, jadi ia tidak dapat mengesan setiap aplikasi atau mesej berbahaya, dan ia tidak menggantikan Google Play Protect, antivirus atau pertimbangan anda sendiri.
+
+# 7. Pelayan ScamShield dan scam.ai
+
+Jika anda memilih pelayan, apa yang anda semak dihantar ke situ dan mungkin diserahkan kepada scam.ai, sebuah syarikat berasingan dengan termanya sendiri. Pelayan boleh menjadi perlahan, tidak tersedia atau terhad. Orang yang mengendalikan pelayan pilihan anda bertanggungjawab ke atasnya.
+
+# 8. Laporan
+
+Laporan adalah tanpa nama dan dipaparkan kepada orang lain sebagai belum disahkan sahaja. Laporkan hanya apa yang anda benar-benar percaya sebagai penipuan, dan jangan sertakan butiran peribadi. Kami boleh menyembunyikan atau membuang mana-mana laporan. Laporan di sini bukan laporan polis.
+
+# 9. Senarai rasmi
+
+Senarai amaran adalah milik Bank Negara Malaysia dan Suruhanjaya Sekuriti Malaysia dan sampai kepada anda melalui OpenSanctions di bawah lesen untuk kegunaan bukan komersial. Ia mungkin tidak lengkap atau ketinggalan. Nama yang tiada dalam senarai tidak bermakna ia diluluskan oleh sesiapa.
+
+# 10. Tiada jaminan, dan had tanggungjawab
+
+ScamShield disediakan seadanya. Setakat yang dibenarkan oleh undang-undang Malaysia, penerbit tidak bertanggungjawab atas kerugian akibat menggunakannya, bergantung pada keputusan, atau tidak dapat menggunakannya. Tiada apa di sini menghapuskan hak anda di bawah Akta Perlindungan Pengguna 1999 atau undang-undang lain yang tidak boleh diketepikan.
+
+# 11. Penamatan
+
+Anda boleh berhenti pada bila-bila masa dengan memadam data anda dalam Tetapan dan membuang aplikasi ini. Penerbit boleh berhenti menawarkan ScamShield atau pelayannya.
+
+# 12. Perubahan
+
+Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi baharu dan meminta anda menerimanya sebelum meneruskan.
+
+# 13. Undang-undang
+
+Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
+POLICY = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+
+# In short
+
+There are no accounts, no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server. Live protection never uploads anything.
+
+# What stays on your phone
+
+Scans you save, reports and warnings, encrypted with a key held by Android. Scans you do not save are deleted after a day. Warnings from live protection are deleted after 7 days. Pictures you pick are read on the phone and not stored. The app is excluded from Android backups.
+
+# Live protection
+
+If you turn it on, ScamShield looks at the apps you installed and where they came from, which of them can read the screen or administer the phone, whether the Wi-Fi is open, the screen lock, USB debugging and the date of the last security update. If you also allow notification access, it reads the text of incoming message notifications to look for scams. An ordinary message is forgotten at once. A message that looks like a scam is kept, encrypted, so you can see why. None of this leaves the phone, whatever you chose under Where checks run.
+
+# If you choose the ScamShield server
+
+The text, link, number or code you check is sent over an encrypted connection to the server address you set. The server works out a result and sends it back. It does not store or log what you checked. It keeps your internet address in memory for about a minute to stop abuse. Wi-Fi codes, which contain a password, are always read on the phone instead.
+
+The server may pass on parts of a check:
+
+scam.ai receives the text, link or number, the country and your app language, to look for scam signs. It may open a link in its own sealed browser. Card, IC and account numbers and one-time codes that we recognise are blanked first, and scam.ai is asked not to keep the check. We cannot recognise everything, so do not check text you would not want another company to see. scam.ai has its own privacy policy.
+
+The public domain registry is asked how old a website's name is. It sees the name only.
+
+# Reports
+
+A report holds the item, the scam type, your note and a random number made by the app, which lets the server count one phone once. The random number is stored only in scrambled form, and the item is encrypted. There is no name, phone number or email in it. Reports are kept for up to 12 months. You can delete all of yours in Settings.
+
+# Official lists
+
+Once a day the app downloads the Bank Negara and Securities Commission lists. Bank Negara and OpenSanctions see your internet address, as any website does. Nothing about you or your scans is sent.
+
+# Notices about app updates
+
+Update notices use Firebase Cloud Messaging, a Google service. After you accept, Google receives an ID made for this installation, your internet address and technical data such as the app and Android version, so that it can deliver the notice. It does not receive your scans, messages or reports, and the ScamShield server does not get the ID. If you set a server address, the app also asks that server for the newest version when it opens. You can turn update notices off in Settings, which asks Google to delete the ID.
+
+# Google ML Kit
+
+QR codes and text in pictures are read on the phone by Google ML Kit. Google says ML Kit may send it technical data such as the device model and performance figures, never the picture.
+
+# Permissions
+
+Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists and the server. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+
+# Your rights
+
+You can see, delete or stop anything at any time in Settings, and withdraw notification access in Android settings. Under the Personal Data Protection Act you can ask the publisher for access to personal data, for a correction, or to stop its use. Because nothing is tied to your name, we may be unable to find data as yours except through the random number on your phone.
+
+# Security
+
+Data on the phone is encrypted, connections must use HTTPS, and reports are encrypted on the server. No system is perfect. If a breach affects you, the publisher will tell you and the Commissioner as the law requires.
+
+# Changes
+
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+
+# Ringkasnya
+
+Tiada akaun, tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield. Perlindungan langsung tidak pernah memuat naik apa-apa.
+
+# Apa yang kekal di telefon anda
+
+Imbasan yang anda simpan, laporan dan amaran, disulitkan dengan kunci yang dipegang oleh Android. Imbasan yang tidak disimpan dipadam selepas sehari. Amaran daripada perlindungan langsung dipadam selepas 7 hari. Gambar yang anda pilih dibaca di telefon dan tidak disimpan. Aplikasi ini dikecualikan daripada sandaran Android.
+
+# Perlindungan langsung
+
+Jika anda menghidupkannya, ScamShield melihat aplikasi yang anda pasang dan sumbernya, yang mana boleh membaca skrin atau mentadbir telefon, sama ada Wi-Fi terbuka, kunci skrin, penyahpepijatan USB dan tarikh kemas kini keselamatan terakhir. Jika anda turut membenarkan akses pemberitahuan, ia membaca teks pemberitahuan mesej masuk untuk mencari penipuan. Mesej biasa dilupakan serta-merta. Mesej yang kelihatan seperti penipuan disimpan dengan penyulitan supaya anda boleh melihat sebabnya. Tiada satu pun meninggalkan telefon, walau apa pun pilihan anda di bawah Di mana semakan dibuat.
+
+# Jika anda memilih pelayan ScamShield
+
+Teks, pautan, nombor atau kod yang anda semak dihantar melalui sambungan yang disulitkan ke alamat pelayan yang anda tetapkan. Pelayan mengira keputusan dan menghantarnya kembali. Ia tidak menyimpan atau merekod apa yang anda semak. Ia menyimpan alamat internet anda dalam memori selama kira-kira seminit untuk menghalang penyalahgunaan. Kod Wi-Fi, yang mengandungi kata laluan, sentiasa dibaca di telefon.
+
+Pelayan mungkin menyerahkan sebahagian semakan:
+
+scam.ai menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC, akaun dan kod sekali guna yang kami kenali dikosongkan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
+
+Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
+
+# Laporan
+
+Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat oleh aplikasi, yang membolehkan pelayan mengira satu telefon sekali sahaja. Nombor rawak itu disimpan dalam bentuk tersulit sahaja, dan item itu disulitkan. Tiada nama, nombor telefon atau e-mel di dalamnya. Laporan disimpan sehingga 12 bulan. Anda boleh memadam semua laporan anda dalam Tetapan.
+
+# Senarai rasmi
+
+Sekali sehari aplikasi memuat turun senarai Bank Negara dan Suruhanjaya Sekuriti. Bank Negara dan OpenSanctions melihat alamat internet anda, seperti mana-mana laman web. Tiada maklumat tentang anda atau imbasan anda dihantar.
+
+# Notis kemas kini aplikasi
+
+Notis kemas kini menggunakan Firebase Cloud Messaging, perkhidmatan Google. Selepas anda bersetuju, Google menerima ID yang dibuat untuk pemasangan ini, alamat internet anda dan data teknikal seperti versi aplikasi dan Android, supaya notis dapat dihantar. Google tidak menerima imbasan, mesej atau laporan anda, dan pelayan ScamShield tidak menerima ID itu. Jika anda menetapkan alamat pelayan, aplikasi juga bertanya pelayan itu tentang versi terbaharu apabila dibuka. Anda boleh mematikan notis kemas kini dalam Tetapan, yang meminta Google memadam ID itu.
+
+# Google ML Kit
+
+Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyatakan ML Kit mungkin menghantar data teknikal seperti model peranti dan angka prestasi, bukan gambar.
+
+# Kebenaran
+
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai dan pelayan. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+
+# Hak anda
+
+Anda boleh melihat, memadam atau menghentikan apa-apa pada bila-bila masa dalam Tetapan, dan menarik balik akses pemberitahuan dalam tetapan Android. Di bawah Akta Perlindungan Data Peribadi, anda boleh meminta penerbit memberi akses kepada data peribadi, membetulkannya, atau menghentikan penggunaannya. Oleh kerana tiada apa dikaitkan dengan nama anda, kami mungkin tidak dapat mencari data sebagai milik anda kecuali melalui nombor rawak di telefon anda.
+
+# Keselamatan
+
+Data di telefon disulitkan, sambungan mesti menggunakan HTTPS, dan laporan disulitkan di pelayan. Tiada sistem yang sempurna. Jika pelanggaran data menjejaskan anda, penerbit akan memaklumkan anda dan Pesuruhjaya seperti yang dikehendaki undang-undang.
+
+# Perubahan
+
+Jika dasar ini berubah dengan cara yang penting, aplikasi memaparkannya dan meminta persetujuan anda sekali lagi.""")
