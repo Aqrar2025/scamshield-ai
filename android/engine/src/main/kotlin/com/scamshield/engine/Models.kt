@@ -33,12 +33,13 @@ data class DetectionData(
     val phoneIndicators: Map<String, IndicatorDef>, val qrIndicators: Map<String, IndicatorDef>, val intelText: Map<String, LocalText>,
     val brands: List<Brand>, val suffixes: List<String>, val riskyTlds: List<String>, val shorteners: List<String>, val sensitiveWords: List<String>,
     val redirectParams: List<String>, val personalParams: List<String>, val actions: Map<String, LocalText>, val categoryActions: Map<String, List<String>>,
-    val emergency: Emergency, val officialLines: List<OfficialLine>,
+    val emergency: Emergency, val officialLines: List<OfficialLine>, val countries: Map<String, LocalText> = emptyMap(),
 )
 
 @Serializable data class LanguageModel(val intercept: Double, val vocab: Map<String, List<Double>>)
 @Serializable data class Fusion(val intercept: Double, val language: Double, val rules: Double, val link: Double, @SerialName("has_link") val hasLink: Double)
-@Serializable data class ModelData(val version: String, val language: LanguageModel, val fusion: Fusion)
+@Serializable data class TypeModel(val names: List<String>, val bias: List<Double>, val vocab: Map<String, List<Double>>)
+@Serializable data class ModelData(val version: String, val language: LanguageModel, val fusion: Fusion, val category: TypeModel? = null)
 
 /** status is one of: confirmed, unverified, suspicion, info. Only an external list can produce "confirmed". */
 @Serializable data class Indicator(val id: String, val source: String, val status: String, val title: LocalText, val why: LocalText, val evidence: String = "", val weight: Double = 0.0)

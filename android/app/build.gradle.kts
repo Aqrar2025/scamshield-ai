@@ -18,10 +18,12 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0.0"
+        versionName = "2.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Optional default server, e.g. SCAMSHIELD_API_URL=https://api.example.my/ . Empty = on-device only.
         buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: ""}\"")
+        // Shown in the terms and the privacy policy. Set it before any public release, e.g. SCAMSHIELD_CONTACT="Name, name@example.my".
+        buildConfigField("String", "CONTACT", "\"${System.getenv("SCAMSHIELD_CONTACT")?.replace("\"", "'") ?: ""}\"")
     }
     signingConfigs {
         if (storePath != null) create("release") {

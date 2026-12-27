@@ -11,8 +11,9 @@ from functools import lru_cache
 
 from . import features, phone, qr, signals, urls
 from .data import detection, model
+from .scamtype import scam_type
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "2.0.0"
 
 
 @dataclass
@@ -93,6 +94,9 @@ class Analyzer:
             t = self.D["intelText"]
             ind.append(self._ind("model_language", "model", "suspicion", t["model_language"], _fill(t["model_language_why"], {"words": top}), top, round(mp, 2)))
         score = round(100 * p)
+        if score >= 25 and self.M and self.M.get("category"):
+            for c, q in scam_type(text, self.M["category"]):
+                cat[c] = cat.get(c, 0) + 1.5 * q
         category = max(sorted(cat), key=lambda c: cat[c]) if cat and score >= 25 else ("general" if score >= 25 else "none")
         rule_p = 1 - math.exp(-s["rule_sum"])
         agree = abs(mp - rule_p) < .4
@@ -117,14 +121,14 @@ class Analyzer:
         out["details"] = {"host": u.parsed.host, "domain": u.parsed.domain, "scheme": u.parsed.scheme or "none", "official": u.official or ""}
         return out
 
-    def phone(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
-        r = phone.analyze(raw)
+    def phone(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None, home: str = "MY") -> dict:
+        r = phone.analyze(raw, home)
         items = [x for x in r.indicators if not (x[0] == "unknown_number" and intel and (intel.confirmed or intel.community_reports))]
         ind = [self._ind(i, "phone", "suspicion" if self.D["phoneIndicators"][i]["weight"] else "info", self.D["phoneIndicators"][i]["title"],
                          _fill(self.D["phoneIndicators"][i]["why"], params), r.display, self.D["phoneIndicators"][i]["weight"]) for i, params in items]
         out = self._result("phone", raw, r.score, "phone" if r.score >= 25 else "none", "low", ind, [], {"number": 1.0}, intel, thresholds)
-        out["details"] = {"e164": r.e164, "display": r.display, "country": r.country, "kind": r.kind, "valid": str(r.valid).lower()}
-        return out
+        out["details"] = {"e164": r.e164, "display": r.display, "country": r.country, "region": r.region, "kind": r.kind, "valid": str(r.valid).lower()}
+        return self._local_actions(out)
 
     def qr(self, payload: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
         kind, info = qr.classify(payload)
@@ -138,7 +142,7 @@ class Analyzer:
                 items.append(("qr_crc_bad", {}))
             items.append(("qr_payment", {"name": info["name"]}) if info["name"] else ("qr_no_name", {}))
             if info["country"] and info["country"] != "MY":
-                items.append(("qr_foreign", {"country": phone.COUNTRY.get(info["country"], info["country"])}))
+                items.append(("qr_foreign", {"country": phone.country_name(info["country"])}))
         elif kind == "phone":
             items.append(("qr_phone", info))
         elif kind == "wifi":
@@ -159,6 +163,29 @@ class Analyzer:
     def _ind(id, source, status, title, why, evidence, weight):
         return {"id": id, "source": source, "status": status, "title": title, "why": why, "evidence": evidence[:160], "weight": weight}
 
+    def level_actions(self, type_, score, category, th) -> tuple[str, list[str]]:
+        level = "critical" if score >= th["critical"] else "high" if score >= th["high"] else "caution" if score >= th["caution"] else "low"
+        acts = list(self.D["categoryActions"]["none"] if level == "low" else self.D["categoryActions"].get(category, self.D["categoryActions"]["general"]))
+        if level == "low" and type_ == "phone":
+            acts = ["semak_mule"]
+        if category == "payment_qr":
+            acts = list(self.D["categoryActions"]["payment_qr"])
+        if level in ("high", "critical"):
+            acts.append("already_paid")
+        return level, acts
+
+    @staticmethod
+    def _local_actions(r: dict) -> dict:
+        """Semak Mule only holds Malaysian numbers."""
+        if r["type"] == "phone" and r["details"].get("region") not in ("MY", ""):
+            r["actions"] = [a for a in r["actions"] if a != "semak_mule"] or ["stay_alert"]
+        return r
+
+    def relevel(self, r: dict, thresholds: dict | None = None) -> dict:
+        """Recomputes level and advice after a score was raised by a server-side check."""
+        r["level"], r["actions"] = self.level_actions(r["type"], r["score"], r["category"], {**self.D["thresholds"], **(thresholds or {})})
+        return self._local_actions(r)
+
     def _result(self, type_, content, score, category, conf, ind, spans, parts, intel, thresholds):
         t = self.D["intelText"]
         status = "model"
@@ -174,14 +201,7 @@ class Analyzer:
             score, status, conf = max(score, 90), "confirmed", "high"
             category = category if category not in ("none", "phone") else "general"
         th = {**self.D["thresholds"], **(thresholds or {})}
-        level = "critical" if score >= th["critical"] else "high" if score >= th["high"] else "caution" if score >= th["caution"] else "low"
-        acts = list(self.D["categoryActions"]["none"] if level == "low" else self.D["categoryActions"].get(category, self.D["categoryActions"]["general"]))
-        if level == "low" and type_ == "phone":
-            acts = ["semak_mule"]
-        if category == "payment_qr":
-            acts = list(self.D["categoryActions"]["payment_qr"])
-        if level in ("high", "critical"):
-            acts.append("already_paid")
+        level, acts = self.level_actions(type_, score, category, th)
         pos = {k: max(v, 0.0) for k, v in parts.items()}
         total = sum(pos.values())
         contrib = {k: round(score * v / total, 1) if total else 0.0 for k, v in pos.items()}

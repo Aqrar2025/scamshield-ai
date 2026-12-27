@@ -13,7 +13,7 @@ from functools import lru_cache
 from typing import Protocol
 
 import httpx
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
@@ -24,7 +24,7 @@ from ..models import CommunityReport, ThreatIntelligence
 from ..security import keyed_hash
 
 log = logging.getLogger("scamshield.intel")
-COPY_URL = "https://data.opensanctions.org/datasets/latest/my_consumer_alert_list/targets.nested.json"
+COPY_URL = "https://data.opensanctions.org/datasets/latest/{}/targets.nested.json"
 SHARED = {"facebook.com", "instagram.com", "t.me", "telegram.me", "wa.me", "whatsapp.com", "youtube.com", "tiktok.com", "twitter.com", "x.com", "linkedin.com", "google.com", "blogspot.com", "wordpress.com", "wixsite.com", "weebly.com", "medium.com", "github.io", "linktr.ee"}
 
 
@@ -53,21 +53,23 @@ class Adapter(Protocol):
     def status(self, db: Session | None) -> Status: ...
 
 
-class BnmConsumerAlert:
-    """Bank Negara Malaysia's Financial Consumer Alert list.
+class OfficialList:
+    """An alert list published by a Malaysian regulator, read from the copy OpenSanctions republishes daily
+    (CC BY-NC 4.0: attribution, non-commercial use). Bank Negara's own Open API is tried first; it answered 404 when
+    checked in December 2026. The Securities Commission publishes a web page and no API."""
 
-    Bank Negara's own Open API address is tried first. It answered 404 when checked in December 2026, so the copy that
-    OpenSanctions republishes daily is used instead (CC BY-NC 4.0: attribution, non-commercial use)."""
-    id, name = "bnm_fca", "Bank Negara Malaysia"
+    def __init__(self, id: str, name: str, title: str, page: str, dataset: str, api: bool = False):
+        self.id, self.name, self.title, self.page, self.dataset, self.api = id, name, title, page, dataset, api
 
     def fetch(self) -> list[dict]:
-        try:
-            r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
-            if r.status_code == 200 and (rows := r.json().get("data")):
-                return rows
-        except (httpx.HTTPError, ValueError, AttributeError):
-            pass
-        r = httpx.get(COPY_URL, timeout=60)
+        if self.api:
+            try:
+                r = httpx.get(settings().bnm_url, headers={"Accept": "application/vnd.BNM.API.v1+json"}, timeout=60)
+                if r.status_code == 200 and (rows := r.json().get("data")):
+                    return rows
+            except (httpx.HTTPError, ValueError, AttributeError):
+                pass
+        r = httpx.get(COPY_URL.format(self.dataset), timeout=120)
         r.raise_for_status()
         return self.parse(r.text)
 
@@ -80,7 +82,7 @@ class BnmConsumerAlert:
                 o = json.loads(line)
                 p = o.get("properties") or {}
                 if name := o.get("caption") or next(iter(p.get("name") or []), None):
-                    out.append({"name": name, "websites": p.get("website") or [], "added_date": next(iter(p.get("createdAt") or []), "")})
+                    out.append({"name": name, "websites": p.get("website") or [], "phones": p.get("phone") or [], "added_date": next(iter(p.get("createdAt") or []), "")})
             except (ValueError, AttributeError, TypeError):
                 continue
         return out
@@ -91,9 +93,9 @@ class BnmConsumerAlert:
         seen, out = set(), []
         for a in rows:
             name = (a.get("name") or "").strip()[:500]
-            for w in ([x for x in (a.get("websites") or []) if x and x.strip()] or [""]):
-                key = site_key(w)
-                kind, value = ("url", key) if key else ("name", re.sub(r"\s+", " ", name.lower()))
+            keys = [("url", k) for w in (a.get("websites") or []) if w and w.strip() and (k := site_key(w))]
+            keys += [("phone", r.e164) for p in (a.get("phones") or []) if (r := phone.analyze(p)).valid and r.kind != "short_code"]
+            for kind, value in keys or [("name", re.sub(r"\s+", " ", name.lower()))]:
                 if value and (kind, value[:500]) not in seen:
                     seen.add((kind, value[:500]))
                     out.append(ThreatIntelligence(id=uuid.uuid4(), kind=kind, value=value[:500], name=name, source=self.name, added_on=str(a.get("added_date") or "")[:20]))
@@ -107,7 +109,7 @@ class BnmConsumerAlert:
 
     def status(self, db):
         n = db.scalar(select(func.count()).select_from(ThreatIntelligence).where(ThreatIntelligence.source == self.name)) if db else 0
-        return Status(self.id, "Bank Negara Malaysia Financial Consumer Alert", "open_data", "disabled" if not settings().bnm_enabled else "active" if n else "empty", n or 0, "Official list, copy republished daily by OpenSanctions (CC BY-NC 4.0)")
+        return Status(self.id, f"{self.name} {self.title}", "open_data", "disabled" if not settings().lists_enabled else "active" if n else "empty", n or 0, "Official list, copy republished daily by OpenSanctions (CC BY-NC 4.0)")
 
 
 class PhishingFeeds:
@@ -147,15 +149,18 @@ class ManualOnly:
 
 class Community:
     def status(self, db):
-        n = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.demo.is_(False))) if db else 0
-        return Status("community", "User reports (unverified)", "internal", "active" if n else "empty", n or 0)
+        n = db.scalar(select(func.count()).select_from(CommunityReport)) if db else 0
+        return Status("community", "User reports (anonymous, unverified)", "internal", "active" if n else "empty", n or 0)
 
 
-BNM, FEEDS = BnmConsumerAlert(), PhishingFeeds()
+BNM = OfficialList("bnm_fca", "Bank Negara Malaysia", "Financial Consumer Alert", "https://www.bnm.gov.my/financial-consumer-alert-list", "my_consumer_alert_list", api=True)
+SC = OfficialList("sc_ial", "Securities Commission Malaysia", "Investor Alert List", "https://www.sc.com.my/regulation/enforcement/investor-alerts/sc-investor-alerts/investor-alert-list", "my_investor_alert_list")
+LISTS, FEEDS = (BNM, SC), PhishingFeeds()
 ADAPTERS: list[Adapter] = [
-    BNM, FEEDS, Community(),
+    *LISTS, FEEDS, Community(),
     ManualOnly("semak_mule", "PDRM Semak Mule", "No public API. Check at semakmule.rmp.gov.my"),
     ManualOnly("nsrc", "National Scam Response Centre", "Phone service only. Call 997"),
+    ManualOnly("interpol", "INTERPOL", "Publishes advice, not a list of scam numbers or websites"),
     ManualOnly("cyber999", "Cyber999, CyberSecurity Malaysia", "Reports by form or email at mycert.org.my. No public API"),
 ]
 
@@ -175,26 +180,35 @@ def domain_age(domain: str, _day: int) -> int | None:
     return None
 
 
-def match_values(kind: str, content: str) -> tuple[list[str], str | None]:
+def match_values(kind: str, content: str, home: str = "MY") -> tuple[list[str], str | None]:
     """(site keys, E.164 number) found in the content."""
     if kind == "phone":
-        return [], phone.analyze(content).e164
+        return [], phone.analyze(content, home).e164
     found = [content] if kind == "url" else [m.group(0) for m in features.URL_RE.finditer(features.clean_map(content)[0])][:5]
     if kind == "qr" and not found:
         return [], None
     return [k for k in dict.fromkeys(site_key(u) for u in found) if k], None
 
 
-def gather(db: Session | None, kind: str, content: str) -> Intel:
-    keys, number = match_values(kind, content)
+def gather(db: Session, kind: str, content: str, home: str = "MY") -> Intel:
+    """Database lookups: official lists and anonymous reports."""
+    keys, number = match_values(kind, content, home)
     intel = Intel()
-    if db is not None and (keys or number):
-        q = select(ThreatIntelligence).where(or_(*( [(ThreatIntelligence.kind == "url") & ThreatIntelligence.value.in_(keys)] if keys else []), *([(ThreatIntelligence.kind == "phone") & (ThreatIntelligence.value == number)] if number else []))).limit(3)
-        intel.confirmed = [{"source": t.source, "name": t.name} for t in db.scalars(q)]
+    if keys or number:
+        T, R = ThreatIntelligence, CommunityReport
+        hit = (T.kind == "phone") & (T.value == number) if number else (T.kind == "url") & T.value.in_(keys)
+        intel.confirmed = [{"source": t.source, "name": t.name} for t in db.scalars(select(T).where(hit).limit(3))]
         hashes = [keyed_hash("url:" + k) for k in keys] + ([keyed_hash("phone:" + number)] if number else [])
-        intel.community_reports = db.scalar(select(func.count()).select_from(CommunityReport).where(CommunityReport.value_hash.in_(hashes), CommunityReport.status != "rejected", CommunityReport.demo.is_(False))) or 0
-    if kind in ("url", "qr") and keys and settings().rdap_enabled:
-        p = urls.parse(content)
-        if p.ok and not urls.is_ip(p.host) and not urls.find_brand(p)[1]:
-            intel.domain_age_days = domain_age(p.domain, datetime.now(timezone.utc).toordinal())
+        n = db.scalar(select(func.count(func.distinct(R.reporter_hash))).where(R.value_hash.in_(hashes), R.status != "rejected")) or 0
+        intel.community_reports = n if n >= settings().report_min_devices else 0
     return intel
+
+
+def age(kind: str, content: str) -> int | None:
+    """Domain age for a link. A network call, so it runs after the database work."""
+    if kind not in ("url", "qr") or not settings().rdap_enabled:
+        return None
+    p = urls.parse(content)
+    if not p.ok or urls.is_ip(p.host) or urls.find_brand(p)[1]:
+        return None
+    return domain_age(p.domain, datetime.now(timezone.utc).toordinal())

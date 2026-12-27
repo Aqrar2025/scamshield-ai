@@ -6,7 +6,6 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --system --uid 10001 app
 COPY shared/detection.json shared/model.json /srv/shared/
 COPY ml/reports/evaluation.json /srv/ml/reports/
-COPY ml/data/challenge_dev.tsv ml/data/challenge_frozen.tsv /srv/ml/data/
 COPY backend/app app
 COPY backend/alembic alembic
 COPY backend/alembic.ini .

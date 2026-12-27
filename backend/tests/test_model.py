@@ -24,7 +24,7 @@ def test_parity_vectors_match_the_engine():
     for kind, cases in json.loads((ROOT / "shared/parity.json").read_text()).items():
         if kind != "intel":
             for c in cases:
-                assert getattr(a, kind)(c["in"])["score"] == c["score"], c["in"]
+                assert getattr(a, kind)(c["in"], **({"home": c["home"]} if "home" in c else {}))["score"] == c["score"], c["in"]
 
 
 def test_every_result_can_explain_itself():

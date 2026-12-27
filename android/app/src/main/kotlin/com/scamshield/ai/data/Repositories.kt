@@ -15,14 +15,21 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 enum class ScanType(val api: String) { MESSAGE("message"), URL("url"), QR("qr"), PHONE("phone") }
-/** Where the result came from, and whether a chosen server could not be reached. */
-enum class Origin { DEVICE, EDGE, CLOUD, DEVICE_FALLBACK, CLOUD_FALLBACK }
+/** Where the result came from. GUARD is live protection, which always runs on the phone. */
+enum class Origin { DEVICE, SERVER, GUARD }
 data class Scan(val id: String, val type: String, val content: String, val analysis: Analysis, val createdAt: Long, val saved: Boolean, val origin: Origin)
 
+/** The chosen server did not give a result. The app says so instead of quietly checking somewhere else. */
+class ServerException(val kind: Kind) : Exception(kind.name) { enum class Kind { OFFLINE, BUSY, FAILED } }
+
 /** Remote analysis, separated so repositories can be tested without a network. */
-interface RemoteAnalyzer { suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse }
+interface RemoteAnalyzer {
+    suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest): AnalyzeResponse
+    suspend fun batch(url: String, req: BatchRequest): BatchResponse
+}
 @Singleton class RetrofitAnalyzer @Inject constructor(private val api: ApiProvider) : RemoteAnalyzer {
-    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest) = api.authed(url).analyze(type.api, req)
+    override suspend fun analyze(url: String, type: ScanType, req: AnalyzeRequest) = api.scans(url).analyze(type.api, req)
+    override suspend fun batch(url: String, req: BatchRequest) = api.scans(url).batch(req)
 }
 
 @Singleton
@@ -34,55 +41,74 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
         val shared = p.domain in SHARED || p.domain in engine.d.shorteners || engine.d.brands.any { b -> b.domains.any { p.host == it || p.host.endsWith(".$it") } }
         return if (shared) (p.host.removePrefix("www.") + p.path.trimEnd('/').lowercase()).takeIf { p.path.trim('/').isNotEmpty() }.orEmpty() else p.domain
     }
+    fun phoneKey(number: String, home: String = "MY"): String = engine.phoneAnalyzer.analyze(number, home).let { if (it.valid && it.kind != "short_code") "tel:${it.e164}" else "" }
 
-    private suspend fun localIntel(type: ScanType, content: String): Intel {
-        val urls = when (type) { ScanType.PHONE -> emptyList(); ScanType.URL -> listOf(content); else -> TextFeatures.URL.findAll(TextFeatures.clean(content).text).map { it.value }.take(5).toList() }
-        val keys = urls.map(::siteKey).filter { it.isNotEmpty() }
+    private suspend fun localIntel(type: ScanType, content: String, home: String): Intel {
+        val keys = when (type) {
+            ScanType.PHONE -> listOf(phoneKey(content, home))
+            ScanType.URL -> listOf(siteKey(content))
+            else -> TextFeatures.URL.findAll(TextFeatures.clean(content).text).map { siteKey(it.value) }.take(5).toList()
+        }.filter { it.isNotEmpty() }
         val hits = if (keys.isEmpty()) emptyList() else alerts.bySite(keys)
         return Intel(confirmed = hits.distinctBy { it.name }.take(3).map { ConfirmedMatch(it.source, it.name) })
     }
 
-    private suspend fun onDevice(type: ScanType, content: String): Analysis = withContext(Dispatchers.Default) {
-        val intel = localIntel(type, content)
-        when (type) { ScanType.MESSAGE -> engine.message(content, intel); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel); ScanType.PHONE -> engine.phone(content, intel) }
+    private suspend fun onDevice(type: ScanType, content: String, home: String): Analysis = withContext(Dispatchers.Default) {
+        val intel = localIntel(type, content, home)
+        when (type) { ScanType.MESSAGE -> engine.message(content, intel); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel); ScanType.PHONE -> engine.phone(content, intel, home = home) }
     }
 
-    /** Content only leaves the phone when the user picked a server AND gave consent. Any failure falls back to the phone. */
-    suspend fun analyze(type: ScanType, content: String, language: String = "auto"): Scan {
+    private suspend fun <T> server(f: suspend () -> T): T = try { f() }
+        catch (e: HttpException) { throw ServerException(if (e.code() == 429) ServerException.Kind.BUSY else ServerException.Kind.FAILED) }
+        catch (_: IOException) { throw ServerException(ServerException.Kind.OFFLINE) }
+        catch (_: SerializationException) { throw ServerException(ServerException.Kind.FAILED) }
+        catch (_: IllegalArgumentException) { throw ServerException(ServerException.Kind.FAILED) }
+
+    /**
+     * Runs one check in the place the user chose. With the server chosen, nothing is analysed on the phone and a failure
+     * throws [ServerException]. forceDevice is set only when the user asks for a check on the phone after such a failure.
+     */
+    suspend fun analyze(type: ScanType, content: String, language: String = "auto", ui: String = "en", forceDevice: Boolean = false): Scan {
         val s = store.settings.first()
-        val local = onDevice(type, content)
-        var origin = Origin.DEVICE; var result = local
-        if (s.mode != ScanMode.DEVICE && s.uploadConsent) {
-            val req = AnalyzeRequest(content, shareAnonymous = s.shareAnonymous)
-            val tries = buildList {
-                if (s.mode == ScanMode.EDGE) { if (s.edgeUrl.isNotBlank()) add(s.edgeUrl to Origin.EDGE); if (s.cloudFallback && s.cloudUrl.isNotBlank()) add(s.cloudUrl to Origin.CLOUD_FALLBACK) }
-                else if (s.cloudUrl.isNotBlank()) add(s.cloudUrl to Origin.CLOUD)
-            }
-            origin = Origin.DEVICE_FALLBACK
-            for ((url, o) in tries) {
-                val r = try { remote.analyze(url, type, req).result } catch (_: IOException) { null } catch (_: HttpException) { null } catch (_: SerializationException) { null } catch (_: IllegalArgumentException) { null }
-                if (r != null) { origin = o; result = if (local.basis == "confirmed" && r.basis != "confirmed") local else r; break }
-            }
-        }
+        // A Wi-Fi code holds a password, so it never leaves the phone.
+        val onServer = s.usesServer && !forceDevice && !(type == ScanType.QR && QrAnalyzer.classify(content).kind == "wifi")
+        var result = if (onServer) server { remote.analyze(s.serverUrl, type, AnalyzeRequest(content, ui, s.homeRegion)).result } else onDevice(type, content, s.homeRegion)
         if (type == ScanType.MESSAGE && (language == "other" || otherScript(content))) result = result.copy(confidence = "low", details = result.details + ("language" to "unsupported"))
-        val scan = Scan(UUID.randomUUID().toString(), type.api, content, result, System.currentTimeMillis(), s.autoSave, origin)
-        dao.put(seal(scan))
-        return scan
+        return keep(type, content, result, s.autoSave, if (onServer) Origin.SERVER else Origin.DEVICE)
     }
+
+    /** Several links or numbers at once, in the order they were typed. */
+    suspend fun analyzeMany(type: ScanType, items: List<String>, ui: String = "en"): List<Scan> {
+        require(type == ScanType.URL || type == ScanType.PHONE)
+        val s = store.settings.first(); val list = items.distinct().take(Batch.MAX)
+        if (!s.usesServer) return list.map { keep(type, it, onDevice(type, it, s.homeRegion), s.autoSave, Origin.DEVICE) }
+        return server { remote.batch(s.serverUrl, BatchRequest(type.api, list, ui, s.homeRegion)).items }.map { keep(type, it.content, it.result, s.autoSave, Origin.SERVER) }
+    }
+
+    /** Live protection: always on the phone, and stored only when it is worth a warning. */
+    suspend fun guard(text: String): Scan? {
+        val a = onDevice(ScanType.MESSAGE, text, store.settings.first().homeRegion)
+        return if (a.level == "high" || a.level == "critical") keep(ScanType.MESSAGE, text, a, false, Origin.GUARD) else null
+    }
+
+    private suspend fun keep(type: ScanType, content: String, a: Analysis, saved: Boolean, origin: Origin) =
+        Scan(UUID.randomUUID().toString(), type.api, content, a, System.currentTimeMillis(), saved, origin).also { dao.put(seal(it)) }
 
     private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)))
-    private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, Origin.valueOf(e.origin)) }.getOrNull()
+    /** Version 1 had more kinds of origin. They all map to one of today's. */
+    private fun origin(v: String) = Origin.entries.firstOrNull { it.name == v } ?: if (v.startsWith("CLOUD") || v == "EDGE") Origin.SERVER else Origin.DEVICE
+    private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, origin(e.origin)) }.getOrNull()
 
     suspend fun get(id: String): Scan? = withContext(Dispatchers.IO) { dao.get(id)?.let(::open) }
     fun history(limit: Int = 500): Flow<List<Scan>> = dao.saved(limit).map { l -> withContext(Dispatchers.Default) { l.mapNotNull(::open) } }
     val levels: Flow<Map<String, Int>> = dao.levels().map { l -> l.associate { it.level to it.n } }
-    val categories: Flow<List<CategoryCount>> = dao.categories()
     suspend fun setSaved(id: String, saved: Boolean) = dao.setSaved(id, saved)
     suspend fun delete(id: String) = dao.delete(id)
     suspend fun deleteAll() = dao.deleteAll()
-    suspend fun purgeUnsaved() = dao.purge(System.currentTimeMillis() - 24 * 3600_000L)
+    suspend fun purgeUnsaved() = System.currentTimeMillis().let { dao.purge(it - DAY, it - 7 * DAY) }
 
     companion object {
+        const val DAY = 24 * 3600_000L
         /** The model knows English and Malay. Mostly Chinese, Tamil or other scripts means the score deserves little trust. */
         fun otherScript(t: String): Boolean { val letters = t.filter { it.isLetter() }; return letters.length >= 6 && letters.count { Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN } > letters.length * .4 }
         fun filter(all: List<Scan>, query: String, type: String?, level: String?) = all.filter {
@@ -92,71 +118,55 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
     }
 }
 
+/** Official alert lists only. User reports and model results never end up here. */
 @Singleton
-class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val feed: AlertFeed, private val scans: ScanRepository, private val store: SettingsStore) {
-    val count = alerts.count()
-    val lastFetch = alerts.lastFetch()
+class IntelRepository @Inject constructor(private val alerts: AlertDao, private val api: ApiProvider, private val feed: AlertFeed, private val scans: ScanRepository) {
+    val sources: Flow<Map<OfficialList, SourceInfo>> = alerts.sources().map { l -> OfficialList.entries.mapNotNull { o -> l.firstOrNull { it.source == o.source }?.let { o to it } }.toMap() }
+    fun newest(limit: Int) = alerts.newest(limit)
     suspend fun search(q: String) = alerts.search(q.trim())
 
-    /** Downloads Bank Negara's public list. Nothing about the user or their scans is sent. Returns the number of entries. */
-    suspend fun syncBnm(): Int = withContext(Dispatchers.IO) {
+    /** Downloads one list. Nothing about the user or their scans is sent. Returns the number of names. */
+    suspend fun sync(list: OfficialList): Int = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        val list = feed.download()
-        if (list.isEmpty()) throw IOException("empty list")
-        val rows = list.filter { it.name.isNotBlank() }.flatMap { a ->
-            a.websites.filter { it.isNotBlank() }.ifEmpty { listOf("") }.map { w -> AlertEntity("$BNM|${a.name}|$w", a.name.trim(), w.trim(), scans.siteKey(w), BNM, a.addedOn, now) }
-        }
-        alerts.replace(BNM, rows)
-        list.size
+        val got = feed.download(list).filter { it.name.isNotBlank() }
+        if (got.isEmpty()) throw IOException("empty list")   // keep the copy we have
+        alerts.replace(list.source, rows(list, got, now))
+        got.distinctBy { it.name }.size
     }
 
-    private suspend fun server(): String? = store.settings.first().let { s -> (if (s.mode == ScanMode.EDGE && s.edgeUrl.isNotBlank()) s.edgeUrl else s.cloudUrl).ifBlank { null } }
-    suspend fun overview(): Overview? = server()?.let { api.plain(it).overview() }
-    suspend fun trends(): Trends? = server()?.let { api.plain(it).trends(30) }
+    fun rows(list: OfficialList, got: List<AlertEntry>, now: Long): List<AlertEntity> = got.flatMap { a ->
+        val name = a.name.trim()
+        val sites = a.websites.filter { it.isNotBlank() }.map { it.trim() to scans.siteKey(it) } + a.phones.map { it.trim() to scans.phoneKey(it) }.filter { it.second.isNotEmpty() }
+        sites.ifEmpty { listOf("" to "") }.map { (shown, key) -> AlertEntity("${list.source}|$name|$shown", name, shown, key, list.source, a.addedOn, now) }
+    }
+
     suspend fun status(url: String): SystemStatus = api.plain(url).status()
     fun normalise(url: String) = api.normalise(url)
-    companion object { const val BNM = "Bank Negara Malaysia" }
 }
 
 @Singleton
 class ReportRepository @Inject constructor(private val dao: ReportDao, private val crypto: CryptoBox, private val api: ApiProvider, private val store: SettingsStore) {
     val all = dao.all()
-    /** Returns true when the report will be uploaded, false when it stays on this phone because no server is set up. */
-    suspend fun submit(kind: String, value: String, category: String, note: String, region: String): Boolean {
-        val upload = store.settings.first().cloudUrl.isNotBlank()
-        dao.put(ReportEntity(UUID.randomUUID().toString(), kind, crypto.seal(value), category, crypto.seal(note), region, System.currentTimeMillis(), if (upload) "QUEUED" else "LOCAL"))
+    /** Returns true when the report will be uploaded, false when it stays on this phone because the server is not in use. */
+    suspend fun submit(kind: String, value: String, category: String, note: String): Boolean {
+        val upload = store.settings.first().usesServer
+        dao.put(ReportEntity(UUID.randomUUID().toString(), kind, crypto.seal(value), category, crypto.seal(note), "", System.currentTimeMillis(), if (upload) "QUEUED" else "LOCAL"))
         return upload
     }
     /** Returns false if some reports should be retried later. */
     suspend fun upload(): Boolean {
-        val url = store.settings.first().cloudUrl.ifBlank { return true }
+        val s = store.settings.first(); if (!s.usesServer) return true
         var ok = true
         for (r in dao.queued()) try {
-            api.authed(url).report(ReportRequest(r.kind, crypto.open(r.value), r.category, crypto.open(r.note), r.region)); dao.setState(r.id, "SENT")
+            api.plain(s.serverUrl).report(ReportRequest(store.installId(), r.kind, crypto.open(r.value), r.category, crypto.open(r.note))); dao.setState(r.id, "SENT")
         } catch (e: HttpException) { if (e.code() in 400..499 && e.code() != 429) dao.setState(r.id, "REJECTED") else ok = false } catch (_: IOException) { ok = false }
         return ok
     }
-    suspend fun deleteAll() = dao.deleteAll()
-}
-
-sealed interface AuthResult { data object Ok : AuthResult; data class Error(val kind: Kind) : AuthResult; enum class Kind { NO_SERVER, OFFLINE, BAD_LOGIN, INVALID, BAD_CODE, TOO_MANY, SERVER } }
-
-@Singleton
-class AccountRepository @Inject constructor(private val api: ApiProvider, private val store: SettingsStore) {
-    val session = store.session
-    private suspend fun call(f: suspend (ScamShieldApi, String) -> Unit): AuthResult {
-        val url = store.settings.first().cloudUrl.ifBlank { return AuthResult.Error(AuthResult.Kind.NO_SERVER) }
-        return try { f(api.plain(url), url); AuthResult.Ok } catch (e: HttpException) {
-            AuthResult.Error(when (e.code()) { 401 -> AuthResult.Kind.BAD_LOGIN; 400 -> AuthResult.Kind.BAD_CODE; 409, 422 -> AuthResult.Kind.INVALID; 429 -> AuthResult.Kind.TOO_MANY; else -> AuthResult.Kind.SERVER })
-        } catch (_: IOException) { AuthResult.Error(AuthResult.Kind.OFFLINE) } catch (_: SerializationException) { AuthResult.Error(AuthResult.Kind.SERVER) }
+    /** Asks the server to erase every report this phone sent, then clears the list. False when the server did not answer. */
+    suspend fun forget(): Boolean {
+        val s = store.settings.first(); val sent = dao.all().first().any { it.state == "SENT" }
+        if (sent && s.serverUrl.isNotBlank()) try { api.plain(s.serverUrl).forget(ForgetRequest(store.installId())) } catch (_: HttpException) { return false } catch (_: IOException) { return false }
+        dao.deleteAll(); return true
     }
-    suspend fun register(email: String, pw: String, name: String) = call { a, _ -> a.register(RegisterRequest(email.trim(), pw, name.trim())) }
-    suspend fun login(email: String, pw: String) = call { a, _ -> val t = a.login(LoginRequest(email.trim(), pw)); store.setSession(Session(email.trim(), t.name, t.access, t.refresh, t.verified)) }
-    suspend fun verify(email: String, code: String) = call { a, _ -> a.verify(VerifyRequest(email.trim(), code.trim())); store.session.first()?.let { store.setSession(it.copy(verified = true)) } }
-    suspend fun resend(email: String) = call { a, _ -> a.resend(EmailRequest(email.trim())) }
-    suspend fun forgot(email: String) = call { a, _ -> a.forgot(EmailRequest(email.trim())) }
-    suspend fun reset(email: String, code: String, pw: String) = call { a, _ -> a.reset(ResetRequest(email.trim(), code.trim(), pw)) }
-    suspend fun logout() { store.session.first()?.let { s -> call { a, _ -> a.logout(RefreshRequest(s.refresh)) } }; store.setSession(null) }
-    suspend fun deleteAccount(pw: String): AuthResult = call { _, url -> api.authed(url).deleteAccount(PasswordRequest(pw)) }.also { if (it == AuthResult.Ok) store.setSession(null) }
-    suspend fun deleteServerScans(): AuthResult = call { _, url -> api.authed(url).deleteScans() }
+    suspend fun deleteAll() = dao.deleteAll()
 }

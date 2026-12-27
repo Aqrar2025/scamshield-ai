@@ -168,7 +168,7 @@ fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, desc
         }
     }
 }
-@Composable fun segmentTints() = listOf(shield.electric, shield.cyan, if (shield.isDark) Color(0xFFB9A7FF) else Color(0xFF6A4FD0))
+@Composable fun segmentTints() = listOf(shield.electric, shield.cyan, if (shield.isDark) Color(0xFFB9A7FF) else Color(0xFF6A4FD0), if (shield.isDark) Color(0xFFF7B0D6) else Color(0xFFA8326F))
 
 /** The user's own message in a bubble, with the phrases that raised the score marked in place. */
 @Composable

@@ -62,3 +62,9 @@ SLOTS = {
  "time": {"en": ["24 hours", "30 minutes", "2 hours", "12 hours"], "ms": ["24 jam", "30 minit", "2 jam", "12 jam"]},
 }
 DAY_MS = {"Monday": "Isnin", "Friday": "Jumaat", "12 Jan": "12 Januari", "3 March": "3 Mac", "Sunday": "Ahad", "28/2": "28/2"}
+
+# Second batch, added for version 2
+import corpus_extra as _X  # noqa: E402
+for _l in ("en", "ms"):
+    for _c, _t in _X.SCAM[_l].items(): SCAM[_l].setdefault(_c, []).extend(_t)
+    HAM[_l].extend(_X.HAM[_l])

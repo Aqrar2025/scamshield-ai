@@ -7,7 +7,6 @@ import phonenumbers as pn
 
 from .data import detection
 
-COUNTRY = {"MY": "Malaysia", "SG": "Singapore", "ID": "Indonesia", "TH": "Thailand", "PH": "Philippines", "VN": "Vietnam", "KH": "Cambodia", "MM": "Myanmar", "LA": "Laos", "BN": "Brunei", "CN": "China", "HK": "Hong Kong", "TW": "Taiwan", "JP": "Japan", "KR": "South Korea", "IN": "India", "BD": "Bangladesh", "PK": "Pakistan", "NP": "Nepal", "LK": "Sri Lanka", "AU": "Australia", "NZ": "New Zealand", "GB": "United Kingdom", "US": "United States", "CA": "Canada", "AE": "United Arab Emirates", "SA": "Saudi Arabia", "NG": "Nigeria", "GH": "Ghana", "KE": "Kenya", "ZA": "South Africa", "RU": "Russia", "TR": "Türkiye", "DE": "Germany", "FR": "France", "IT": "Italy", "ES": "Spain", "NL": "Netherlands", "BR": "Brazil", "MX": "Mexico"}
 
 
 @dataclass
@@ -23,17 +22,37 @@ class PhoneResult:
     indicators: list = field(default_factory=list)
 
 
-def analyze(raw: str) -> PhoneResult:
-    D = detection()
+def country_name(region: str, lang: str = "en") -> str:
+    c = detection()["countries"].get(region)
+    return c[lang] if c else region
+
+
+def parse(raw: str, home: str):
+    """Numbers from any country. Without a + the home country is tried first, then the digits as an international number."""
+    n = pn.parse(raw, home)
     digits = re.sub(r"\D", "", raw)
-    for line in D["officialLines"]:
+    if not pn.is_valid_number(n) and "+" not in raw and 8 <= len(digits) <= 15 and not digits.startswith("0"):
+        try:
+            m = pn.parse("+" + digits, None)
+            if pn.is_valid_number(m):
+                return m
+        except pn.NumberParseException:
+            pass
+    return n
+
+
+def analyze(raw: str, home: str = "MY") -> PhoneResult:
+    D = detection()
+    home = home if home in D["countries"] else "MY"
+    digits = re.sub(r"\D", "", raw)
+    for line in D["officialLines"] if home == "MY" else []:
         nums = {re.sub(r"\D", "", line["number"]), line.get("alt", "")}
         if digits and digits in nums:
             return PhoneResult(raw, line["number"], line.get("alt") or line["number"], "MY", "Malaysia", "short_code", True, 0, [("official_line", {"name": line["name"]})])
     ind = []
     region, e164, display, kind, valid = "", raw.strip(), raw.strip(), "unknown", False
     try:
-        n = pn.parse(raw, "MY")
+        n = parse(raw, home)
         valid = pn.is_valid_number(n)
         region = pn.region_code_for_number(n) or pn.region_code_for_country_code(n.country_code) or ""
         e164 = pn.format_number(n, pn.PhoneNumberFormat.E164)
@@ -41,10 +60,10 @@ def analyze(raw: str) -> PhoneResult:
         kind = {0: "landline", 1: "mobile", 2: "landline_or_mobile", 3: "toll_free", 4: "premium", 5: "shared_cost", 6: "voip"}.get(pn.number_type(n), "unknown")
     except pn.NumberParseException:
         pass
-    country = COUNTRY.get(region, region)
+    country = country_name(region)
     if not valid:
         ind.append(("invalid_number", {}))
-    if region and region not in ("MY", "ZZ", "001"):
+    if region and region not in (home, "ZZ", "001"):
         ind.append(("foreign_number", {"country": country}))
     if kind == "premium":
         ind.append(("premium_rate", {}))

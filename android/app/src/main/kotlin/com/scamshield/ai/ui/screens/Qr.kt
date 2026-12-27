@@ -42,6 +42,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.scamshield.ai.R
 import com.scamshield.ai.data.ScanRepository
 import com.scamshield.ai.data.ScanType
+import com.scamshield.ai.data.ServerException
 import com.scamshield.ai.ui.components.*
 import com.scamshield.ai.ui.theme.shield
 import com.scamshield.engine.QrAnalyzer
@@ -68,7 +69,8 @@ class QrViewModel @Inject constructor(private val repo: ScanRepository, @Applica
         val v = try { scanner.process(InputImage.fromFilePath(ctx, uri)).await().firstOrNull()?.rawValue } catch (_: IOException) { null } catch (_: com.google.mlkit.common.MlKitException) { null }
         if (v != null) found(v) else _s.update { it.copy(error = R.string.err_noqr) }
     }
-    fun check() = viewModelScope.launch { val p = _s.value.payload ?: return@launch; if (_s.value.busy) return@launch; _s.update { it.copy(busy = true) }; val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } }
+    fun check() = viewModelScope.launch { val p = _s.value.payload ?: return@launch; if (_s.value.busy) return@launch; _s.update { it.copy(busy = true, error = null) }
+        try { val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } } catch (_: ServerException) { _s.update { it.copy(busy = false, error = R.string.srv_offline) } } }
     override fun onCleared() = scanner.close()
 }
 

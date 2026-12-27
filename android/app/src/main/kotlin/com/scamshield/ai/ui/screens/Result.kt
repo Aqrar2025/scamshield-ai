@@ -48,10 +48,10 @@ class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo:
     private val _s = MutableStateFlow<ResultState>(ResultState.Loading); val state = _s.asStateFlow()
     init { viewModelScope.launch { _s.value = repo.get(id)?.let { ResultState.Ready(it) } ?: ResultState.Gone } }
     fun toggleSave() = viewModelScope.launch { val r = _s.value as? ResultState.Ready ?: return@launch; repo.setSaved(id, !r.scan.saved); _s.value = ResultState.Ready(r.scan.copy(saved = !r.scan.saved)) }
-    fun report(category: String, region: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
+    fun report(category: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
         val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
         val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
-        val sent = reports.submit(kind, value, category, note, region); if (sent) work.uploadReports(); done(sent)
+        val sent = reports.submit(kind, value, category, note); if (sent) work.uploadReports(); done(sent)
     }
 }
 
@@ -59,7 +59,7 @@ fun open(ctx: Context, url: String) { try { ctx.startActivity(Intent(Intent.ACTI
 fun dial(ctx: Context, n: String) { try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n"))) } catch (_: ActivityNotFoundException) { } }
 
 @Composable
-fun signalName(k: String) = stringResource(when (k) { "language" -> R.string.sig_language; "rules" -> R.string.sig_rules; "link" -> R.string.sig_link; else -> R.string.sig_number })
+fun signalName(k: String) = stringResource(when (k) { "language" -> R.string.sig_language; "rules" -> R.string.sig_rules; "link" -> R.string.sig_link; "scamai" -> R.string.sig_scamai; else -> R.string.sig_number })
 
 /** Whole points per part that always add up to the score shown, giving spare points to the largest remainders. */
 fun wholePoints(parts: List<Double>, score: Int): List<Int> {
@@ -88,7 +88,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         if (parts.size > 1) Legend(parts, a.score)
         Text(stringResource(if (a.basis == "confirmed") R.string.basis_confirmed else if (a.level == "low") R.string.basis_low else R.string.basis_model), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
         if (a.details["language"] == "unsupported") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Translate)
-        if (r.origin == Origin.DEVICE_FALLBACK || r.origin == Origin.CLOUD_FALLBACK) Notice(stringResource(if (r.origin == Origin.DEVICE_FALLBACK) R.string.fell_back else R.string.fell_cloud), shield.cyan, Icons.Rounded.CloudOff, Modifier.padding(top = 12.dp))
+        scamAiNote(a.details["scamai"])?.let { Notice(stringResource(it), shield.cyan, Icons.Rounded.TravelExplore, Modifier.padding(top = 12.dp).testTag("scamai_note")) }
 
         if (a.level == "high" || a.level == "critical") { Spacer(Modifier.height(18.dp)); Panel(color = shield.critical.copy(alpha = .13f), border = shield.critical.copy(alpha = .6f)) { Text(stringResource(R.string.paid_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.paid_body), Modifier.padding(top = 4.dp, bottom = 12.dp)); BigButton(stringResource(R.string.call_997), { dial(ctx, d.emergency.hotline.number) }, icon = Icons.Rounded.Phone, color = shield.critical, onColor = if (shield.isDark) shield.ink else shield.onElectric); TextButton(onHelp) { Text(stringResource(R.string.all_steps), color = shield.text, style = MaterialTheme.typography.labelLarge) } } }
 
@@ -104,7 +104,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         Group(R.string.g_info, null, a.indicators.filter { it.status == "info" }, Icons.Rounded.Info, shield.cyan, r.type)
 
         Heading(stringResource(R.string.what_to_do)); Panel(padding = 14.dp) { a.actions.filter { it != "already_paid" }.forEach { d.actions[it]?.let { t -> Row(Modifier.padding(vertical = 7.dp)) { Icon(Icons.Rounded.Check, null, Modifier.padding(top = 2.dp).size(20.dp), shield.cyan); Text(t.show(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge) } } } }
-        Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { r.type != "phone" || it.id == "semakmule" }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+        Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { l -> when (r.type) { "phone" -> l.id == "semakmule" && a.details["region"] in setOf("MY", "", null); else -> l.id != "interpol" } }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
 
         Spacer(Modifier.height(24.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -122,7 +122,9 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
 }
 
 private fun kindName(k: String?) = when (k) { "mobile" -> R.string.k_mobile; "landline" -> R.string.k_land; "landline_or_mobile" -> R.string.k_either; "toll_free" -> R.string.k_free; "premium" -> R.string.k_premium; "voip" -> R.string.k_voip; "short_code" -> R.string.k_short; else -> R.string.k_unknown }
-fun originName(o: Origin) = when (o) { Origin.DEVICE, Origin.DEVICE_FALLBACK -> R.string.on_phone; Origin.EDGE -> R.string.on_edge; Origin.CLOUD, Origin.CLOUD_FALLBACK -> R.string.on_cloud }
+fun originName(o: Origin) = when (o) { Origin.DEVICE -> R.string.on_phone; Origin.GUARD -> R.string.by_guard; Origin.SERVER -> R.string.on_server }
+/** Says plainly whether scam.ai took part, so a missing check never looks like a clean one. */
+private fun scamAiNote(state: String?) = when (state) { null, "not_applicable" -> null; "not_set_up" -> R.string.sa_off; "limit", "no_credit" -> R.string.sa_limit; "failed" -> R.string.sa_failed; else -> R.string.sa_done }
 
 @Composable
 private fun PaymentFacts(f: Map<String, String>) = Panel(Modifier.padding(top = 12.dp), padding = 14.dp) {
@@ -139,18 +141,15 @@ private fun Group(title: Int, sub: Int?, items: List<Indicator>, icon: androidx.
         Soft(i.why.show()) } } } }
 }
 
-private val REGIONS = listOf("Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang", "Perak", "Perlis", "Pulau Pinang", "Sabah", "Sarawak", "Selangor", "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya")
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReportSheet(vm: ResultViewModel, initial: String, done: (Boolean) -> Unit) {
-    val cats = vm.engine.d.categories.filterKeys { it !in setOf("none", "phone", "payment_qr") }; var cat by remember { mutableStateOf(if (initial in cats) initial else "general") }; var region by remember { mutableStateOf("") }; var note by remember { mutableStateOf("") }
+    val cats = vm.engine.d.categories.filterKeys { it !in setOf("none", "phone", "payment_qr") }; var cat by remember { mutableStateOf(if (initial in cats) initial else "general") }; var note by remember { mutableStateOf("") }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
         Text(stringResource(R.string.report_title), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.report_body), Modifier.padding(vertical = 8.dp))
         Text(stringResource(R.string.report_type), Modifier.padding(top = 10.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { cats.forEach { (k, v) -> Chip(v.show(), cat == k) { cat = k } } }
-        Text(stringResource(R.string.report_state), Modifier.padding(top = 14.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { REGIONS.forEach { x -> Chip(x, region == x) { region = if (region == x) "" else x } } }
         Spacer(Modifier.height(14.dp)); Field(note, { note = it.take(500) }, stringResource(R.string.report_note), minLines = 3); Spacer(Modifier.height(16.dp))
-        BigButton(stringResource(R.string.report_send), { vm.report(cat, region, note, done) }, Modifier.testTag("report_send"), Icons.Rounded.Campaign)
+        BigButton(stringResource(R.string.report_send), { vm.report(cat, note, done) }, Modifier.testTag("report_send"), Icons.Rounded.Campaign)
     }
 }
 

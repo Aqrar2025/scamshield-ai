@@ -74,6 +74,7 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
             ind += ind("model_language", "model", "suspicion", d.intelText.getValue("model_language"), d.intelText.getValue("model_language_why").fill(mapOf("words" to top)), top, rint(mp * 100) / 100)
         }
         val score = rint(100 * p).toInt()
+        if (score >= 25) m.category?.let { t -> scamType(text, t).forEach { (c, q) -> cat[c] = (cat[c] ?: 0.0) + 1.5 * q } }
         val category = if (score < 25) "none" else cat.maxByOrNull { it.value }?.key ?: "general"
         val ruleP = 1 - exp(-s.ruleSum); val agree = abs(mp - ruleP) < .4
         val conf = if (s.tokenCount < 5 || (!agree && p > .25 && p < .75)) "low" else if (agree && abs(p - .5) > .3) "high" else "medium"
@@ -91,12 +92,14 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
             .copy(details = mapOf("host" to u.parsed.host, "domain" to u.parsed.domain, "scheme" to u.parsed.scheme.ifEmpty { "none" }, "official" to u.official.orEmpty()))
     }
 
-    fun phone(raw: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
-        val r = phoneAnalyzer.analyze(raw)
+    fun phone(raw: String, intel: Intel? = null, thresholds: Thresholds? = null, home: String = "MY"): Analysis {
+        val r = phoneAnalyzer.analyze(raw, home)
         val known = intel != null && (intel.confirmed.isNotEmpty() || intel.communityReports > 0)
         val ind = r.indicators.filter { !(it.first == "unknown_number" && known) }.map { (i, q) -> val x = d.phoneIndicators.getValue(i); ind(i, "phone", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), r.display, x.weight) }.toMutableList()
         return result("phone", r.score, if (r.score >= 25) "phone" else "none", "low", ind, emptyList(), mapOf("number" to 1.0), intel, thresholds)
-            .copy(details = mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "kind" to r.kind, "valid" to r.valid.toString()))
+            // Semak Mule only holds Malaysian numbers.
+            .let { a -> if (r.region == "MY" || r.region.isEmpty()) a else a.copy(actions = a.actions.filter { it != "semak_mule" }.ifEmpty { listOf("stay_alert") }) }
+            .copy(details = mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "region" to r.region, "kind" to r.kind, "valid" to r.valid.toString()))
     }
 
     fun qr(payload: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
@@ -110,7 +113,7 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
                 val name = c.info.getValue("name"); val cc = c.info.getValue("country")
                 if (c.info["crc_ok"] != "true") items += "qr_crc_bad" to emptyMap()
                 items += if (name.isNotEmpty()) "qr_payment" to mapOf("name" to name) else "qr_no_name" to emptyMap()
-                if (cc.isNotEmpty() && cc != "MY") items += "qr_foreign" to mapOf("country" to (Countries.names[cc] ?: cc))
+                if (cc.isNotEmpty() && cc != "MY") items += "qr_foreign" to mapOf("country" to phoneAnalyzer.country(cc))
             }
             "phone" -> items += "qr_phone" to c.info
             "wifi" -> items += "qr_wifi" to c.info
@@ -146,5 +149,5 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         return Analysis(type, score, level, category, conf, basis, ind, spans, contrib, acts, emptyMap(), ENGINE_VERSION, m.version, Instant.now().toString())
     }
 
-    companion object { const val ENGINE_VERSION = "1.0.0" }
+    companion object { const val ENGINE_VERSION = "2.0.0" }
 }

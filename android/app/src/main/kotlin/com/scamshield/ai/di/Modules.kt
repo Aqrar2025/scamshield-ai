@@ -15,10 +15,11 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
-    @Provides @Singleton fun db(@ApplicationContext c: Context): AppDatabase = Room.databaseBuilder(c, AppDatabase::class.java, "scamshield.db").build()
+    @Provides @Singleton fun db(@ApplicationContext c: Context): AppDatabase = Room.databaseBuilder(c, AppDatabase::class.java, "scamshield.db").addMigrations(MIGRATION_1_2).build()
     @Provides fun scans(d: AppDatabase) = d.scans()
     @Provides fun alerts(d: AppDatabase) = d.alerts()
     @Provides fun reports(d: AppDatabase) = d.reports()
+    @Provides fun events(d: AppDatabase) = d.events()
     @Provides @Singleton fun engine() = Analyzer()
 }
 

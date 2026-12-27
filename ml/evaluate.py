@@ -6,7 +6,7 @@ from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "ml")); sys.path.insert(0, str(ROOT / "backend"))
-from train import build_analyzer, fit_fusion_oof, fit_language, fusion_x, load  # noqa: E402
+from train import PARENT, build_analyzer, fit_fusion_oof, fit_language, fusion_x, load  # noqa: E402
 
 OUT = ROOT / "ml/reports"
 
@@ -58,7 +58,7 @@ def main():
     rep["bands"] = {n: {"messages": int(m.sum()), "observed_scam_rate": round(float(yt[m].mean()), 4) if m.any() else None} for n, m in
                     {"0-24": s < 25, "25-49": (s >= 25) & (s < 50), "50-74": (s >= 50) & (s < 75), "75-100": s >= 75}.items()}
     rep["brier"] = round(float(((p - yt) ** 2).mean()), 4)
-    for cname in ("challenge_dev", "challenge_frozen"):
+    for cname in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2"):
         ch = [l.split("\t") for l in (ROOT / f"ml/data/{cname}.tsv").read_text().splitlines()]
         rows = [dict(text=t, label=int(y), lang=l, source="authored") for l, y, t in ch]; Xc = fusion_x(an, rows); yc = np.array([r["label"] for r in rows]); lc = np.array([r["lang"] for r in rows])
         parts = {"all": lc != "", "en": lc == "en", "ms": lc == "ms"}
@@ -85,13 +85,13 @@ def main():
     for r in test[:600]:
         t = time.perf_counter(); an.message(r["text"]); ts.append((time.perf_counter() - t) * 1000)
     rep["latency_ms"] = {"where": f"Python {platform.python_version()} on {platform.machine()}, one thread, cloud CPU", "median": round(float(np.median(ts)), 2), "p95": round(float(np.percentile(ts, 95)), 2)}
-    hits = [(r["category"], an.message(r["text"])["category"]) for r in sc if r["label"]]
+    hits = [(PARENT.get(r["category"], r["category"]), an.message(r["text"])["category"]) for r in sc if r["label"]]
     rep["category_accuracy_authored_test"] = {"n": len(hits), "accuracy": round(sum(a == b or (a == "toll_bill" and b == "phishing") for a, b in hits) / len(hits), 4)}
     (OUT / "evaluation.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False))
     def row(n, m): print(f"{n:<46} n={m['n']:<5} P={m['precision']:.3f} R={m['recall']:.3f} F1={m['f1']:.3f} FPR={m['fpr']:.3f} FNR={m['fnr']:.3f} AUC={m.get('roc_auc', float('nan')):.3f}")
-    for part in ("test", "challenge_dev", "challenge_frozen"):
+    for part in ("test", "challenge_dev", "challenge_frozen", "challenge_frozen_v2"):
         for n, d in rep[part].items():
-            for k, m in d.items(): row(f"{part[:14]} {n[:18]} {k}", m)
+            for k, m in d.items(): row(f"{part[-9:]} {n[:18]} {k}", m)
     for k, m in rep["robustness"].items(): row("robust " + k, m)
     for k in ("bands", "brier", "external_malay_benign", "leave_one_category_out", "latency_ms", "category_accuracy_authored_test", "fusion"): print(k, json.dumps(rep[k]))
 

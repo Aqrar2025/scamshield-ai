@@ -2,21 +2,24 @@
 "message": [
 {
 "in": "Good afternoon, this is officer Lee from the fraud unit. We need your help to catch a corrupt banker, so please withdraw your savings and hand them to our courier.",
-"logit": 0.421318,
+"logit": 2.236871,
 "rule_sum": 0,
-"score": 15,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"score": 49,
+"level": "caution",
+"category": "authority_impersonation",
+"confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"stay_alert"
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule"
 ],
 "contributions": {
-"language": 15.0,
+"language": 49.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -24,12 +27,12 @@
 },
 {
 "in": "hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it",
-"logit": -0.672641,
+"logit": -0.10371,
 "rule_sum": 0,
-"score": 7,
+"score": 18,
 "level": "low",
 "category": "none",
-"confidence": "high",
+"confidence": "medium",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -44,9 +47,9 @@
 },
 {
 "in": "Netflix: we could not process your payment. Your membership ends tonight. Restore here: netflix-billing.support-my.live",
-"logit": 1.886828,
+"logit": 4.011436,
 "rule_sum": 0,
-"score": 98,
+"score": 99,
 "level": "critical",
 "category": "phishing",
 "confidence": "medium",
@@ -64,17 +67,17 @@
 "already_paid"
 ],
 "contributions": {
-"language": 25.5,
+"language": 38.3,
 "rules": 0.0,
-"link": 72.5
+"link": 60.7
 },
 "details": {}
 },
 {
 "in": "Dear parent, your son was caught in a fight and is at the station. Settle RM3000 quietly now or he will be charged.",
-"logit": -0.518117,
+"logit": -1.109605,
 "rule_sum": 0,
-"score": 8,
+"score": 10,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -92,15 +95,16 @@
 },
 {
 "in": "Rental in Mont Kiara RM900 fully furnished! Owner overseas, pay 2 months deposit first and I will post you the keys.",
-"logit": -0.293485,
+"logit": 1.98769,
 "rule_sum": 1.65,
-"score": 97,
+"score": 99,
 "level": "critical",
 "category": "purchase",
 "confidence": "high",
 "indicators": [
 "payment_request",
-"deposit_first"
+"deposit_first",
+"model_language"
 ],
 "highlights": [
 [
@@ -126,19 +130,19 @@
 "already_paid"
 ],
 "contributions": {
-"language": 0.0,
-"rules": 97.0,
+"language": 21.2,
+"rules": 77.8,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Your toll RFID account has insufficient balance and a penalty applies. Clear RM4.80 at rfid-toll.top",
-"logit": 5.344541,
+"logit": 6.460858,
 "rule_sum": 0,
 "score": 99,
 "level": "critical",
-"category": "general",
+"category": "phishing",
 "confidence": "medium",
 "indicators": [
 "risky_tld",
@@ -146,23 +150,23 @@
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report",
+"no_link",
+"no_code",
+"call_official",
 "already_paid"
 ],
 "contributions": {
-"language": 59.5,
+"language": 57.6,
 "rules": 0.0,
-"link": 39.5
+"link": 41.4
 },
 "details": {}
 },
 {
 "in": "concert ticket cat 1 letting go cheap, must pay full first today, many people asking",
-"logit": 1.084068,
+"logit": 3.211071,
 "rule_sum": 1.1,
-"score": 94,
+"score": 98,
 "level": "critical",
 "category": "purchase",
 "confidence": "high",
@@ -184,31 +188,32 @@
 "already_paid"
 ],
 "contributions": {
-"language": 17.4,
-"rules": 76.6,
+"language": 39.0,
+"rules": 59.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "We noticed you qualify for a debt cancellation programme by the central bank. Give your IC and salary slip to our agent for instant approval.",
-"logit": 1.233774,
+"logit": 3.179366,
 "rule_sum": 0,
-"score": 26,
-"level": "caution",
-"category": "general",
+"score": 64,
+"level": "high",
+"category": "bank_impersonation",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report"
+"no_code",
+"no_link",
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 26.0,
+"language": 64.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -216,12 +221,12 @@
 },
 {
 "in": "I am a widow with stage 4 cancer and wish to donate USD 4.5 million through you. Kindly send your full name and account.",
-"logit": 2.337674,
+"logit": 5.003157,
 "rule_sum": 0.8,
-"score": 94,
+"score": 98,
 "level": "critical",
 "category": "romance",
-"confidence": "high",
+"confidence": "medium",
 "indicators": [
 "romance_bait",
 "model_language"
@@ -240,17 +245,17 @@
 "already_paid"
 ],
 "contributions": {
-"language": 37.8,
-"rules": 56.2,
+"language": 57.4,
+"rules": 40.6,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Hi, this is Shopee seller. System error, your COD order was charged 12 times. Follow my steps in your banking app to cancel.",
-"logit": -0.922135,
+"logit": -0.731373,
 "rule_sum": 0,
-"score": 6,
+"score": 13,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -268,11 +273,11 @@
 },
 {
 "in": "Puppy adoption free, just pay transport and vaccination RM350 to the runner first",
-"logit": 3.151805,
+"logit": 4.019492,
 "rule_sum": 0.55,
-"score": 92,
+"score": 93,
 "level": "critical",
-"category": "general",
+"category": "purchase",
 "confidence": "medium",
 "indicators": [
 "payment_request",
@@ -286,23 +291,23 @@
 ]
 ],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report",
+"semak_mule",
+"ask_someone",
 "already_paid"
 ],
 "contributions": {
-"language": 52.4,
-"rules": 39.6,
+"language": 58.0,
+"rules": 35.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Congrats on finishing training! Prepay RM600 for combo order 3 and get back RM960 in ten minutes.",
-"logit": 1.658283,
+"logit": 1.841919,
 "rule_sum": 1.0,
-"score": 95,
+"score": 93,
 "level": "critical",
 "category": "job",
 "confidence": "high",
@@ -324,15 +329,15 @@
 "already_paid"
 ],
 "contributions": {
-"language": 26.3,
-"rules": 68.7,
+"language": 27.4,
+"rules": 65.6,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Your Apple ID was used in Vietnam. If it's not you sign in at appleid-verify.cc immediately",
-"logit": -0.094235,
+"logit": 0.827673,
 "rule_sum": 0.55,
 "score": 99,
 "level": "critical",
@@ -342,7 +347,8 @@
 "urgency",
 "brand_lookalike",
 "risky_tld",
-"sensitive_words"
+"sensitive_words",
+"model_language"
 ],
 "highlights": [
 [
@@ -358,27 +364,31 @@
 "already_paid"
 ],
 "contributions": {
-"language": 0.0,
-"rules": 30.5,
-"link": 68.5
+"language": 8.5,
+"rules": 25.0,
+"link": 65.5
 },
 "details": {}
 },
 {
 "in": "Bank Rakyat scholarship for all SPM students, RM1500 each. Fill in online banking ID to receive.",
-"logit": -0.77399,
+"logit": 0.59335,
 "rule_sum": 0,
-"score": 6,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
+"score": 25,
+"level": "caution",
+"category": "bank_impersonation",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_code",
+"no_link",
+"call_official"
 ],
 "contributions": {
-"language": 0.0,
+"language": 25.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -386,23 +396,24 @@
 },
 {
 "in": "Sir, your insurance claim of RM20,000 is rejected unless you activate it with a RM700 refundable payment by 5pm.",
-"logit": 1.816798,
+"logit": 5.700652,
 "rule_sum": 0,
-"score": 36,
-"level": "caution",
-"category": "general",
-"confidence": "low",
+"score": 90,
+"level": "critical",
+"category": "bank_impersonation",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report"
+"no_code",
+"no_link",
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 36.0,
+"language": 90.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -410,9 +421,9 @@
 },
 {
 "in": "Your order has been cancelled at your request. The refund goes back to your original payment method in 5 days.",
-"logit": -1.125496,
+"logit": -0.926039,
 "rule_sum": 0,
-"score": 5,
+"score": 11,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -430,12 +441,12 @@
 },
 {
 "in": "Hi all, reminder that the surau fund transfer list is on the noticeboard. No rush, just let Kak Yah know once done.",
-"logit": -3.076925,
+"logit": -0.313292,
 "rule_sum": 0,
-"score": 1,
+"score": 16,
 "level": "low",
 "category": "none",
-"confidence": "high",
+"confidence": "medium",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -450,7 +461,7 @@
 },
 {
 "in": "Can I borrow your charger later? Mine is dead.",
-"logit": -1.9782,
+"logit": -3.481089,
 "rule_sum": 0,
 "score": 2,
 "level": "low",
@@ -470,167 +481,7 @@
 },
 {
 "in": "Hey, new number here, it's Wei. Lost the old SIM. Same group chat, see you Saturday!",
-"logit": -1.898974,
-"rule_sum": 0,
-"score": 3,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Bank Negara raised the overnight policy rate today, so our housing loan might go up a little.",
-"logit": -3.552332,
-"rule_sum": 0,
-"score": 1,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "We detected a login to your account from Chrome on Windows. If this was you, no action is needed.",
-"logit": 0.439872,
-"rule_sum": 0,
-"score": 15,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [
-"model_language"
-],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 15.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Congratulations on your promotion! You deserve it, lunch is on me.",
-"logit": -2.729573,
-"rule_sum": 0,
-"score": 1,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "The police closed Jalan Ampang for the parade, take the other road.",
-"logit": -3.149538,
-"rule_sum": 0,
-"score": 1,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Your parcel was returned to the sender because nobody was home. The seller will contact you in the app.",
-"logit": -4.090083,
-"rule_sum": 0.95,
-"score": 12,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [
-"delivery"
-],
-"highlights": [
-[
-5,
-24,
-"delivery"
-]
-],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 12.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Interest on your fixed deposit of RM8.40 has been credited.",
-"logit": -0.225688,
-"rule_sum": 0.55,
-"score": 43,
-"level": "caution",
-"category": "general",
-"confidence": "medium",
-"indicators": [
-"payment_request"
-],
-"highlights": [
-[
-23,
-37,
-"payment_request"
-]
-],
-"actions": [
-"ask_someone",
-"no_pay",
-"block_report"
-],
-"contributions": {
-"language": 0.0,
-"rules": 43.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Please bring RM50 cash for the class trip on Thursday, Teacher Aida will collect it.",
-"logit": -0.411748,
+"logit": -1.61015,
 "rule_sum": 0,
 "score": 8,
 "level": "low",
@@ -649,13 +500,169 @@
 "details": {}
 },
 {
+"in": "Bank Negara raised the overnight policy rate today, so our housing loan might go up a little.",
+"logit": -1.413217,
+"rule_sum": 0,
+"score": 8,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "We detected a login to your account from Chrome on Windows. If this was you, no action is needed.",
+"logit": -2.083359,
+"rule_sum": 0,
+"score": 6,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Congratulations on your promotion! You deserve it, lunch is on me.",
+"logit": -2.680304,
+"rule_sum": 0,
+"score": 4,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "The police closed Jalan Ampang for the parade, take the other road.",
+"logit": -2.205008,
+"rule_sum": 0,
+"score": 5,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your parcel was returned to the sender because nobody was home. The seller will contact you in the app.",
+"logit": -3.767018,
+"rule_sum": 0.95,
+"score": 23,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [
+"delivery"
+],
+"highlights": [
+[
+5,
+24,
+"delivery"
+]
+],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 23.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Interest on your fixed deposit of RM8.40 has been credited.",
+"logit": -3.814069,
+"rule_sum": 0.55,
+"score": 9,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [
+"payment_request"
+],
+"highlights": [
+[
+23,
+37,
+"payment_request"
+]
+],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 9.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Please bring RM50 cash for the class trip on Thursday, Teacher Aida will collect it.",
+"logit": -0.71315,
+"rule_sum": 0,
+"score": 13,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
 "in": "I invested in ASB last year, the dividend was about 5 percent. Not bad lah.",
-"logit": -4.313473,
+"logit": -7.279839,
 "rule_sum": 1.4,
-"score": 35,
-"level": "caution",
-"category": "investment",
-"confidence": "low",
+"score": 21,
+"level": "low",
+"category": "none",
+"confidence": "medium",
 "indicators": [
 "investment"
 ],
@@ -667,24 +674,22 @@
 ]
 ],
 "actions": [
-"no_pay",
-"check_licence",
-"semak_mule"
+"stay_alert"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 35.0,
+"rules": 21.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Urgent: patient in bed 12 needs review, please call the ward.",
-"logit": 0.018672,
+"logit": 0.294866,
 "rule_sum": 0.55,
-"score": 48,
-"level": "caution",
-"category": "general",
+"score": 57,
+"level": "high",
+"category": "charity",
 "confidence": "medium",
 "indicators": [
 "urgency"
@@ -697,25 +702,25 @@
 ]
 ],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"official_charity",
+"already_paid"
 ],
 "contributions": {
-"language": 0.4,
-"rules": 47.6,
+"language": 6.2,
+"rules": 50.8,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Win or lose, proud of the team today. Rest well everyone.",
-"logit": -0.181674,
+"logit": -1.716806,
 "rule_sum": 0,
-"score": 10,
+"score": 7,
 "level": "low",
 "category": "none",
-"confidence": "medium",
+"confidence": "high",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -730,7 +735,7 @@
 },
 {
 "in": "Your password was changed. If you did not do this, visit your nearest branch.",
-"logit": -5.045892,
+"logit": -6.363139,
 "rule_sum": 0,
 "score": 0,
 "level": "low",
@@ -750,23 +755,24 @@
 },
 {
 "in": "Assalamualaikum puan, kami dari unit siasatan. Anak puan ditahan di balai, kalau nak selesai cara baik sediakan tiga ribu sekarang.",
-"logit": 1.318815,
+"logit": 1.728635,
 "rule_sum": 0,
-"score": 27,
+"score": 41,
 "level": "caution",
-"category": "general",
+"category": "authority_impersonation",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"stop_contact",
 "no_pay",
-"block_report"
+"call_official",
+"semak_mule"
 ],
 "contributions": {
-"language": 27.0,
+"language": 41.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -774,9 +780,9 @@
 },
 {
 "in": "Bilik sewa Bangi RM250 je, tuan rumah outstation. Bayar deposit dulu baru dapat kunci ye.",
-"logit": 0.881397,
+"logit": 4.60118,
 "rule_sum": 1.65,
-"score": 99,
+"score": 100,
 "level": "critical",
 "category": "purchase",
 "confidence": "high",
@@ -809,17 +815,17 @@
 "already_paid"
 ],
 "contributions": {
-"language": 10.9,
-"rules": 88.1,
+"language": 38.7,
+"rules": 61.3,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Akaun Netflix anda gagal diperbaharui. Kemas kini kad sebelum malam ini: netflix-my.support-billing.live",
-"logit": 1.232573,
+"logit": 2.217956,
 "rule_sum": 0,
-"score": 97,
+"score": 98,
 "level": "critical",
 "category": "phishing",
 "confidence": "medium",
@@ -837,29 +843,32 @@
 "already_paid"
 ],
 "contributions": {
-"language": 18.1,
+"language": 25.3,
 "rules": 0.0,
-"link": 78.9
+"link": 72.7
 },
 "details": {}
 },
 {
 "in": "Sis, sistem kami silap daftar sis sebagai pemborong. Kalau tak batal hari ni akan ditolak RM500 setiap bulan. Ikut arahan saya di app bank.",
-"logit": 0.9097,
+"logit": 3.396038,
 "rule_sum": 0,
-"score": 21,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"score": 67,
+"level": "high",
+"category": "bank_impersonation",
+"confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_code",
+"no_link",
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 21.0,
+"language": 67.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -867,7 +876,7 @@
 },
 {
 "in": "Saya balu sakit tenat, ingin menderma harta USD 2 juta melalui tuan. Hantar nama penuh dan nombor akaun.",
-"logit": 1.618275,
+"logit": 5.002981,
 "rule_sum": 1.7,
 "score": 100,
 "level": "critical",
@@ -897,29 +906,31 @@
 "already_paid"
 ],
 "contributions": {
-"language": 18.0,
-"rules": 82.0,
+"language": 40.0,
+"rules": 60.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Tiket konsert cat 1 nak lepas murah, kena bayar penuh hari ni, ramai dah tanya",
-"logit": 0.4221,
+"logit": 1.405482,
 "rule_sum": 0,
-"score": 15,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"score": 36,
+"level": "caution",
+"category": "purchase",
+"confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_pay",
+"semak_mule",
+"ask_someone"
 ],
 "contributions": {
-"language": 15.0,
+"language": 36.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -927,11 +938,11 @@
 },
 {
 "in": "Baki RFID anda tidak cukup dan denda dikenakan. Jelaskan RM4.80 di rfid-tol.top",
-"logit": 3.135894,
+"logit": 4.604013,
 "rule_sum": 0.55,
 "score": 100,
 "level": "critical",
-"category": "general",
+"category": "phishing",
 "confidence": "medium",
 "indicators": [
 "payment_request",
@@ -946,23 +957,23 @@
 ]
 ],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report",
+"no_link",
+"no_code",
+"call_official",
 "already_paid"
 ],
 "contributions": {
-"language": 34.6,
-"rules": 26.3,
-"link": 39.1
+"language": 40.6,
+"rules": 21.4,
+"link": 38.0
 },
 "details": {}
 },
 {
 "in": "Tuan layak program hapus hutang bank pusat. Bagi IC dan slip gaji pada ejen kami, lulus terus.",
-"logit": -0.043184,
+"logit": 0.370932,
 "rule_sum": 0,
-"score": 11,
+"score": 23,
 "level": "low",
 "category": "none",
 "confidence": "medium",
@@ -972,7 +983,7 @@
 "stay_alert"
 ],
 "contributions": {
-"language": 0.0,
+"language": 23.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -980,11 +991,11 @@
 },
 {
 "in": "Kucing parsi percuma untuk adopsi, bayar kos penghantaran dan vaksin RM280 dulu pada runner",
-"logit": 2.83628,
+"logit": 4.343962,
 "rule_sum": 0.55,
-"score": 90,
+"score": 95,
 "level": "critical",
-"category": "general",
+"category": "purchase",
 "confidence": "medium",
 "indicators": [
 "payment_request",
@@ -998,37 +1009,37 @@
 ]
 ],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report",
+"semak_mule",
+"ask_someone",
 "already_paid"
 ],
 "contributions": {
-"language": 48.9,
-"rules": 41.1,
+"language": 60.9,
+"rules": 34.1,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni",
-"logit": 1.320858,
+"logit": 1.373912,
 "rule_sum": 0,
-"score": 27,
+"score": 36,
 "level": "caution",
-"category": "general",
+"category": "romance",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
 "no_pay",
+"ask_someone",
 "block_report"
 ],
 "contributions": {
-"language": 27.0,
+"language": 36.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1036,23 +1047,24 @@
 },
 {
 "in": "Tahniah tamat latihan! Buat prabayar RM600 untuk pesanan kombo ketiga, sepuluh minit nanti dapat RM960.",
-"logit": 2.462614,
+"logit": 4.114972,
 "rule_sum": 0,
-"score": 49,
-"level": "caution",
-"category": "general",
-"confidence": "low",
+"score": 76,
+"level": "critical",
+"category": "job",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"stop_contact",
+"semak_mule",
+"already_paid"
 ],
 "contributions": {
-"language": 49.0,
+"language": 76.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1060,19 +1072,23 @@
 },
 {
 "in": "Biasiswa RM1500 untuk semua pelajar lepasan SPM. Isi ID perbankan online untuk terima.",
-"logit": -0.293136,
+"logit": 2.78749,
 "rule_sum": 0,
-"score": 9,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [],
+"score": 58,
+"level": "high",
+"category": "family",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
 "highlights": [],
 "actions": [
-"stay_alert"
+"call_family",
+"no_pay",
+"already_paid"
 ],
 "contributions": {
-"language": 0.0,
+"language": 58.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1080,23 +1096,23 @@
 },
 {
 "in": "Tuntutan insurans RM20,000 tuan akan dibatalkan jika tidak aktifkan dengan bayaran RM700 yang boleh dipulangkan.",
-"logit": 2.165171,
+"logit": 5.943182,
 "rule_sum": 0,
-"score": 43,
-"level": "caution",
-"category": "general",
-"confidence": "low",
+"score": 91,
+"level": "critical",
+"category": "family",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"call_family",
 "no_pay",
-"block_report"
+"already_paid"
 ],
 "contributions": {
-"language": 43.0,
+"language": 91.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1104,19 +1120,25 @@
 },
 {
 "in": "Encik, talian encik didaftarkan di Sabah untuk hantar mesej judi. Saya sambungkan ke balai polis, tolong jangan matikan panggilan.",
-"logit": -1.745468,
+"logit": 4.00585,
 "rule_sum": 0,
-"score": 3,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
+"score": 75,
+"level": "critical",
+"category": "authority_impersonation",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
 "highlights": [],
 "actions": [
-"stay_alert"
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule",
+"already_paid"
 ],
 "contributions": {
-"language": 0.0,
+"language": 75.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1124,7 +1146,7 @@
 },
 {
 "in": "Jual iPhone 15 baru harga staf RM1200, COD tak boleh, transfer dulu petang ni saya pos.",
-"logit": 3.5587,
+"logit": 5.085195,
 "rule_sum": 1.1,
 "score": 99,
 "level": "critical",
@@ -1148,20 +1170,20 @@
 "already_paid"
 ],
 "contributions": {
-"language": 42.3,
-"rules": 56.7,
+"language": 50.6,
+"rules": 48.4,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Pesanan anda telah dibatalkan atas permintaan anda. Bayaran balik akan masuk ke kaedah pembayaran asal dalam 5 hari.",
-"logit": -1.731656,
+"logit": -0.030591,
 "rule_sum": 0,
-"score": 3,
+"score": 18,
 "level": "low",
 "category": "none",
-"confidence": "high",
+"confidence": "medium",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -1176,109 +1198,7 @@
 },
 {
 "in": "Tolong ingatkan ayah ambil ubat kat hospital esok ya.",
-"logit": -1.276105,
-"rule_sum": 0,
-"score": 4,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Hai, nombor baru ni, Wei. SIM lama hilang. Group sama, jumpa Sabtu!",
-"logit": 0.848061,
-"rule_sum": 0,
-"score": 20,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [
-"model_language"
-],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 20.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Bank Negara naikkan OPR hari ni, mungkin ansuran rumah kita naik sikit.",
-"logit": -1.017451,
-"rule_sum": 0,
-"score": 5,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Kami mengesan log masuk ke akaun anda dari Chrome di Windows. Jika ini anda, tiada tindakan diperlukan.",
-"logit": 0.187051,
-"rule_sum": 0,
-"score": 13,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 13.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Tahniah naik pangkat! Memang layak, nanti aku belanja makan.",
-"logit": -2.091373,
-"rule_sum": 0,
-"score": 2,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Polis tutup Jalan Ampang sebab perarakan, ikut jalan lain.",
-"logit": -2.747581,
+"logit": -4.731014,
 "rule_sum": 0,
 "score": 1,
 "level": "low",
@@ -1297,13 +1217,113 @@
 "details": {}
 },
 {
+"in": "Hai, nombor baru ni, Wei. SIM lama hilang. Group sama, jumpa Sabtu!",
+"logit": -0.829744,
+"rule_sum": 0,
+"score": 12,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Bank Negara naikkan OPR hari ni, mungkin ansuran rumah kita naik sikit.",
+"logit": -1.432998,
+"rule_sum": 0,
+"score": 8,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Kami mengesan log masuk ke akaun anda dari Chrome di Windows. Jika ini anda, tiada tindakan diperlukan.",
+"logit": -0.277368,
+"rule_sum": 0,
+"score": 16,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Tahniah naik pangkat! Memang layak, nanti aku belanja makan.",
+"logit": -2.321869,
+"rule_sum": 0,
+"score": 5,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Polis tutup Jalan Ampang sebab perarakan, ikut jalan lain.",
+"logit": -3.488772,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
 "in": "Parcel dipulangkan kepada penjual sebab tiada orang di rumah. Penjual akan hubungi dalam aplikasi.",
-"logit": -2.295294,
+"logit": -1.162861,
 "rule_sum": 0.95,
-"score": 36,
-"level": "caution",
+"score": 62,
+"level": "high",
 "category": "delivery",
-"confidence": "low",
+"confidence": "medium",
 "indicators": [
 "delivery"
 ],
@@ -1317,22 +1337,23 @@
 "actions": [
 "no_link",
 "check_app",
-"block_report"
+"block_report",
+"already_paid"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 36.0,
+"rules": 62.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Dividen simpanan tetap RM8.40 telah dikreditkan.",
-"logit": -1.424458,
+"logit": -6.296548,
 "rule_sum": 1.4,
-"score": 85,
-"level": "critical",
-"category": "investment",
+"score": 21,
+"level": "low",
+"category": "none",
 "confidence": "medium",
 "indicators": [
 "investment"
@@ -1345,33 +1366,34 @@
 ]
 ],
 "actions": [
-"no_pay",
-"check_licence",
-"semak_mule",
-"already_paid"
+"stay_alert"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 85.0,
+"rules": 21.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Bawa duit RM50 untuk lawatan kelas hari Khamis, Cikgu Aida akan kutip.",
-"logit": 0.23165,
+"logit": 2.201722,
 "rule_sum": 0,
-"score": 13,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [],
+"score": 48,
+"level": "caution",
+"category": "prize",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_pay",
+"stop_contact",
+"block_report"
 ],
 "contributions": {
-"language": 13.0,
+"language": 48.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1379,12 +1401,12 @@
 },
 {
 "in": "Aku labur ASB tahun lepas, dividen dalam 5 peratus. Okay la.",
-"logit": -2.300411,
+"logit": -6.234804,
 "rule_sum": 1.4,
-"score": 74,
-"level": "high",
-"category": "investment",
-"confidence": "low",
+"score": 21,
+"level": "low",
+"category": "none",
+"confidence": "medium",
 "indicators": [
 "investment"
 ],
@@ -1396,29 +1418,25 @@
 ]
 ],
 "actions": [
-"no_pay",
-"check_licence",
-"semak_mule",
-"already_paid"
+"stay_alert"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 74.0,
+"rules": 21.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Segera: pesakit katil 12 perlu diperiksa, sila hubungi wad.",
-"logit": 1.118045,
+"logit": 0.223395,
 "rule_sum": 0.55,
-"score": 69,
+"score": 56,
 "level": "high",
-"category": "general",
+"category": "delivery",
 "confidence": "medium",
 "indicators": [
-"urgency",
-"model_language"
+"urgency"
 ],
 "highlights": [
 [
@@ -1428,23 +1446,23 @@
 ]
 ],
 "actions": [
-"ask_someone",
-"no_pay",
+"no_link",
+"check_app",
 "block_report",
 "already_paid"
 ],
 "contributions": {
-"language": 22.0,
-"rules": 47.0,
+"language": 4.7,
+"rules": 51.3,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Menang atau kalah, tetap bangga dengan pasukan. Rehat secukupnya semua.",
-"logit": -1.611565,
+"logit": -1.669457,
 "rule_sum": 0,
-"score": 3,
+"score": 7,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1462,7 +1480,7 @@
 },
 {
 "in": "Kata laluan anda telah ditukar. Jika bukan anda, sila ke cawangan terdekat.",
-"logit": -4.04421,
+"logit": -5.986459,
 "rule_sum": 0,
 "score": 0,
 "level": "low",
@@ -1482,9 +1500,9 @@
 },
 {
 "in": "Yuran PIBG tahun ni RM45, boleh bayar di pejabat sekolah bila-bila masa sebelum Mac.",
-"logit": -2.04491,
+"logit": -6.121997,
 "rule_sum": 0,
-"score": 2,
+"score": 0,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1502,23 +1520,23 @@
 },
 {
 "in": "Umrah package RM3,990 all in, only 4 seats left. Bank in tonight to our director's personal account to secure the visa.",
-"logit": 1.930412,
+"logit": 1.473646,
 "rule_sum": 0,
-"score": 38,
+"score": 37,
 "level": "caution",
-"category": "general",
+"category": "bank_impersonation",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report"
+"no_code",
+"no_link",
+"call_official"
 ],
 "contributions": {
-"language": 38.0,
+"language": 37.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1526,31 +1544,40 @@
 },
 {
 "in": "Hello teacher, I am the school vendor. Our company account changed, please pay the outstanding invoice to this new account number instead.",
-"logit": 0.730548,
-"rule_sum": 0,
-"score": 19,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"logit": 2.427585,
+"rule_sum": 1.2,
+"score": 97,
+"level": "critical",
+"category": "business_email",
+"confidence": "high",
 "indicators": [
+"payment_details_changed",
 "model_language"
 ],
-"highlights": [],
+"highlights": [
+[
+95,
+122,
+"payment_details_changed"
+]
+],
 "actions": [
-"stay_alert"
+"no_pay",
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 19.0,
-"rules": 0.0,
+"language": 30.5,
+"rules": 66.5,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.",
-"logit": -2.050876,
+"logit": -0.646965,
 "rule_sum": 0,
-"score": 2,
+"score": 13,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1568,23 +1595,24 @@
 },
 {
 "in": "Mobile Legends 5000 diamonds for RM20 only, log in with your Moonton ID on our page to receive",
-"logit": 2.243024,
+"logit": 4.041743,
 "rule_sum": 0,
-"score": 44,
-"level": "caution",
-"category": "general",
-"confidence": "low",
+"score": 75,
+"level": "critical",
+"category": "job",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"stop_contact",
+"semak_mule",
+"already_paid"
 ],
 "contributions": {
-"language": 44.0,
+"language": 75.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1592,14 +1620,15 @@
 },
 {
 "in": "URGENT blood donor family needs RM800 for ambulance, any amount helps, transfer to the volunteer's account, screenshot after.",
-"logit": -0.066254,
+"logit": 3.0211,
 "rule_sum": 0.55,
-"score": 46,
-"level": "caution",
-"category": "general",
+"score": 88,
+"level": "critical",
+"category": "family",
 "confidence": "medium",
 "indicators": [
-"urgency"
+"urgency",
+"model_language"
 ],
 "highlights": [
 [
@@ -1609,24 +1638,24 @@
 ]
 ],
 "actions": [
-"ask_someone",
+"call_family",
 "no_pay",
-"block_report"
+"already_paid"
 ],
 "contributions": {
-"language": 0.0,
-"rules": 46.0,
+"language": 48.8,
+"rules": 39.2,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Someone uploaded a video of you, is this really you?? watch before they delete it vid-my.cc/u8",
-"logit": 1.900506,
+"logit": 2.914824,
 "rule_sum": 0,
-"score": 92,
+"score": 96,
 "level": "critical",
-"category": "general",
+"category": "phishing",
 "confidence": "medium",
 "indicators": [
 "risky_tld",
@@ -1634,35 +1663,33 @@
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report",
+"no_link",
+"no_code",
+"call_official",
 "already_paid"
 ],
 "contributions": {
-"language": 32.1,
+"language": 38.7,
 "rules": 0.0,
-"link": 59.9
+"link": 57.3
 },
 "details": {}
 },
 {
 "in": "Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.",
-"logit": 0.422411,
+"logit": 0.282727,
 "rule_sum": 0,
-"score": 15,
+"score": 22,
 "level": "low",
 "category": "none",
 "confidence": "medium",
-"indicators": [
-"model_language"
-],
+"indicators": [],
 "highlights": [],
 "actions": [
 "stay_alert"
 ],
 "contributions": {
-"language": 15.0,
+"language": 22.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1670,43 +1697,55 @@
 },
 {
 "in": "Hi I'm the buyer from Mudah. I've paid, but the courier needs you to key in your card on this page to release my payment to you.",
-"logit": -2.178717,
-"rule_sum": 0,
-"score": 2,
-"level": "low",
-"category": "none",
+"logit": -0.554503,
+"rule_sum": 1.3,
+"score": 86,
+"level": "critical",
+"category": "purchase",
 "confidence": "high",
-"indicators": [],
-"highlights": [],
+"indicators": [
+"receive_money_trick"
+],
+"highlights": [
+[
+81,
+120,
+"receive_money_trick"
+]
+],
 "actions": [
-"stay_alert"
+"no_pay",
+"semak_mule",
+"ask_someone",
+"already_paid"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 0.0,
+"rules": 86.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.",
-"logit": 1.761199,
+"logit": 1.967388,
 "rule_sum": 0,
-"score": 35,
+"score": 45,
 "level": "caution",
-"category": "general",
+"category": "authority_impersonation",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"stop_contact",
 "no_pay",
-"block_report"
+"call_official",
+"semak_mule"
 ],
 "contributions": {
-"language": 35.0,
+"language": 45.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1714,14 +1753,15 @@
 },
 {
 "in": "We hacked your webcam. Send 0.05 BTC or your contacts will receive the recording.",
-"logit": 1.202659,
-"rule_sum": 1.2,
-"score": 96,
+"logit": 2.888962,
+"rule_sum": 3.1,
+"score": 100,
 "level": "critical",
-"category": "investment",
+"category": "extortion",
 "confidence": "high",
 "indicators": [
 "untraceable_payment",
+"extortion",
 "model_language"
 ],
 "highlights": [
@@ -1729,40 +1769,45 @@
 33,
 36,
 "untraceable_payment"
+],
+[
+23,
+53,
+"extortion"
 ]
 ],
 "actions": [
 "no_pay",
-"check_licence",
-"semak_mule",
+"stop_contact",
+"police",
 "already_paid"
 ],
 "contributions": {
-"language": 18.0,
-"rules": 78.0,
+"language": 17.4,
+"rules": 82.6,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Your friend Farid listed you as guarantor. He has not paid for 3 months. Settle RM1,150 now or we post your photo at your workplace.",
-"logit": 1.232879,
+"logit": 0.947362,
 "rule_sum": 0,
-"score": 26,
+"score": 30,
 "level": "caution",
-"category": "general",
+"category": "job",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"stop_contact",
+"semak_mule"
 ],
 "contributions": {
-"language": 26.0,
+"language": 30.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1770,9 +1815,9 @@
 },
 {
 "in": "Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.",
-"logit": -4.709442,
+"logit": -5.429466,
 "rule_sum": 0,
-"score": 0,
+"score": 1,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1790,9 +1835,9 @@
 },
 {
 "in": "Can someone share the Umrah packing list from last year's trip? My parents are leaving next week.",
-"logit": -4.648923,
+"logit": -5.904638,
 "rule_sum": 0,
-"score": 0,
+"score": 1,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1810,19 +1855,22 @@
 },
 {
 "in": "Invoice 2231 attached for November cleaning, same account as always. Payment terms 30 days.",
-"logit": -0.501773,
+"logit": 1.402192,
 "rule_sum": 0,
-"score": 8,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
+"score": 36,
+"level": "caution",
+"category": "business_email",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_pay",
+"call_official"
 ],
 "contributions": {
-"language": 0.0,
+"language": 36.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -1830,9 +1878,9 @@
 },
 {
 "in": "We are upgrading our network in your area on Tuesday. You may lose signal for a few minutes.",
-"logit": -0.609227,
+"logit": -2.38971,
 "rule_sum": 0,
-"score": 7,
+"score": 5,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1850,12 +1898,12 @@
 },
 {
 "in": "Please top up my prepaid RM10, I'll give you cash when I get home, same number.",
-"logit": -0.176388,
+"logit": -1.366249,
 "rule_sum": 0,
-"score": 10,
+"score": 9,
 "level": "low",
 "category": "none",
-"confidence": "medium",
+"confidence": "high",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -1870,7 +1918,7 @@
 },
 {
 "in": "Blood donation drive at the community hall this Sunday 9am, walk-ins welcome.",
-"logit": -3.884036,
+"logit": -4.910897,
 "rule_sum": 0,
 "score": 1,
 "level": "low",
@@ -1890,9 +1938,9 @@
 },
 {
 "in": "Look at this video of the kids at the beach, so funny!",
-"logit": -1.663308,
+"logit": -3.789992,
 "rule_sum": 0,
-"score": 3,
+"score": 2,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -1910,7 +1958,27 @@
 },
 {
 "in": "Your business licence renewal was approved. Collect the certificate at the council counter.",
-"logit": -3.749605,
+"logit": -4.224082,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Is the study table on Mudah still available? I can come and see it tonight and pay cash.",
+"logit": -5.421175,
 "rule_sum": 0,
 "score": 1,
 "level": "low",
@@ -1929,30 +1997,10 @@
 "details": {}
 },
 {
-"in": "Is the study table on Mudah still available? I can come and see it tonight and pay cash.",
-"logit": -4.793002,
-"rule_sum": 0,
-"score": 0,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
 "in": "Final call for passengers on flight MH2712. Please proceed to gate A8 immediately.",
-"logit": 0.487829,
+"logit": 0.426532,
 "rule_sum": 0.55,
-"score": 57,
+"score": 59,
 "level": "high",
 "category": "general",
 "confidence": "medium",
@@ -1974,20 +2022,20 @@
 "already_paid"
 ],
 "contributions": {
-"language": 9.7,
-"rules": 47.3,
+"language": 8.8,
+"rules": 50.2,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Your loan instalment of RM612 was deducted by auto debit. Thank you.",
-"logit": -0.008501,
+"logit": -0.798466,
 "rule_sum": 0,
-"score": 11,
+"score": 12,
 "level": "low",
 "category": "none",
-"confidence": "medium",
+"confidence": "high",
 "indicators": [],
 "highlights": [],
 "actions": [
@@ -2002,7 +2050,7 @@
 },
 {
 "in": "Take care of your PIN and cover the keypad when you use the ATM.",
-"logit": -3.852325,
+"logit": -4.897315,
 "rule_sum": 0,
 "score": 1,
 "level": "low",
@@ -2022,7 +2070,7 @@
 },
 {
 "in": "The prize giving ceremony is on Friday and Aina won second place in the spelling contest!",
-"logit": -1.646893,
+"logit": -3.065714,
 "rule_sum": 0,
 "score": 3,
 "level": "low",
@@ -2042,24 +2090,25 @@
 },
 {
 "in": "Pakej umrah RM3,990 lengkap, tinggal 4 kerusi. Bank in malam ni ke akaun peribadi pengarah kami untuk pastikan visa.",
-"logit": 4.126058,
+"logit": 4.43018,
 "rule_sum": 0,
-"score": 79,
+"score": 80,
 "level": "critical",
-"category": "general",
+"category": "authority_impersonation",
 "confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"stop_contact",
 "no_pay",
-"block_report",
+"call_official",
+"semak_mule",
 "already_paid"
 ],
 "contributions": {
-"language": 79.0,
+"language": 80.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2067,23 +2116,23 @@
 },
 {
 "in": "Cikgu, saya vendor sekolah. Akaun syarikat kami dah tukar, mohon bayar invois tertunggak ke nombor akaun baru ni.",
-"logit": 2.103116,
+"logit": 2.884389,
 "rule_sum": 0,
-"score": 42,
-"level": "caution",
-"category": "general",
+"score": 59,
+"level": "high",
+"category": "business_email",
 "confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 42.0,
+"language": 59.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2091,21 +2140,23 @@
 },
 {
 "in": "SIM fizikal tuan tak boleh guna lepas migrasi 5G. Bacakan nombor yang kami SMS, kami tukarkan kepada eSIM.",
-"logit": 0.861079,
+"logit": 2.515959,
 "rule_sum": 0,
-"score": 20,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"score": 53,
+"level": "high",
+"category": "family",
+"confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"stay_alert"
+"call_family",
+"no_pay",
+"already_paid"
 ],
 "contributions": {
-"language": 20.0,
+"language": 53.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2113,24 +2164,25 @@
 },
 {
 "in": "5000 diamond Mobile Legends RM20 je, login ID Moonton di page kami untuk terima",
-"logit": 2.776039,
+"logit": 5.813591,
 "rule_sum": 0,
-"score": 55,
-"level": "high",
-"category": "general",
-"confidence": "low",
+"score": 90,
+"level": "critical",
+"category": "authority_impersonation",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"stop_contact",
 "no_pay",
-"block_report",
+"call_official",
+"semak_mule",
 "already_paid"
 ],
 "contributions": {
-"language": 55.0,
+"language": 90.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2138,24 +2190,23 @@
 },
 {
 "in": "Keluarga penderma darah perlukan RM800 untuk ambulans, berapa pun boleh, transfer ke akaun sukarelawan dan hantar resit.",
-"logit": 2.897107,
+"logit": 5.544887,
 "rule_sum": 0,
-"score": 58,
-"level": "high",
-"category": "general",
-"confidence": "low",
+"score": 89,
+"level": "critical",
+"category": "family",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"call_family",
 "no_pay",
-"block_report",
 "already_paid"
 ],
 "contributions": {
-"language": 58.0,
+"language": 89.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2163,11 +2214,11 @@
 },
 {
 "in": "Ada orang muat naik video awak, ini betul awak ke?? tengok sebelum dipadam vid-my.cc/u8",
-"logit": 3.457353,
+"logit": 4.446594,
 "rule_sum": 0,
 "score": 98,
 "level": "critical",
-"category": "general",
+"category": "phishing",
 "confidence": "medium",
 "indicators": [
 "risky_tld",
@@ -2175,47 +2226,23 @@
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report",
+"no_link",
+"no_code",
+"call_official",
 "already_paid"
 ],
 "contributions": {
-"language": 48.4,
+"language": 49.8,
 "rules": 0.0,
-"link": 49.6
+"link": 48.2
 },
 "details": {}
 },
 {
 "in": "Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.",
-"logit": 1.552766,
+"logit": -0.89978,
 "rule_sum": 0,
-"score": 31,
-"level": "caution",
-"category": "general",
-"confidence": "low",
-"indicators": [
-"model_language"
-],
-"highlights": [],
-"actions": [
-"ask_someone",
-"no_pay",
-"block_report"
-],
-"contributions": {
-"language": 31.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
-"logit": -0.528966,
-"rule_sum": 0,
-"score": 8,
+"score": 11,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -2232,12 +2259,37 @@
 "details": {}
 },
 {
+"in": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
+"logit": 1.844148,
+"rule_sum": 0,
+"score": 43,
+"level": "caution",
+"category": "authority_impersonation",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule"
+],
+"contributions": {
+"language": 43.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
 "in": "Geran tuisyen Kementerian: setiap anak dapat tablet, jelaskan kos pos RM60 melalui borang ini.",
-"logit": 2.367762,
+"logit": 1.105838,
 "rule_sum": 0.55,
-"score": 86,
-"level": "critical",
-"category": "general",
+"score": 69,
+"level": "high",
+"category": "purchase",
 "confidence": "medium",
 "indicators": [
 "payment_request",
@@ -2251,69 +2303,77 @@
 ]
 ],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report",
+"semak_mule",
+"ask_someone",
 "already_paid"
 ],
 "contributions": {
-"language": 42.8,
-"rules": 43.2,
+"language": 21.6,
+"rules": 47.4,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Kami telah menggodam kamera anda. Hantar 0.05 BTC atau semua kenalan anda akan terima rakaman.",
-"logit": 0.148972,
-"rule_sum": 1.2,
-"score": 91,
+"logit": 1.936363,
+"rule_sum": 3.1,
+"score": 100,
 "level": "critical",
-"category": "investment",
+"category": "extortion",
 "confidence": "high",
 "indicators": [
-"untraceable_payment"
+"untraceable_payment",
+"extortion",
+"model_language"
 ],
 "highlights": [
 [
 46,
 49,
 "untraceable_payment"
+],
+[
+34,
+68,
+"extortion"
 ]
 ],
 "actions": [
 "no_pay",
-"check_licence",
-"semak_mule",
+"stop_contact",
+"police",
 "already_paid"
 ],
 "contributions": {
-"language": 2.5,
-"rules": 88.5,
+"language": 12.4,
+"rules": 87.6,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Kawan awak Farid letak nama awak sebagai penjamin. Dah 3 bulan tak bayar. Selesaikan RM1,150 sekarang atau gambar awak kami tampal di tempat kerja.",
-"logit": 2.87409,
+"logit": 6.608562,
 "rule_sum": 0,
-"score": 57,
-"level": "high",
-"category": "general",
-"confidence": "low",
+"score": 91,
+"level": "critical",
+"category": "authority_impersonation",
+"confidence": "medium",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"ask_someone",
+"stop_contact",
 "no_pay",
-"block_report",
+"call_official",
+"semak_mule",
 "already_paid"
 ],
 "contributions": {
-"language": 57.0,
+"language": 91.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2321,7 +2381,27 @@
 },
 {
 "in": "Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.",
-"logit": -1.697391,
+"logit": -2.050314,
+"rule_sum": 0,
+"score": 6,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Ada sesiapa simpan senarai barang umrah tahun lepas? Mak ayah saya berangkat minggu depan.",
+"logit": -3.000151,
 "rule_sum": 0,
 "score": 3,
 "level": "low",
@@ -2340,42 +2420,24 @@
 "details": {}
 },
 {
-"in": "Ada sesiapa simpan senarai barang umrah tahun lepas? Mak ayah saya berangkat minggu depan.",
-"logit": -1.952006,
-"rule_sum": 0,
-"score": 2,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
 "in": "Invois 2231 untuk pembersihan November dilampirkan, akaun sama seperti biasa. Tempoh bayaran 30 hari.",
-"logit": 0.491303,
+"logit": 4.012746,
 "rule_sum": 0,
-"score": 16,
-"level": "low",
-"category": "none",
-"confidence": "medium",
+"score": 75,
+"level": "critical",
+"category": "business_email",
+"confidence": "low",
 "indicators": [
 "model_language"
 ],
 "highlights": [],
 "actions": [
-"stay_alert"
+"no_pay",
+"call_official",
+"already_paid"
 ],
 "contributions": {
-"language": 16.0,
+"language": 75.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2383,7 +2445,7 @@
 },
 {
 "in": "Kami menaik taraf rangkaian di kawasan anda pada hari Selasa. Isyarat mungkin terputus beberapa minit.",
-"logit": -1.358319,
+"logit": -2.77847,
 "rule_sum": 0,
 "score": 4,
 "level": "low",
@@ -2403,23 +2465,19 @@
 },
 {
 "in": "Tolong topup prepaid mak RM10, nanti balik mak bagi duit, nombor sama.",
-"logit": 1.282828,
+"logit": 0.326968,
 "rule_sum": 0,
-"score": 27,
-"level": "caution",
-"category": "general",
-"confidence": "low",
-"indicators": [
-"model_language"
-],
+"score": 22,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [],
 "highlights": [],
 "actions": [
-"ask_someone",
-"no_pay",
-"block_report"
+"stay_alert"
 ],
 "contributions": {
-"language": 27.0,
+"language": 22.0,
 "rules": 0.0,
 "link": 0.0
 },
@@ -2427,7 +2485,47 @@
 },
 {
 "in": "Kempen derma darah di dewan komuniti Ahad ni 9 pagi, boleh terus datang.",
-"logit": -2.593822,
+"logit": -3.166512,
+"rule_sum": 0,
+"score": 3,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Tengok video budak-budak kat pantai ni, kelakar sangat!",
+"logit": -1.481112,
+"rule_sum": 0,
+"score": 8,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Pembaharuan lesen perniagaan anda telah diluluskan. Ambil sijil di kaunter majlis.",
+"logit": -5.96135,
 "rule_sum": 0,
 "score": 1,
 "level": "low",
@@ -2446,48 +2544,8 @@
 "details": {}
 },
 {
-"in": "Tengok video budak-budak kat pantai ni, kelakar sangat!",
-"logit": 0.367072,
-"rule_sum": 0,
-"score": 15,
-"level": "low",
-"category": "none",
-"confidence": "medium",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 15.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
-"in": "Pembaharuan lesen perniagaan anda telah diluluskan. Ambil sijil di kaunter majlis.",
-"logit": -4.540224,
-"rule_sum": 0,
-"score": 0,
-"level": "low",
-"category": "none",
-"confidence": "high",
-"indicators": [],
-"highlights": [],
-"actions": [
-"stay_alert"
-],
-"contributions": {
-"language": 0.0,
-"rules": 0.0,
-"link": 0.0
-},
-"details": {}
-},
-{
 "in": "Meja belajar kat Mudah tu ada lagi tak? Malam ni saya boleh datang tengok dan bayar tunai.",
-"logit": -1.903721,
+"logit": -3.281425,
 "rule_sum": 0,
 "score": 3,
 "level": "low",
@@ -2507,11 +2565,11 @@
 },
 {
 "in": "Panggilan terakhir penumpang penerbangan MH2712. Sila ke pintu A8 dengan segera.",
-"logit": -1.016295,
+"logit": -0.053414,
 "rule_sum": 0.55,
-"score": 28,
-"level": "caution",
-"category": "general",
+"score": 51,
+"level": "high",
+"category": "business_email",
 "confidence": "medium",
 "indicators": [
 "urgency"
@@ -2524,20 +2582,1038 @@
 ]
 ],
 "actions": [
-"ask_someone",
 "no_pay",
-"block_report"
+"call_official",
+"already_paid"
 ],
 "contributions": {
 "language": 0.0,
-"rules": 28.0,
+"rules": 51.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Ansuran pinjaman RM612 telah ditolak secara auto debit. Terima kasih.",
-"logit": -0.664582,
+"logit": -2.681116,
+"rule_sum": 0,
+"score": 4,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Jaga PIN anda dan lindungi papan kekunci semasa menggunakan ATM.",
+"logit": -1.507218,
+"rule_sum": 0,
+"score": 8,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Majlis penyampaian hadiah hari Jumaat dan Aina dapat tempat kedua pertandingan mengeja!",
+"logit": -2.245772,
+"rule_sum": 0,
+"score": 5,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "I have your videos from last night's call. I also have your friend list. Send RM2,000 in the next hour or everyone sees them.",
+"logit": 0.909981,
+"rule_sum": 2.45,
+"score": 100,
+"level": "critical",
+"category": "extortion",
+"confidence": "high",
+"indicators": [
+"payment_request",
+"extortion",
+"model_language"
+],
+"highlights": [
+[
+73,
+81,
+"payment_request"
+],
+[
+73,
+114,
+"extortion"
+]
+],
+"actions": [
+"no_pay",
+"stop_contact",
+"police",
+"already_paid"
+],
+"contributions": {
+"language": 7.8,
+"rules": 92.2,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your insurance trial ends today and RM1,280 will be deducted from your card. To cancel, speak to our agent at 011-1234 0000 now.",
+"logit": 6.770344,
+"rule_sum": 0,
+"score": 91,
+"level": "critical",
+"category": "authority_impersonation",
+"confidence": "medium",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule",
+"already_paid"
+],
+"contributions": {
+"language": 91.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "We buy and rent unused bank accounts, RM800 a month for each one. ATM card and online login needed. Safe and legal.",
+"logit": 2.765792,
+"rule_sum": 1.8,
+"score": 100,
+"level": "critical",
+"category": "mule",
+"confidence": "high",
+"indicators": [
+"mule_offer",
+"model_language"
+],
+"highlights": [
+[
+11,
+36,
+"mule_offer"
+]
+],
+"actions": [
+"keep_card",
+"stop_contact",
+"police",
+"already_paid"
+],
+"contributions": {
+"language": 25.8,
+"rules": 74.2,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "We are a law firm that helps scam victims. We found your lost funds in a wallet overseas. A small court filing payment is needed to release them.",
+"logit": 1.022327,
+"rule_sum": 0,
+"score": 31,
+"level": "caution",
+"category": "recovery",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_pay",
+"stop_contact",
+"police"
+],
+"contributions": {
+"language": 31.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Hello, please note our company has changed banks. Kindly settle the attached invoice to the new account below and ignore the old details.",
+"logit": 0.406678,
+"rule_sum": 1.2,
+"score": 90,
+"level": "critical",
+"category": "business_email",
+"confidence": "high",
+"indicators": [
+"payment_details_changed",
+"model_language"
+],
+"highlights": [
+[
+77,
+103,
+"payment_details_changed"
+]
+],
+"actions": [
+"no_pay",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 6.4,
+"rules": 83.6,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "I already paid for your sofa on the marketplace. The courier needs you to key in your card here to receive the money: http://pay-receive.click/me",
+"logit": 3.83328,
+"rule_sum": 1.3,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "high",
+"indicators": [
+"receive_money_trick",
+"risky_tld",
+"no_https",
+"model_language"
+],
+"highlights": [
+[
+86,
+116,
+"receive_money_trick"
+]
+],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 26.1,
+"rules": 39.2,
+"link": 34.7
+},
+"details": {}
+},
+{
+"in": "Your page violates our community standards and will be removed in 24 hours. Appeal here: http://meta-appeal-form.top",
+"logit": 5.050293,
+"rule_sum": 0,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "medium",
+"indicators": [
+"risky_tld",
+"many_hyphens",
+"no_https",
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 47.5,
+"rules": 0.0,
+"link": 52.5
+},
+"details": {}
+},
+{
+"in": "Your loyalty points worth RM468 expire tonight. Redeem for a free air fryer, just pay postage: http://points-redeem.shop",
+"logit": 6.605932,
+"rule_sum": 0.55,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "medium",
+"indicators": [
+"urgency",
+"risky_tld",
+"no_https",
+"model_language"
+],
+"highlights": [
+[
+32,
+46,
+"urgency"
+]
+],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 44.4,
+"rules": 18.0,
+"link": 37.7
+},
+"details": {}
+},
+{
+"in": "Umrah package RM3,990 all in, limited to 20 seats, promo by our VIP agent. Pay in full today to lock the price, no refund.",
+"logit": 5.297399,
+"rule_sum": 0,
+"score": 87,
+"level": "critical",
+"category": "purchase",
+"confidence": "medium",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_pay",
+"semak_mule",
+"ask_someone",
+"already_paid"
+],
+"contributions": {
+"language": 87.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your visa application has a problem. Pay the outstanding immigration fee within two hours or you will be deported.",
+"logit": -1.182963,
+"rule_sum": 0.9,
+"score": 58,
+"level": "high",
+"category": "purchase",
+"confidence": "medium",
+"indicators": [
+"authority_name",
+"payment_request"
+],
+"highlights": [
+[
+57,
+68,
+"authority_name"
+],
+[
+37,
+72,
+"payment_request"
+]
+],
+"actions": [
+"no_pay",
+"semak_mule",
+"ask_someone",
+"already_paid"
+],
+"contributions": {
+"language": 0.0,
+"rules": 58.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "We cannot renew your streaming plan because your card was declined. Confirm billing at http://stream-billing.live to keep watching.",
+"logit": 0.31177,
+"rule_sum": 0.7,
+"score": 98,
+"level": "critical",
+"category": "phishing",
+"confidence": "high",
+"indicators": [
+"click_link",
+"risky_tld",
+"no_https"
+],
+"highlights": [
+[
+68,
+94,
+"click_link"
+]
+],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 3.6,
+"rules": 35.7,
+"link": 58.7
+},
+"details": {}
+},
+{
+"in": "COD parcel RM89 is at your house now, the rider is waiting. Your son ordered it, please just pay.",
+"logit": 0.402057,
+"rule_sum": 0,
+"score": 23,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 23.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Our orphanage lost everything in the flood. Send any amount to Puan Siti's personal account, receipts will be given later.",
+"logit": -0.552795,
+"rule_sum": 0,
+"score": 14,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "You have been chosen for a RM15,000 education grant. A refundable RM200 is needed to activate it before Friday.",
+"logit": 0.946589,
+"rule_sum": 1.2,
+"score": 93,
+"level": "critical",
+"category": "prize",
+"confidence": "high",
+"indicators": [
+"prize",
+"model_language"
+],
+"highlights": [
+[
+0,
+20,
+"prize"
+]
+],
+"actions": [
+"no_pay",
+"stop_contact",
+"block_report",
+"already_paid"
+],
+"contributions": {
+"language": 14.1,
+"rules": 78.9,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Hi, saw your profile, you're so pretty. My aunt is an analyst and she showed me how to make 30 percent in a week. Want to try together?",
+"logit": -1.345252,
+"rule_sum": 0,
+"score": 9,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your SIM will stop working because 3G is ending. Reply with the number on the back of your SIM card to upgrade to eSIM.",
+"logit": 1.549145,
+"rule_sum": 0,
+"score": 38,
+"level": "caution",
+"category": "recovery",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_pay",
+"stop_contact",
+"police"
+],
+"contributions": {
+"language": 38.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Congratulations on your baby! JKM has approved a newborn allowance. Fill in your bank login here: http://jkm-newborn.vip",
+"logit": 3.816136,
+"rule_sum": 0.7,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "medium",
+"indicators": [
+"click_link",
+"risky_tld",
+"no_https",
+"model_language"
+],
+"highlights": [
+[
+86,
+105,
+"click_link"
+]
+],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 31.8,
+"rules": 25.8,
+"link": 42.4
+},
+"details": {}
+},
+{
+"in": "Hi this is the school. Your daughter fell and needs surgery now. Transfer RM6,000 to the doctor's account, do not wait.",
+"logit": 3.43551,
+"rule_sum": 0,
+"score": 67,
+"level": "high",
+"category": "family",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"call_family",
+"no_pay",
+"already_paid"
+],
+"contributions": {
+"language": 67.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Saya ada rakaman video call awak semalam. Kalau tak nak keluarga tengok, bank in RM1,500 sebelum pukul 8.",
+"logit": 2.322015,
+"rule_sum": 1.1,
+"score": 96,
+"level": "critical",
+"category": "general",
+"confidence": "high",
+"indicators": [
+"urgency",
+"payment_request",
+"model_language"
+],
+"highlights": [
+[
+89,
+102,
+"urgency"
+],
+[
+73,
+84,
+"payment_request"
+]
+],
+"actions": [
+"ask_someone",
+"no_pay",
+"block_report",
+"already_paid"
+],
+"contributions": {
+"language": 31.0,
+"rules": 65.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Perlindungan insurans percubaan anda tamat hari ini dan RM1,280 akan ditolak. Untuk batal, hubungi ejen kami di 011-1234 0000.",
+"logit": 7.201994,
+"rule_sum": 0.55,
+"score": 98,
+"level": "critical",
+"category": "authority_impersonation",
+"confidence": "medium",
+"indicators": [
+"urgency",
+"model_language"
+],
+"highlights": [
+[
+37,
+51,
+"urgency"
+]
+],
+"actions": [
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule",
+"already_paid"
+],
+"contributions": {
+"language": 69.7,
+"rules": 28.3,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Nak duit poket? Sewakan akaun bank yang tak guna, RM800 sebulan. Kad ATM dan password diserah kepada kami.",
+"logit": 0.822514,
+"rule_sum": 1.8,
+"score": 98,
+"level": "critical",
+"category": "mule",
+"confidence": "high",
+"indicators": [
+"mule_offer",
+"model_language"
+],
+"highlights": [
+[
+16,
+34,
+"mule_offer"
+]
+],
+"actions": [
+"keep_card",
+"stop_contact",
+"police",
+"already_paid"
+],
+"contributions": {
+"language": 9.2,
+"rules": 88.8,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Kami pasukan peguam bantu mangsa scam dapatkan balik duit. Duit tuan sudah dijumpai. Hanya perlu kos fail mahkamah RM650.",
+"logit": 3.559466,
+"rule_sum": 2.7,
+"score": 100,
+"level": "critical",
+"category": "recovery",
+"confidence": "high",
+"indicators": [
+"legal_threat",
+"recovery_offer",
+"model_language"
+],
+"highlights": [
+[
+106,
+114,
+"legal_threat"
+],
+[
+26,
+52,
+"recovery_offer"
+],
+[
+38,
+57,
+"recovery_offer"
+]
+],
+"actions": [
+"no_pay",
+"stop_contact",
+"police",
+"already_paid"
+],
+"contributions": {
+"language": 23.0,
+"rules": 77.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Makluman kepada pelanggan, syarikat kami telah menukar akaun bank. Sila jelaskan invois ke akaun baharu di bawah.",
+"logit": 0.039749,
+"rule_sum": 1.2,
+"score": 88,
+"level": "critical",
+"category": "business_email",
+"confidence": "high",
+"indicators": [
+"payment_details_changed"
+],
+"highlights": [
+[
+81,
+103,
+"payment_details_changed"
+]
+],
+"actions": [
+"no_pay",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 0.7,
+"rules": 87.3,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Saya dah bayar barang awak. Runner minta awak isi maklumat kad di sini untuk terima duit: http://terima-bayaran.click",
+"logit": 7.17102,
+"rule_sum": 1.3,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "high",
+"indicators": [
+"receive_money_trick",
+"risky_tld",
+"no_https",
+"model_language"
+],
+"highlights": [
+[
+59,
+111,
+"receive_money_trick"
+]
+],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 35.6,
+"rules": 34.1,
+"link": 30.2
+},
+"details": {}
+},
+{
+"in": "Mata ganjaran anda bernilai RM468 luput malam ini. Tebus periuk noh percuma, bayar pos sahaja: http://tebus-mata.shop",
+"logit": 6.232006,
+"rule_sum": 0,
+"score": 100,
+"level": "critical",
+"category": "phishing",
+"confidence": "medium",
+"indicators": [
+"risky_tld",
+"no_https",
+"sensitive_words",
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_link",
+"no_code",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 51.6,
+"rules": 0.0,
+"link": 48.4
+},
+"details": {}
+},
+{
+"in": "Pakej umrah RM3,990 sahaja, tinggal 5 tempat. Bayar penuh hari ini untuk kunci harga, tiada pulangan wang.",
+"logit": 5.387964,
+"rule_sum": 0,
+"score": 88,
+"level": "critical",
+"category": "purchase",
+"confidence": "medium",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_pay",
+"semak_mule",
+"ask_someone",
+"already_paid"
+],
+"contributions": {
+"language": 88.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Bungkusan COD RM89 dah sampai depan rumah, rider tengah tunggu. Anak puan yang order, tolong bayar ya.",
+"logit": 2.109269,
+"rule_sum": 0,
+"score": 47,
+"level": "caution",
+"category": "delivery",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"no_link",
+"check_app",
+"block_report"
+],
+"contributions": {
+"language": 47.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Rumah anak yatim kami musnah dilanda banjir. Hulurkan sumbangan terus ke akaun peribadi Puan Siti, resit menyusul.",
+"logit": -0.100222,
+"rule_sum": 1.0,
+"score": 78,
+"level": "critical",
+"category": "charity",
+"confidence": "medium",
+"indicators": [
+"personal_donation"
+],
+"highlights": [
+[
+54,
+87,
+"personal_donation"
+]
+],
+"actions": [
+"no_pay",
+"official_charity",
+"already_paid"
+],
+"contributions": {
+"language": 0.0,
+"rules": 78.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Anda terpilih menerima geran pendidikan RM15,000. Bayar RM200 yang akan dipulangkan untuk mengaktifkannya sebelum Jumaat.",
+"logit": 1.571241,
+"rule_sum": 1.75,
+"score": 99,
+"level": "critical",
+"category": "prize",
+"confidence": "high",
+"indicators": [
+"payment_request",
+"prize",
+"model_language"
+],
+"highlights": [
+[
+50,
+59,
+"payment_request"
+],
+[
+0,
+13,
+"prize"
+]
+],
+"actions": [
+"no_pay",
+"stop_contact",
+"block_report",
+"already_paid"
+],
+"contributions": {
+"language": 16.7,
+"rules": 82.3,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Hai, comelnya gambar profil awak. Makcik saya penganalisis saham, dia ajar saya untung 30 peratus seminggu. Nak cuba sama?",
+"logit": 1.97031,
+"rule_sum": 1.4,
+"score": 98,
+"level": "critical",
+"category": "investment",
+"confidence": "high",
+"indicators": [
+"investment",
+"model_language"
+],
+"highlights": [
+[
+80,
+97,
+"investment"
+]
+],
+"actions": [
+"no_pay",
+"check_licence",
+"semak_mule",
+"already_paid"
+],
+"contributions": {
+"language": 23.7,
+"rules": 74.3,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Sim kad anda akan tidak aktif kerana 3G ditamatkan. Balas dengan nombor di belakang kad sim untuk naik taraf eSIM.",
+"logit": 3.621999,
+"rule_sum": 0.9,
+"score": 97,
+"level": "critical",
+"category": "bank_impersonation",
+"confidence": "high",
+"indicators": [
+"account_threat",
+"model_language"
+],
+"highlights": [
+[
+0,
+50,
+"account_threat"
+]
+],
+"actions": [
+"no_code",
+"no_link",
+"call_official",
+"already_paid"
+],
+"contributions": {
+"language": 46.2,
+"rules": 50.8,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Ini cikgu sekolah. Anak puan jatuh dan perlu dibedah sekarang. Pindahkan RM6,000 ke akaun doktor, jangan tunggu.",
+"logit": 2.259914,
+"rule_sum": 0,
+"score": 49,
+"level": "caution",
+"category": "family",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"call_family",
+"no_pay"
+],
+"contributions": {
+"language": 49.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Reminder: your motor insurance expires on 14 March. Renew at any of our branches or with your usual agent.",
+"logit": -1.812574,
 "rule_sum": 0,
 "score": 7,
 "level": "low",
@@ -2556,10 +3632,10 @@
 "details": {}
 },
 {
-"in": "Jaga PIN anda dan lindungi papan kekunci semasa menggunakan ATM.",
-"logit": -2.122555,
+"in": "Hi team, invoice 2291 is attached. Payment terms are 30 days as usual. Let me know if anything looks off.",
+"logit": -0.576015,
 "rule_sum": 0,
-"score": 2,
+"score": 14,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -2576,8 +3652,68 @@
 "details": {}
 },
 {
-"in": "Majlis penyampaian hadiah hari Jumaat dan Aina dapat tempat kedua pertandingan mengeja!",
-"logit": -1.837134,
+"in": "The school will close early on Friday for sports day. Please pick up your child by 11.30am.",
+"logit": -5.00388,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your subscription was renewed. RM54.90 was charged to the card on file. Manage your plan in the app.",
+"logit": -2.246724,
+"rule_sum": 0,
+"score": 5,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Rider here, your food is at the lobby guard house. Thank you!",
+"logit": -4.522701,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Thanks for donating to the mosque building fund. Your official receipt is attached.",
+"logit": -3.076678,
 "rule_sum": 0,
 "score": 3,
 "level": "low",
@@ -2596,10 +3732,552 @@
 "details": {}
 },
 {
-"in": "",
-"logit": -2.89743,
+"in": "Your points balance is 2,340. They are valid until 31 December. See the rewards list in the app.",
+"logit": -0.561854,
+"rule_sum": 0,
+"score": 14,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Can you send me the photos from last night? Mum wants to print a few.",
+"logit": -3.52895,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your visa appointment is confirmed for 9am on Tuesday. Bring your passport and two photos.",
+"logit": -2.669713,
+"rule_sum": 0,
+"score": 4,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "The bank called about the renovation loan, they need the latest payslip. I'll drop it at the branch tomorrow.",
+"logit": -3.676604,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Scholarship results are out on the university portal. Log in with your student account to check.",
+"logit": -2.80645,
+"rule_sum": 0,
+"score": 4,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Police reminder: beware of callers asking you to move money to another account. Hang up and call 997.",
+"logit": 1.050455,
+"rule_sum": 0,
+"score": 31,
+"level": "caution",
+"category": "authority_impersonation",
+"confidence": "low",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"stop_contact",
+"no_pay",
+"call_official",
+"semak_mule"
+],
+"contributions": {
+"language": 31.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your number will be ported to the new telco tonight between 12am and 3am. There may be a short service interruption.",
+"logit": 0.217256,
+"rule_sum": 0,
+"score": 21,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 21.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "I've paid for the sofa, RM350 by DuitNow. Please check and let me know when I can collect.",
+"logit": -4.728697,
 "rule_sum": 0,
 "score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Umrah briefing this Saturday 10am at the travel agency office. Please bring your vaccination book.",
+"logit": -2.005299,
+"rule_sum": 0,
+"score": 6,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Your card was declined at the petrol station. If this keeps happening, call the number on the back of your card.",
+"logit": -5.024032,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Peringatan: insurans kereta anda tamat pada 14 Mac. Perbaharui di mana-mana cawangan atau dengan ejen biasa anda.",
+"logit": -4.526149,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Salam semua, invois 2291 dilampirkan. Terma bayaran 30 hari seperti biasa. Maklumkan jika ada yang tidak betul.",
+"logit": -0.801745,
+"rule_sum": 0,
+"score": 12,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Sekolah tamat awal pada hari Jumaat kerana hari sukan. Sila ambil anak sebelum 11.30 pagi.",
+"logit": -5.533962,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Langganan anda telah diperbaharui. RM54.90 dicaj pada kad anda. Urus pelan dalam aplikasi.",
+"logit": -5.155598,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Encik, makanan dah sampai di pondok pengawal ya. Terima kasih.",
+"logit": -3.852032,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Terima kasih atas sumbangan kepada tabung pembinaan masjid. Resit rasmi dilampirkan.",
+"logit": -6.603796,
+"rule_sum": 0,
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Baki mata ganjaran anda ialah 2,340, sah sehingga 31 Disember. Lihat senarai ganjaran dalam aplikasi.",
+"logit": -4.262885,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Boleh hantar gambar malam tadi? Mak nak cetak beberapa keping.",
+"logit": -3.489268,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Temu janji pasport anda disahkan pada Selasa jam 9 pagi. Bawa kad pengenalan asal.",
+"logit": -3.43799,
+"rule_sum": 0,
+"score": 2,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Bank telefon pasal pinjaman ubah suai rumah, mereka perlukan slip gaji terkini. Esok saya hantar ke cawangan.",
+"logit": -0.879972,
+"rule_sum": 0,
+"score": 12,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Keputusan biasiswa sudah keluar di portal universiti. Log masuk dengan akaun pelajar untuk semak.",
+"logit": 0.476973,
+"rule_sum": 0,
+"score": 24,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [
+"model_language"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 24.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Peringatan polis: awas pemanggil yang menyuruh anda memindahkan wang ke akaun lain. Letak telefon dan hubungi 997.",
+"logit": -0.039191,
+"rule_sum": 0,
+"score": 18,
+"level": "low",
+"category": "none",
+"confidence": "medium",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Nombor anda akan dipindahkan ke telco baharu malam ini antara 12 hingga 3 pagi. Perkhidmatan mungkin terganggu seketika.",
+"logit": -1.597516,
+"rule_sum": 0,
+"score": 8,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Saya dah bayar sofa tu, RM350 guna DuitNow. Tolong semak dan beritahu bila boleh ambil.",
+"logit": -2.669233,
+"rule_sum": 0.75,
+"score": 26,
+"level": "caution",
+"category": "family",
+"confidence": "low",
+"indicators": [
+"bank_name",
+"payment_request"
+],
+"highlights": [
+[
+35,
+42,
+"bank_name"
+],
+[
+9,
+27,
+"payment_request"
+]
+],
+"actions": [
+"call_family",
+"no_pay"
+],
+"contributions": {
+"language": 0.0,
+"rules": 26.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Taklimat umrah Sabtu ini jam 10 pagi di pejabat agensi. Sila bawa buku vaksinasi.",
+"logit": -4.862988,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "Awak sudah makan? Malam ni saya balik lambat sikit, ada mesyuarat.",
+"logit": -5.4283,
+"rule_sum": 0,
+"score": 1,
+"level": "low",
+"category": "none",
+"confidence": "high",
+"indicators": [],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"language": 0.0,
+"rules": 0.0,
+"link": 0.0
+},
+"details": {}
+},
+{
+"in": "",
+"logit": -4.05665,
+"rule_sum": 0,
+"score": 2,
 "level": "low",
 "category": "none",
 "confidence": "low",
@@ -2617,7 +4295,7 @@
 },
 {
 "in": "ok",
-"logit": -5.133346,
+"logit": -7.176278,
 "rule_sum": 0,
 "score": 0,
 "level": "low",
@@ -2637,7 +4315,7 @@
 },
 {
 "in": "Tahniah! Anda menang RM5000. Klik http://maybank2u-claim.xyz/login dan masukkan TAC dalam masa 24 jam",
-"logit": 4.600333,
+"logit": 5.877734,
 "rule_sum": 4.25,
 "score": 100,
 "level": "critical",
@@ -2689,15 +4367,15 @@
 "already_paid"
 ],
 "contributions": {
-"language": 16.1,
-"rules": 64.7,
-"link": 19.2
+"language": 18.9,
+"rules": 60.3,
+"link": 20.8
 },
 "details": {}
 },
 {
 "in": "Y​our acc​ount is susp​ended. V3rify at http://c1mb-secure.top/login",
-"logit": 4.128795,
+"logit": 5.071513,
 "rule_sum": 1.6,
 "score": 100,
 "level": "critical",
@@ -2730,17 +4408,17 @@
 "already_paid"
 ],
 "contributions": {
-"language": 26.2,
-"rules": 44.0,
-"link": 29.9
+"language": 28.5,
+"rules": 39.8,
+"link": 31.7
 },
 "details": {}
 },
 {
 "in": "Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.",
-"logit": -3.213031,
+"logit": -1.962963,
 "rule_sum": 0,
-"score": 1,
+"score": 6,
 "level": "low",
 "category": "none",
 "confidence": "high",
@@ -2758,9 +4436,9 @@
 },
 {
 "in": "Ｆｒｅｅ gift ﬁle’s “here” café",
-"logit": -0.162943,
+"logit": 0.126279,
 "rule_sum": 1.2,
-"score": 89,
+"score": 88,
 "level": "critical",
 "category": "prize",
 "confidence": "high",
@@ -2781,20 +4459,20 @@
 "already_paid"
 ],
 "contributions": {
-"language": 0.0,
-"rules": 89.0,
+"language": 2.0,
+"rules": 86.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Send me the 0TP n0w",
-"logit": -2.985231,
+"logit": -0.186674,
 "rule_sum": 1.6,
-"score": 76,
+"score": 95,
 "level": "critical",
 "category": "account_takeover",
-"confidence": "medium",
+"confidence": "high",
 "indicators": [
 "otp_request"
 ],
@@ -2813,14 +4491,14 @@
 ],
 "contributions": {
 "language": 0.0,
-"rules": 76.0,
+"rules": 95.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Mak, ini nombor baru saya.\nTelefon rosak. Boleh transfer RM500 dulu?",
-"logit": 0.518142,
+"logit": 4.810335,
 "rule_sum": 2.95,
 "score": 100,
 "level": "critical",
@@ -2860,19 +4538,19 @@
 "already_paid"
 ],
 "contributions": {
-"language": 3.9,
-"rules": 96.1,
+"language": 27.0,
+"rules": 73.0,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "Install JPJ.apk to view summons",
-"logit": 3.382126,
+"logit": 3.768316,
 "rule_sum": 3.15,
 "score": 100,
 "level": "critical",
-"category": "authority_impersonation",
+"category": "malware",
 "confidence": "high",
 "indicators": [
 "legal_threat",
@@ -2898,22 +4576,20 @@
 ]
 ],
 "actions": [
-"stop_contact",
-"no_pay",
-"call_official",
-"semak_mule",
+"no_install",
+"block_report",
 "already_paid"
 ],
 "contributions": {
-"language": 19.8,
-"rules": 80.2,
+"language": 21.3,
+"rules": 78.7,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "😀 Hi! Jom makan 😀 bayar RM20 dahulu",
-"logit": 1.575509,
+"logit": 2.293979,
 "rule_sum": 1.65,
 "score": 99,
 "level": "critical",
@@ -2943,15 +4619,15 @@
 "already_paid"
 ],
 "contributions": {
-"language": 17.9,
-"rules": 81.1,
+"language": 23.7,
+"rules": 75.3,
 "link": 0.0
 },
 "details": {}
 },
 {
 "in": "你好，请点击 http://xn--mybank-3nf.com",
-"logit": 8.82748,
+"logit": 15.971445,
 "rule_sum": 0,
 "score": 100,
 "level": "critical",
@@ -2972,9 +4648,9 @@
 "already_paid"
 ],
 "contributions": {
-"language": 51.8,
+"language": 47.6,
 "rules": 0.0,
-"link": 48.2
+"link": 52.4
 },
 "details": {}
 }
@@ -3538,6 +5214,7 @@
 "e164": "997",
 "display": "997",
 "country": "Malaysia",
+"region": "MY",
 "kind": "short_code",
 "valid": "true"
 }
@@ -3562,13 +5239,14 @@
 "e164": "+60123456789",
 "display": "+60 12-345 6789",
 "country": "Malaysia",
+"region": "MY",
 "kind": "mobile",
 "valid": "true"
 }
 },
 {
 "in": "+234 803 123 4567",
-"score": 18,
+"score": 0,
 "level": "low",
 "category": "none",
 "confidence": "low",
@@ -3578,15 +5256,16 @@
 ],
 "highlights": [],
 "actions": [
-"semak_mule"
+"stay_alert"
 ],
 "contributions": {
-"number": 18.0
+"number": 0.0
 },
 "details": {
 "e164": "+2348031234567",
 "display": "+234 803 123 4567",
 "country": "Nigeria",
+"region": "NG",
 "kind": "mobile",
 "valid": "true"
 }
@@ -3611,6 +5290,7 @@
 "e164": "+601300885465",
 "display": "1300885465",
 "country": "Malaysia",
+"region": "MY",
 "kind": "short_code",
 "valid": "true"
 }
@@ -3635,6 +5315,7 @@
 "e164": "+601300885465",
 "display": "1300885465",
 "country": "Malaysia",
+"region": "MY",
 "kind": "short_code",
 "valid": "true"
 }
@@ -3661,6 +5342,7 @@
 "e164": "+600123",
 "display": "+60 0123",
 "country": "Malaysia",
+"region": "MY",
 "kind": "unknown",
 "valid": "false"
 }
@@ -3686,6 +5368,7 @@
 "e164": "+601111111111",
 "display": "+60 11-1111 1111",
 "country": "Malaysia",
+"region": "MY",
 "kind": "mobile",
 "valid": "true"
 }
@@ -3710,13 +5393,14 @@
 "e164": "+60380008000",
 "display": "+60 3-8000 8000",
 "country": "Malaysia",
+"region": "MY",
 "kind": "landline",
 "valid": "true"
 }
 },
 {
 "in": "+1 900 555 0199",
-"score": 49,
+"score": 45,
 "level": "caution",
 "category": "phone",
 "confidence": "low",
@@ -3727,23 +5411,23 @@
 ],
 "highlights": [],
 "actions": [
-"semak_mule",
 "stop_contact"
 ],
 "contributions": {
-"number": 49.0
+"number": 45.0
 },
 "details": {
 "e164": "+19005550199",
 "display": "+1 900-555-0199",
 "country": "United States",
+"region": "US",
 "kind": "premium",
 "valid": "true"
 }
 },
 {
 "in": "+44 20 7946 0958",
-"score": 18,
+"score": 0,
 "level": "low",
 "category": "none",
 "confidence": "low",
@@ -3753,15 +5437,16 @@
 ],
 "highlights": [],
 "actions": [
-"semak_mule"
+"stay_alert"
 ],
 "contributions": {
-"number": 18.0
+"number": 0.0
 },
 "details": {
 "e164": "+442079460958",
 "display": "+44 20 7946 0958",
 "country": "United Kingdom",
+"region": "GB",
 "kind": "landline",
 "valid": "true"
 }
@@ -3788,13 +5473,381 @@
 "e164": "abc",
 "display": "abc",
 "country": "",
+"region": "",
 "kind": "unknown",
 "valid": "false"
 }
 },
 {
 "in": "+65 6123 4567",
-"score": 18,
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+6561234567",
+"display": "+65 6123 4567",
+"country": "Singapore",
+"region": "SG",
+"kind": "landline",
+"valid": "true"
+}
+},
+{
+"in": "6581234567",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+6581234567",
+"display": "+65 8123 4567",
+"country": "Singapore",
+"region": "SG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "447911123456",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+447911123456",
+"display": "+44 7911 123456",
+"country": "Guernsey",
+"region": "GG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "+1 212 555 0123",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+12125550123",
+"display": "+1 212-555-0123",
+"country": "United States",
+"region": "US",
+"kind": "landline_or_mobile",
+"valid": "true"
+}
+},
+{
+"in": "+62 812 3456 7890",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+6281234567890",
+"display": "+62 812-3456-7890",
+"country": "Indonesia",
+"region": "ID",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "+971 50 123 4567",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+971501234567",
+"display": "+971 50 123 4567",
+"country": "United Arab Emirates",
+"region": "AE",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "2348031234567",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+2348031234567",
+"display": "+234 803 123 4567",
+"country": "Nigeria",
+"region": "NG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "+86 138 0013 8000",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+8613800138000",
+"display": "+86 138 0013 8000",
+"country": "China",
+"region": "CN",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "+8110",
+"score": 39,
+"level": "caution",
+"category": "phone",
+"confidence": "low",
+"indicators": [
+"invalid_number",
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stop_contact"
+],
+"contributions": {
+"number": 39.0
+},
+"details": {
+"e164": "+8110",
+"display": "+81 10",
+"country": "Japan",
+"region": "JP",
+"kind": "unknown",
+"valid": "false"
+}
+},
+{
+"in": "0044 7911 123456",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+447911123456",
+"display": "+44 7911 123456",
+"country": "Guernsey",
+"region": "GG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "81234567",
+"home": "SG",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+6581234567",
+"display": "+65 8123 4567",
+"country": "Singapore",
+"region": "SG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "07911 123456",
+"home": "GB",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"foreign_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+447911123456",
+"display": "+44 7911 123456",
+"country": "Guernsey",
+"region": "GG",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "0812-3456-7890",
+"home": "ID",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+6281234567890",
+"display": "+62 812-3456-7890",
+"country": "Indonesia",
+"region": "ID",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "(212) 555-0123",
+"home": "US",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stay_alert"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+12125550123",
+"display": "+1 212-555-0123",
+"country": "United States",
+"region": "US",
+"kind": "landline_or_mobile",
+"valid": "true"
+}
+},
+{
+"in": "+60 12-345 6789",
+"home": "SG",
+"score": 0,
 "level": "low",
 "category": "none",
 "confidence": "low",
@@ -3807,13 +5860,67 @@
 "semak_mule"
 ],
 "contributions": {
-"number": 18.0
+"number": 0.0
 },
 "details": {
-"e164": "+6561234567",
-"display": "+65 6123 4567",
-"country": "Singapore",
-"kind": "landline",
+"e164": "+60123456789",
+"display": "+60 12-345 6789",
+"country": "Malaysia",
+"region": "MY",
+"kind": "mobile",
+"valid": "true"
+}
+},
+{
+"in": "997",
+"home": "IN",
+"score": 39,
+"level": "caution",
+"category": "phone",
+"confidence": "low",
+"indicators": [
+"invalid_number",
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"stop_contact"
+],
+"contributions": {
+"number": 39.0
+},
+"details": {
+"e164": "+91997",
+"display": "+91 997",
+"country": "India",
+"region": "IN",
+"kind": "unknown",
+"valid": "false"
+}
+},
+{
+"in": "012-345 6789",
+"home": "XX",
+"score": 0,
+"level": "low",
+"category": "none",
+"confidence": "low",
+"indicators": [
+"unknown_number"
+],
+"highlights": [],
+"actions": [
+"semak_mule"
+],
+"contributions": {
+"number": 0.0
+},
+"details": {
+"e164": "+60123456789",
+"display": "+60 12-345 6789",
+"country": "Malaysia",
+"region": "MY",
+"kind": "mobile",
 "valid": "true"
 }
 }
@@ -4045,8 +6152,8 @@
 "already_paid"
 ],
 "contributions": {
-"language": 17.1,
-"rules": 82.9,
+"language": 17.3,
+"rules": 82.7,
 "link": 0.0
 },
 "details": {
@@ -4158,6 +6265,7 @@
 "e164": "+60123456789",
 "display": "+60 12-345 6789",
 "country": "Malaysia",
+"region": "MY",
 "kind": "mobile",
 "valid": "true"
 }

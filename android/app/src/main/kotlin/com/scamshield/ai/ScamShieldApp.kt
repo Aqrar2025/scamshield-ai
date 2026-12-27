@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.guard.Guard
 import com.scamshield.ai.work.WorkScheduler
 import com.scamshield.engine.Analyzer
 import dagger.hilt.android.HiltAndroidApp
@@ -20,6 +21,7 @@ class ScamShieldApp : Application(), Configuration.Provider {
     @Inject lateinit var analyzer: Provider<Analyzer>
     @Inject lateinit var scans: Provider<ScanRepository>
     @Inject lateinit var scheduler: WorkScheduler
+    @Inject lateinit var guard: Provider<Guard>
     override val workManagerConfiguration get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
@@ -28,6 +30,7 @@ class ScamShieldApp : Application(), Configuration.Provider {
             analyzer.get()            // warm the model off the main thread so the first scan is instant
             scans.get().purgeUnsaved()
             scheduler.restore()
+            guard.get().restore()
         }
     }
 }

@@ -1,12 +1,12 @@
 package com.scamshield.ai
 
+import android.content.ContextWrapper
 import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.*
 import com.scamshield.ai.ui.components.merge
 import com.scamshield.ai.ui.screens.HistoryViewModel
-import com.scamshield.ai.ui.screens.AuthStep
-import com.scamshield.ai.ui.screens.AuthViewModel
+import com.scamshield.ai.ui.screens.ImageText
 import com.scamshield.ai.ui.screens.ScanViewModel
-import com.scamshield.ai.data.remote.ApiProvider
 import com.scamshield.engine.Analyzer
 import com.scamshield.engine.Highlight
 import kotlinx.coroutines.Dispatchers
@@ -15,10 +15,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.*
 import kotlinx.coroutines.withTimeout
-import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
 import org.junit.*
 import org.junit.Assert.*
 import java.io.IOException
@@ -27,34 +25,44 @@ import java.io.IOException
 class ViewModelTest {
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun reset() = Dispatchers.resetMain()
+    private val engine = Analyzer()
+    private fun scanner(s: Settings, dao: FakeScanDao = FakeScanDao(), remote: RemoteAnalyzer = FakeRemote { _, _ -> throw IOException() }) = FakeStore(s).let { ScanViewModel(ScanRepository(dao, FakeAlertDao(), FakeCrypto(), it, remote, engine), ImageText(ContextWrapper(null)), it, engine) }
 
-    @Test fun inputTypeIsDetected() { for ((t, k) in mapOf("https://a.com/x" to ScanType.URL, "maybank2u-my.top" to ScanType.URL, "+60 12-345 6789" to ScanType.PHONE, "012-3456789" to ScanType.PHONE, "Hi mum" to ScanType.MESSAGE, "Klik https://a.com sekarang" to ScanType.MESSAGE, "482913" to ScanType.MESSAGE)) assertEquals(t, k, ScanViewModel.detect(t)) }
+    @Test fun inputTypeIsDetected() {
+        for ((t, k) in mapOf("https://a.com/x" to ScanType.URL, "maybank2u-my.top" to ScanType.URL, "a.com, b.my" to ScanType.URL, "+60 12-345 6789" to ScanType.PHONE, "012-3456789" to ScanType.PHONE, "+65 6123 4567, +44 7911 123456" to ScanType.PHONE,
+            "Hi mum" to ScanType.MESSAGE, "Klik https://a.com sekarang" to ScanType.MESSAGE, "482913" to ScanType.MESSAGE, "ok, thanks" to ScanType.MESSAGE)) assertEquals(t, k, ScanViewModel.detect(t))
+    }
     @Test fun overlappingHighlightsMerge() = assertEquals(listOf(0 to 8, 10 to 12), merge(listOf(Highlight(3, 8, "b"), Highlight(0, 5, "a"), Highlight(10, 12, "c"))))
 
+    @Test fun severalLinksGiveSeveralResults() = runBlocking {
+        val vm = scanner(Settings()); vm.text("a.example.com, http://maybank2u-my.top/pay"); vm.run(ScanType.URL)
+        withTimeout(20_000) { assertEquals(2, vm.state.first { it.done != null }.done!!.size) }
+        vm.opened(); vm.text((1..21).joinToString(",") { "a$it.com" }); vm.run(ScanType.URL); assertEquals(R.string.err_many, withTimeout(5_000) { vm.state.first { it.error != null } }.error)
+    }
+    @Test fun afterAServerFailureLinksAreNotCheckedOnThePhone() = runBlocking {
+        val s = Settings(mode = ScanMode.SERVER, serverUrl = "https://x/", uploadConsent = true); val dao = FakeScanDao(); val vm = scanner(s, dao)
+        vm.text("https://a.example.com"); vm.run(ScanType.URL); val f = withTimeout(20_000) { vm.state.first { it.failed } }; assertEquals(R.string.srv_offline, f.error); assertFalse(f.canUsePhone); assertTrue(dao.rows.value.isEmpty())
+        vm.text("Hi mum, are you home yet tonight?"); vm.run(ScanType.MESSAGE); assertTrue(withTimeout(20_000) { vm.state.first { it.failed } }.canUsePhone)
+        vm.run(ScanType.MESSAGE, onPhone = true); withTimeout(20_000) { assertEquals(1, vm.state.first { it.done != null }.done!!.size) }
+    }
+
     @Test fun historySearchAndDelete() = runBlocking {
-        val repo = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), FakeStore(Settings(autoSave = true)), FakeRemote { _, _ -> throw IOException() }, Analyzer()); val vm = HistoryViewModel(repo, Analyzer())
+        val repo = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), FakeStore(Settings(autoSave = true)), FakeRemote { _, _ -> throw IOException() }, engine); val vm = HistoryViewModel(repo, engine)
         val a = repo.analyze(ScanType.MESSAGE, "Hello mum"); repo.analyze(ScanType.PHONE, "0123456789")
         withTimeout(10_000) { vm.state.first { it.total == 2 }; vm.query("mum"); assertEquals(a.id, vm.state.first { it.query == "mum" && it.items.size == 1 }.items.single().id); vm.query(""); vm.delete(a.id); vm.state.first { it.total == 1 }; vm.deleteAll(); vm.state.first { it.total == 0 } }; Unit
     }
 
-    @Test fun signInValidatesThenStoresSession() = runBlocking {
+    @Test fun requestsMatchTheServer() = runBlocking {
         MockWebServer().use { s ->
-            s.enqueue(MockResponse().setResponseCode(401).setBody("{}")); s.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""{"access_token":"A","refresh_token":"R","email_verified":true,"display_name":"Aina"}"""))
-            val store = FakeStore(Settings(cloudUrl = s.url("/").toString())); val vm = AuthViewModel(AccountRepository(ApiProvider(store), store), store)
-            vm.edit { it.copy(email = "nope", password = "x") }; vm.submit(); withTimeout(10_000) { assertEquals(R.string.ae_email, vm.state.first { it.error != null }.error) }; assertEquals(0, s.requestCount)
-            vm.edit { it.copy(email = "a@b.my", password = "wrong") }; vm.submit(); withTimeout(10_000) { assertEquals(R.string.ae_login, vm.state.first { it.error != null }.error) }
-            vm.submit(); withTimeout(10_000) { vm.state.first { it.done } }; assertEquals("A", store.session.value!!.access); assertEquals(AuthStep.LOGIN, vm.state.value.step)
+            val json = { b: String -> MockResponse().setHeader("Content-Type", "application/json").setBody(b) }
+            s.enqueue(json("""{"message":"ok"}""")); s.enqueue(json("""{"status":"ok","scamai":"active","adapters":[{"id":"bnm_fca","name":"BNM","access":"open_data","status":"active","records":12}],"new_field":1}""")); s.enqueue(MockResponse().setResponseCode(429))
+            val api = ApiProvider(); val url = s.url("/").toString()
+            api.plain(url).report(ReportRequest("install-id-for-tests-0001", "url", "https://a.com", "phishing", "")); assertEquals("""{"install_id":"install-id-for-tests-0001","kind":"url","value":"https://a.com","category":"phishing","note":""}""", s.takeRequest().body.readUtf8())
+            assertEquals("active", api.plain(url).status().scamai); s.takeRequest()
+            val st = FakeStore(Settings(mode = ScanMode.SERVER, serverUrl = url, uploadConsent = true)); val repo = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), st, RetrofitAnalyzer(api), engine)
+            try { repo.analyze(ScanType.URL, "https://a.com"); fail() } catch (e: ServerException) { assertEquals(ServerException.Kind.BUSY, e.kind) }
+            assertEquals("""{"content":"https://a.com","language":"en","home":"MY"}""", s.takeRequest().body.readUtf8())
         }
     }
-
-    @Test fun expiredTokenIsRefreshedOnce() = runBlocking {
-        MockWebServer().use { s ->
-            s.dispatcher = object : Dispatcher() { override fun dispatch(r: RecordedRequest) = when {
-                r.path!!.endsWith("/refresh") -> MockResponse().setHeader("Content-Type", "application/json").setBody("""{"access_token":"new","refresh_token":"R2","email_verified":true}""")
-                r.getHeader("Authorization") == "Bearer new" -> MockResponse().setHeader("Content-Type", "application/json").setBody("""{"message":"ok"}"""); else -> MockResponse().setResponseCode(401) } }
-            val store = FakeStore().apply { session.value = Session("a@b.my", "Aina", "old", "R1", true) }
-            assertEquals("ok", ApiProvider(store).authed(s.url("/").toString()).deleteScans().message); assertEquals("new", store.session.value!!.access); assertEquals("R2", store.session.value!!.refresh); assertEquals("Aina", store.session.value!!.name)
-        }
-    }
-    @Test fun addressesAreNormalised() { val a = ApiProvider(FakeStore()); assertEquals("https://pi.local/", a.normalise("pi.local")); assertEquals("http://10.0.2.2:8000/", a.normalise(" http://10.0.2.2:8000 ")); assertNull(a.normalise("")); assertNull(a.normalise("ht!tp://")) }
+    @Test fun addressesAreNormalised() { val a = ApiProvider(); assertEquals("https://shield.example.my/", a.normalise("shield.example.my")); assertEquals("http://10.0.2.2:8000/", a.normalise(" http://10.0.2.2:8000 ")); assertNull(a.normalise("")); assertNull(a.normalise("ht!tp://")) }
 }

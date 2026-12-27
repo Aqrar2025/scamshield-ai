@@ -1,5 +1,987 @@
 {
- "version": "1.0.0",
+ "version": "2.0.0",
+ "countries": {
+  "AC": {
+   "en": "Ascension Island",
+   "ms": "Pulau Ascension"
+  },
+  "AD": {
+   "en": "Andorra",
+   "ms": "Andorra"
+  },
+  "AE": {
+   "en": "United Arab Emirates",
+   "ms": "Emiriah Arab Bersatu"
+  },
+  "AF": {
+   "en": "Afghanistan",
+   "ms": "Afghanistan"
+  },
+  "AG": {
+   "en": "Antigua & Barbuda",
+   "ms": "Antigua dan Barbuda"
+  },
+  "AI": {
+   "en": "Anguilla",
+   "ms": "Anguilla"
+  },
+  "AL": {
+   "en": "Albania",
+   "ms": "Albania"
+  },
+  "AM": {
+   "en": "Armenia",
+   "ms": "Armenia"
+  },
+  "AO": {
+   "en": "Angola",
+   "ms": "Angola"
+  },
+  "AR": {
+   "en": "Argentina",
+   "ms": "Argentina"
+  },
+  "AS": {
+   "en": "American Samoa",
+   "ms": "Samoa Amerika"
+  },
+  "AT": {
+   "en": "Austria",
+   "ms": "Austria"
+  },
+  "AU": {
+   "en": "Australia",
+   "ms": "Australia"
+  },
+  "AW": {
+   "en": "Aruba",
+   "ms": "Aruba"
+  },
+  "AX": {
+   "en": "Åland Islands",
+   "ms": "Kepulauan Aland"
+  },
+  "AZ": {
+   "en": "Azerbaijan",
+   "ms": "Azerbaijan"
+  },
+  "BA": {
+   "en": "Bosnia & Herzegovina",
+   "ms": "Bosnia dan Herzegovina"
+  },
+  "BB": {
+   "en": "Barbados",
+   "ms": "Barbados"
+  },
+  "BD": {
+   "en": "Bangladesh",
+   "ms": "Bangladesh"
+  },
+  "BE": {
+   "en": "Belgium",
+   "ms": "Belgium"
+  },
+  "BF": {
+   "en": "Burkina Faso",
+   "ms": "Burkina Faso"
+  },
+  "BG": {
+   "en": "Bulgaria",
+   "ms": "Bulgaria"
+  },
+  "BH": {
+   "en": "Bahrain",
+   "ms": "Bahrain"
+  },
+  "BI": {
+   "en": "Burundi",
+   "ms": "Burundi"
+  },
+  "BJ": {
+   "en": "Benin",
+   "ms": "Benin"
+  },
+  "BL": {
+   "en": "St. Barthélemy",
+   "ms": "St. Barthelemy"
+  },
+  "BM": {
+   "en": "Bermuda",
+   "ms": "Bermuda"
+  },
+  "BN": {
+   "en": "Brunei",
+   "ms": "Brunei"
+  },
+  "BO": {
+   "en": "Bolivia",
+   "ms": "Bolivia"
+  },
+  "BQ": {
+   "en": "Caribbean Netherlands",
+   "ms": "Belanda Caribbean"
+  },
+  "BR": {
+   "en": "Brazil",
+   "ms": "Brazil"
+  },
+  "BS": {
+   "en": "Bahamas",
+   "ms": "Bahamas"
+  },
+  "BT": {
+   "en": "Bhutan",
+   "ms": "Bhutan"
+  },
+  "BW": {
+   "en": "Botswana",
+   "ms": "Botswana"
+  },
+  "BY": {
+   "en": "Belarus",
+   "ms": "Belarus"
+  },
+  "BZ": {
+   "en": "Belize",
+   "ms": "Belize"
+  },
+  "CA": {
+   "en": "Canada",
+   "ms": "Kanada"
+  },
+  "CC": {
+   "en": "Cocos (Keeling) Islands",
+   "ms": "Kepulauan Cocos (Keeling)"
+  },
+  "CD": {
+   "en": "DR Congo",
+   "ms": "DR Congo"
+  },
+  "CF": {
+   "en": "Central African Republic",
+   "ms": "Republik Afrika Tengah"
+  },
+  "CG": {
+   "en": "Congo",
+   "ms": "Congo"
+  },
+  "CH": {
+   "en": "Switzerland",
+   "ms": "Switzerland"
+  },
+  "CI": {
+   "en": "Côte d’Ivoire",
+   "ms": "Cote d’Ivoire"
+  },
+  "CK": {
+   "en": "Cook Islands",
+   "ms": "Kepulauan Cook"
+  },
+  "CL": {
+   "en": "Chile",
+   "ms": "Chile"
+  },
+  "CM": {
+   "en": "Cameroon",
+   "ms": "Cameroon"
+  },
+  "CN": {
+   "en": "China",
+   "ms": "China"
+  },
+  "CO": {
+   "en": "Colombia",
+   "ms": "Colombia"
+  },
+  "CR": {
+   "en": "Costa Rica",
+   "ms": "Costa Rica"
+  },
+  "CU": {
+   "en": "Cuba",
+   "ms": "Cuba"
+  },
+  "CV": {
+   "en": "Cape Verde",
+   "ms": "Cape Verde"
+  },
+  "CW": {
+   "en": "Curaçao",
+   "ms": "Curacao"
+  },
+  "CX": {
+   "en": "Christmas Island",
+   "ms": "Pulau Krismas"
+  },
+  "CY": {
+   "en": "Cyprus",
+   "ms": "Cyprus"
+  },
+  "CZ": {
+   "en": "Czechia",
+   "ms": "Czechia"
+  },
+  "DE": {
+   "en": "Germany",
+   "ms": "Jerman"
+  },
+  "DJ": {
+   "en": "Djibouti",
+   "ms": "Djibouti"
+  },
+  "DK": {
+   "en": "Denmark",
+   "ms": "Denmark"
+  },
+  "DM": {
+   "en": "Dominica",
+   "ms": "Dominica"
+  },
+  "DO": {
+   "en": "Dominican Republic",
+   "ms": "Republik Dominica"
+  },
+  "DZ": {
+   "en": "Algeria",
+   "ms": "Algeria"
+  },
+  "EC": {
+   "en": "Ecuador",
+   "ms": "Ecuador"
+  },
+  "EE": {
+   "en": "Estonia",
+   "ms": "Estonia"
+  },
+  "EG": {
+   "en": "Egypt",
+   "ms": "Mesir"
+  },
+  "EH": {
+   "en": "Western Sahara",
+   "ms": "Sahara Barat"
+  },
+  "ER": {
+   "en": "Eritrea",
+   "ms": "Eritrea"
+  },
+  "ES": {
+   "en": "Spain",
+   "ms": "Sepanyol"
+  },
+  "ET": {
+   "en": "Ethiopia",
+   "ms": "Ethiopia"
+  },
+  "FI": {
+   "en": "Finland",
+   "ms": "Finland"
+  },
+  "FJ": {
+   "en": "Fiji",
+   "ms": "Fiji"
+  },
+  "FK": {
+   "en": "Falkland Islands",
+   "ms": "Kepulauan Falkland"
+  },
+  "FM": {
+   "en": "Micronesia",
+   "ms": "Micronesia"
+  },
+  "FO": {
+   "en": "Faroe Islands",
+   "ms": "Kepulauan Faroe"
+  },
+  "FR": {
+   "en": "France",
+   "ms": "Perancis"
+  },
+  "GA": {
+   "en": "Gabon",
+   "ms": "Gabon"
+  },
+  "GB": {
+   "en": "United Kingdom",
+   "ms": "United Kingdom"
+  },
+  "GD": {
+   "en": "Grenada",
+   "ms": "Grenada"
+  },
+  "GE": {
+   "en": "Georgia",
+   "ms": "Georgia"
+  },
+  "GF": {
+   "en": "French Guiana",
+   "ms": "Guiana Perancis"
+  },
+  "GG": {
+   "en": "Guernsey",
+   "ms": "Guernsey"
+  },
+  "GH": {
+   "en": "Ghana",
+   "ms": "Ghana"
+  },
+  "GI": {
+   "en": "Gibraltar",
+   "ms": "Gibraltar"
+  },
+  "GL": {
+   "en": "Greenland",
+   "ms": "Greenland"
+  },
+  "GM": {
+   "en": "Gambia",
+   "ms": "Gambia"
+  },
+  "GN": {
+   "en": "Guinea",
+   "ms": "Guinea"
+  },
+  "GP": {
+   "en": "Guadeloupe",
+   "ms": "Guadeloupe"
+  },
+  "GQ": {
+   "en": "Equatorial Guinea",
+   "ms": "Guinea Khatulistiwa"
+  },
+  "GR": {
+   "en": "Greece",
+   "ms": "Greece"
+  },
+  "GT": {
+   "en": "Guatemala",
+   "ms": "Guatemala"
+  },
+  "GU": {
+   "en": "Guam",
+   "ms": "Guam"
+  },
+  "GW": {
+   "en": "Guinea-Bissau",
+   "ms": "Guinea Bissau"
+  },
+  "GY": {
+   "en": "Guyana",
+   "ms": "Guyana"
+  },
+  "HK": {
+   "en": "Hong Kong",
+   "ms": "Hong Kong"
+  },
+  "HN": {
+   "en": "Honduras",
+   "ms": "Honduras"
+  },
+  "HR": {
+   "en": "Croatia",
+   "ms": "Croatia"
+  },
+  "HT": {
+   "en": "Haiti",
+   "ms": "Haiti"
+  },
+  "HU": {
+   "en": "Hungary",
+   "ms": "Hungary"
+  },
+  "ID": {
+   "en": "Indonesia",
+   "ms": "Indonesia"
+  },
+  "IE": {
+   "en": "Ireland",
+   "ms": "Ireland"
+  },
+  "IL": {
+   "en": "Israel",
+   "ms": "Israel"
+  },
+  "IM": {
+   "en": "Isle of Man",
+   "ms": "Isle of Man"
+  },
+  "IN": {
+   "en": "India",
+   "ms": "India"
+  },
+  "IO": {
+   "en": "British Indian Ocean Territory",
+   "ms": "Wilayah Lautan Hindi British"
+  },
+  "IQ": {
+   "en": "Iraq",
+   "ms": "Iraq"
+  },
+  "IR": {
+   "en": "Iran",
+   "ms": "Iran"
+  },
+  "IS": {
+   "en": "Iceland",
+   "ms": "Iceland"
+  },
+  "IT": {
+   "en": "Italy",
+   "ms": "Itali"
+  },
+  "JE": {
+   "en": "Jersey",
+   "ms": "Jersey"
+  },
+  "JM": {
+   "en": "Jamaica",
+   "ms": "Jamaica"
+  },
+  "JO": {
+   "en": "Jordan",
+   "ms": "Jordan"
+  },
+  "JP": {
+   "en": "Japan",
+   "ms": "Jepun"
+  },
+  "KE": {
+   "en": "Kenya",
+   "ms": "Kenya"
+  },
+  "KG": {
+   "en": "Kyrgyzstan",
+   "ms": "Kyrgyzstan"
+  },
+  "KH": {
+   "en": "Cambodia",
+   "ms": "Kemboja"
+  },
+  "KI": {
+   "en": "Kiribati",
+   "ms": "Kiribati"
+  },
+  "KM": {
+   "en": "Comoros",
+   "ms": "Comoros"
+  },
+  "KN": {
+   "en": "St. Kitts & Nevis",
+   "ms": "Saint Kitts dan Nevis"
+  },
+  "KP": {
+   "en": "North Korea",
+   "ms": "Korea Utara"
+  },
+  "KR": {
+   "en": "South Korea",
+   "ms": "Korea Selatan"
+  },
+  "KW": {
+   "en": "Kuwait",
+   "ms": "Kuwait"
+  },
+  "KY": {
+   "en": "Cayman Islands",
+   "ms": "Kepulauan Cayman"
+  },
+  "KZ": {
+   "en": "Kazakhstan",
+   "ms": "Kazakhstan"
+  },
+  "LA": {
+   "en": "Laos",
+   "ms": "Laos"
+  },
+  "LB": {
+   "en": "Lebanon",
+   "ms": "Lubnan"
+  },
+  "LC": {
+   "en": "St. Lucia",
+   "ms": "Saint Lucia"
+  },
+  "LI": {
+   "en": "Liechtenstein",
+   "ms": "Liechtenstein"
+  },
+  "LK": {
+   "en": "Sri Lanka",
+   "ms": "Sri Lanka"
+  },
+  "LR": {
+   "en": "Liberia",
+   "ms": "Liberia"
+  },
+  "LS": {
+   "en": "Lesotho",
+   "ms": "Lesotho"
+  },
+  "LT": {
+   "en": "Lithuania",
+   "ms": "Lithuania"
+  },
+  "LU": {
+   "en": "Luxembourg",
+   "ms": "Luxembourg"
+  },
+  "LV": {
+   "en": "Latvia",
+   "ms": "Latvia"
+  },
+  "LY": {
+   "en": "Libya",
+   "ms": "Libya"
+  },
+  "MA": {
+   "en": "Morocco",
+   "ms": "Maghribi"
+  },
+  "MC": {
+   "en": "Monaco",
+   "ms": "Monaco"
+  },
+  "MD": {
+   "en": "Moldova",
+   "ms": "Moldova"
+  },
+  "ME": {
+   "en": "Montenegro",
+   "ms": "Montenegro"
+  },
+  "MF": {
+   "en": "St. Martin",
+   "ms": "Saint Martin"
+  },
+  "MG": {
+   "en": "Madagascar",
+   "ms": "Madagaskar"
+  },
+  "MH": {
+   "en": "Marshall Islands",
+   "ms": "Kepulauan Marshall"
+  },
+  "MK": {
+   "en": "North Macedonia",
+   "ms": "Macedonia Utara"
+  },
+  "ML": {
+   "en": "Mali",
+   "ms": "Mali"
+  },
+  "MM": {
+   "en": "Myanmar",
+   "ms": "Myanmar"
+  },
+  "MN": {
+   "en": "Mongolia",
+   "ms": "Mongolia"
+  },
+  "MO": {
+   "en": "Macau",
+   "ms": "Macau"
+  },
+  "MP": {
+   "en": "Northern Mariana Islands",
+   "ms": "Kepulauan Mariana Utara"
+  },
+  "MQ": {
+   "en": "Martinique",
+   "ms": "Martinique"
+  },
+  "MR": {
+   "en": "Mauritania",
+   "ms": "Mauritania"
+  },
+  "MS": {
+   "en": "Montserrat",
+   "ms": "Montserrat"
+  },
+  "MT": {
+   "en": "Malta",
+   "ms": "Malta"
+  },
+  "MU": {
+   "en": "Mauritius",
+   "ms": "Mauritius"
+  },
+  "MV": {
+   "en": "Maldives",
+   "ms": "Maldives"
+  },
+  "MW": {
+   "en": "Malawi",
+   "ms": "Malawi"
+  },
+  "MX": {
+   "en": "Mexico",
+   "ms": "Mexico"
+  },
+  "MY": {
+   "en": "Malaysia",
+   "ms": "Malaysia"
+  },
+  "MZ": {
+   "en": "Mozambique",
+   "ms": "Mozambique"
+  },
+  "NA": {
+   "en": "Namibia",
+   "ms": "Namibia"
+  },
+  "NC": {
+   "en": "New Caledonia",
+   "ms": "New Caledonia"
+  },
+  "NE": {
+   "en": "Niger",
+   "ms": "Niger"
+  },
+  "NF": {
+   "en": "Norfolk Island",
+   "ms": "Pulau Norfolk"
+  },
+  "NG": {
+   "en": "Nigeria",
+   "ms": "Nigeria"
+  },
+  "NI": {
+   "en": "Nicaragua",
+   "ms": "Nicaragua"
+  },
+  "NL": {
+   "en": "Netherlands",
+   "ms": "Belanda"
+  },
+  "NO": {
+   "en": "Norway",
+   "ms": "Norway"
+  },
+  "NP": {
+   "en": "Nepal",
+   "ms": "Nepal"
+  },
+  "NR": {
+   "en": "Nauru",
+   "ms": "Nauru"
+  },
+  "NU": {
+   "en": "Niue",
+   "ms": "Niue"
+  },
+  "NZ": {
+   "en": "New Zealand",
+   "ms": "New Zealand"
+  },
+  "OM": {
+   "en": "Oman",
+   "ms": "Oman"
+  },
+  "PA": {
+   "en": "Panama",
+   "ms": "Panama"
+  },
+  "PE": {
+   "en": "Peru",
+   "ms": "Peru"
+  },
+  "PF": {
+   "en": "French Polynesia",
+   "ms": "Polinesia Perancis"
+  },
+  "PG": {
+   "en": "Papua New Guinea",
+   "ms": "Papua New Guinea"
+  },
+  "PH": {
+   "en": "Philippines",
+   "ms": "Filipina"
+  },
+  "PK": {
+   "en": "Pakistan",
+   "ms": "Pakistan"
+  },
+  "PL": {
+   "en": "Poland",
+   "ms": "Poland"
+  },
+  "PM": {
+   "en": "St. Pierre & Miquelon",
+   "ms": "Saint Pierre dan Miquelon"
+  },
+  "PR": {
+   "en": "Puerto Rico",
+   "ms": "Puerto Rico"
+  },
+  "PS": {
+   "en": "Palestinian Territories",
+   "ms": "Wilayah Palestin"
+  },
+  "PT": {
+   "en": "Portugal",
+   "ms": "Portugal"
+  },
+  "PW": {
+   "en": "Palau",
+   "ms": "Palau"
+  },
+  "PY": {
+   "en": "Paraguay",
+   "ms": "Paraguay"
+  },
+  "QA": {
+   "en": "Qatar",
+   "ms": "Qatar"
+  },
+  "RE": {
+   "en": "Réunion",
+   "ms": "Reunion"
+  },
+  "RO": {
+   "en": "Romania",
+   "ms": "Romania"
+  },
+  "RS": {
+   "en": "Serbia",
+   "ms": "Serbia"
+  },
+  "RU": {
+   "en": "Russia",
+   "ms": "Rusia"
+  },
+  "RW": {
+   "en": "Rwanda",
+   "ms": "Rwanda"
+  },
+  "SA": {
+   "en": "Saudi Arabia",
+   "ms": "Arab Saudi"
+  },
+  "SB": {
+   "en": "Solomon Islands",
+   "ms": "Kepulauan Solomon"
+  },
+  "SC": {
+   "en": "Seychelles",
+   "ms": "Seychelles"
+  },
+  "SD": {
+   "en": "Sudan",
+   "ms": "Sudan"
+  },
+  "SE": {
+   "en": "Sweden",
+   "ms": "Sweden"
+  },
+  "SG": {
+   "en": "Singapore",
+   "ms": "Singapura"
+  },
+  "SH": {
+   "en": "St. Helena",
+   "ms": "Saint Helena"
+  },
+  "SI": {
+   "en": "Slovenia",
+   "ms": "Slovenia"
+  },
+  "SJ": {
+   "en": "Svalbard & Jan Mayen",
+   "ms": "Svalbard dan Jan Mayen"
+  },
+  "SK": {
+   "en": "Slovakia",
+   "ms": "Slovakia"
+  },
+  "SL": {
+   "en": "Sierra Leone",
+   "ms": "Sierra Leone"
+  },
+  "SM": {
+   "en": "San Marino",
+   "ms": "San Marino"
+  },
+  "SN": {
+   "en": "Senegal",
+   "ms": "Senegal"
+  },
+  "SO": {
+   "en": "Somalia",
+   "ms": "Somalia"
+  },
+  "SR": {
+   "en": "Suriname",
+   "ms": "Surinam"
+  },
+  "SS": {
+   "en": "South Sudan",
+   "ms": "Sudan Selatan"
+  },
+  "ST": {
+   "en": "São Tomé & Príncipe",
+   "ms": "Sao Tome dan Principe"
+  },
+  "SV": {
+   "en": "El Salvador",
+   "ms": "El Salvador"
+  },
+  "SX": {
+   "en": "Sint Maarten",
+   "ms": "Sint Maarten"
+  },
+  "SY": {
+   "en": "Syria",
+   "ms": "Syria"
+  },
+  "SZ": {
+   "en": "Eswatini",
+   "ms": "Eswatini"
+  },
+  "TA": {
+   "en": "Tristan da Cunha",
+   "ms": "Tristan da Cunha"
+  },
+  "TC": {
+   "en": "Turks & Caicos Islands",
+   "ms": "Kepulauan Turks dan Caicos"
+  },
+  "TD": {
+   "en": "Chad",
+   "ms": "Chad"
+  },
+  "TG": {
+   "en": "Togo",
+   "ms": "Togo"
+  },
+  "TH": {
+   "en": "Thailand",
+   "ms": "Thailand"
+  },
+  "TJ": {
+   "en": "Tajikistan",
+   "ms": "Tajikistan"
+  },
+  "TK": {
+   "en": "Tokelau",
+   "ms": "Tokelau"
+  },
+  "TL": {
+   "en": "Timor-Leste",
+   "ms": "Timor-Leste"
+  },
+  "TM": {
+   "en": "Turkmenistan",
+   "ms": "Turkmenistan"
+  },
+  "TN": {
+   "en": "Tunisia",
+   "ms": "Tunisia"
+  },
+  "TO": {
+   "en": "Tonga",
+   "ms": "Tonga"
+  },
+  "TR": {
+   "en": "Türkiye",
+   "ms": "Turkiye"
+  },
+  "TT": {
+   "en": "Trinidad & Tobago",
+   "ms": "Trinidad dan Tobago"
+  },
+  "TV": {
+   "en": "Tuvalu",
+   "ms": "Tuvalu"
+  },
+  "TW": {
+   "en": "Taiwan",
+   "ms": "Taiwan"
+  },
+  "TZ": {
+   "en": "Tanzania",
+   "ms": "Tanzania"
+  },
+  "UA": {
+   "en": "Ukraine",
+   "ms": "Ukraine"
+  },
+  "UG": {
+   "en": "Uganda",
+   "ms": "Uganda"
+  },
+  "US": {
+   "en": "United States",
+   "ms": "Amerika Syarikat"
+  },
+  "UY": {
+   "en": "Uruguay",
+   "ms": "Uruguay"
+  },
+  "UZ": {
+   "en": "Uzbekistan",
+   "ms": "Uzbekistan"
+  },
+  "VA": {
+   "en": "Vatican City",
+   "ms": "Kota Vatican"
+  },
+  "VC": {
+   "en": "St. Vincent & Grenadines",
+   "ms": "Saint Vincent dan Grenadines"
+  },
+  "VE": {
+   "en": "Venezuela",
+   "ms": "Venezuela"
+  },
+  "VG": {
+   "en": "British Virgin Islands",
+   "ms": "Kepulauan Virgin British"
+  },
+  "VI": {
+   "en": "U.S. Virgin Islands",
+   "ms": "Kepulauan Virgin A.S."
+  },
+  "VN": {
+   "en": "Vietnam",
+   "ms": "Vietnam"
+  },
+  "VU": {
+   "en": "Vanuatu",
+   "ms": "Vanuatu"
+  },
+  "WF": {
+   "en": "Wallis & Futuna",
+   "ms": "Wallis dan Futuna"
+  },
+  "WS": {
+   "en": "Samoa",
+   "ms": "Samoa"
+  },
+  "XK": {
+   "en": "Kosovo",
+   "ms": "Kosovo"
+  },
+  "YE": {
+   "en": "Yemen",
+   "ms": "Yaman"
+  },
+  "YT": {
+   "en": "Mayotte",
+   "ms": "Mayotte"
+  },
+  "ZA": {
+   "en": "South Africa",
+   "ms": "Afrika Selatan"
+  },
+  "ZM": {
+   "en": "Zambia",
+   "ms": "Zambia"
+  },
+  "ZW": {
+   "en": "Zimbabwe",
+   "ms": "Zimbabwe"
+  }
+ },
  "thresholds": {
   "caution": 25,
   "high": 50,
@@ -447,8 +1429,8 @@
    ],
    "suppress": [],
    "title": {
-    "en": "Wants you to install an app outside Google Play",
-    "ms": "Mahu anda memasang aplikasi di luar Google Play"
+    "en": "Wants you to install an app from an untrusted source",
+    "ms": "Mahu anda memasang aplikasi daripada sumber tidak dipercayai"
    },
    "why": {
     "en": "APK files sent by chat are a common way to read your SMS and steal OTPs.",
@@ -612,6 +1594,202 @@
     "en": "Moving to a private chat takes you away from platforms that filter scams.",
     "ms": "Berpindah ke chat peribadi menjauhkan anda daripada platform yang menapis penipuan."
    }
+  },
+  {
+   "id": "extortion",
+   "contextOnly": false,
+   "weight": 1.9,
+   "categories": {
+    "extortion": 1.0
+   },
+   "patterns": [
+    "\\b(?:video|clip|photos?|pictures?|images?|recording|nudes?)\\b.{0,80}\\b(?:contacts?|friends?(?: list)?|family|everyone|office|public|post(?:ed)?|leak(?:ed)?|viral)\\b.{0,80}\\b(?:pay|send|transfer|bank[- ]?in|rm ?\\d|usdt)\\b",
+    "\\b(?:pay|send|transfer|bank[- ]?in)\\b.{0,60}\\b(?:or|otherwise)\\b.{0,50}\\b(?:video|clip|photos?|pictures?|everyone|contacts?|family|public|office)\\b",
+    "\\bhacked your (?:phone|computer|device|camera|email)\\b",
+    "\\b(?:video|klip|gambar|rakaman|bogel)\\b.{0,80}\\b(?:kenalan|kawan|keluarga|semua orang|pejabat|sebarkan|disebarkan|viral|tular)\\b.{0,80}\\b(?:bayar|hantar|transfer|bank[- ]?in|rm ?\\d|usdt)\\b",
+    "\\b(?:bayar|transfer|bank[- ]?in|hantar)\\b.{0,60}\\b(?:atau|kalau tidak|jika tidak)\\b.{0,50}\\b(?:video|klip|gambar|keluarga|kenalan|sebar)\\w*",
+    "\\bgodam (?:telefon|komputer|peranti|kamera|emel) (?:anda|awak)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Threatens to expose you unless you pay",
+    "ms": "Mengugut mendedahkan anda jika tidak membayar"
+   },
+   "why": {
+    "en": "Paying does not stop blackmail, it brings more demands. Stop replying, keep the messages and go to the police.",
+    "ms": "Membayar tidak menghentikan peras ugut, malah membawa lebih banyak tuntutan. Berhenti membalas, simpan mesej dan buat laporan polis."
+   }
+  },
+  {
+   "id": "mule_offer",
+   "contextOnly": false,
+   "weight": 1.8,
+   "categories": {
+    "mule": 1.0
+   },
+   "patterns": [
+    "\\b(?:rent|lend|sell|use|borrow)\\b.{0,30}\\b(?:your |bank |savings |unused )+accounts?\\b",
+    "\\baccounts?\\b.{0,20}\\b(?:to rent|for rent|rental)\\b",
+    "\\b(?:hand over|give|send)\\b.{0,25}\\b(?:atm|debit|bank) card\\b.{0,40}\\b(?:login|password|pin|cash|rm ?\\d)",
+    "\\breceive (?:payments?|money|transfers?)\\b.{0,60}\\b(?:pass|forward|transfer) (?:it|them) on\\b",
+    "\\b(?:sewa(?:kan)?|pinjam(?:kan)?|jual|guna)\\b.{0,30}\\bakaun (?:bank|simpanan|anda|awak)\\b",
+    "\\bakaun\\b.{0,25}\\b(?:untuk disewa|disewa)\\b",
+    "\\b(?:serah(?:kan)?|beri|bagi)\\b.{0,20}\\bkad (?:atm|debit|bank)\\b.{0,40}"
+   ],
+   "suppress": [
+    "\\b(?:never|do not|don't|dont|jangan)\\b"
+   ],
+   "title": {
+    "en": "Wants to use your bank account",
+    "ms": "Mahu menggunakan akaun bank anda"
+   },
+   "why": {
+    "en": "Lending your account makes you a money mule. The account owner can be charged, even if they never saw the money.",
+    "ms": "Meminjamkan akaun menjadikan anda keldai akaun. Pemilik akaun boleh didakwa walaupun tidak pernah melihat wang itu."
+   }
+  },
+  {
+   "id": "recovery_offer",
+   "contextOnly": false,
+   "weight": 1.4,
+   "categories": {
+    "recovery": 1.0
+   },
+   "patterns": [
+    "\\b(?:recover|get back|return|release|claim back)\\b.{0,40}\\b(?:lost|stolen|scammed|your) (?:money|funds?|crypto|losses)\\b",
+    "\\b(?:scam victims?|scammed before|were you scammed|lost money in)\\b.{0,120}\\b(?:recover\\w*|get (?:your |their )?money back|refund|fee|cost|payment)\\b",
+    "\\b(?:lost|stolen) funds\\b.{0,80}\\b(?:found|traced|located|release)\\b",
+    "\\b(?:dapatkan balik|pulihkan|tuntut semula|pulangkan)\\b.{0,40}\\b(?:duit|wang|dana|kerugian)\\b",
+    "\\b(?:mangsa scam|kena scam|kena tipu|rugi dalam)\\b.{0,120}\\b(?:dapat(?:kan)? balik|pulihkan|kos|bayar|upah)\\b"
+   ],
+   "suppress": [
+    "\\b(?:never|jangan|tidak pernah)\\b"
+   ],
+   "title": {
+    "en": "Promises to recover lost money",
+    "ms": "Menjanjikan pemulihan wang yang hilang"
+   },
+   "why": {
+    "en": "People who were scammed are often targeted again. Real recovery goes through your bank, NSRC and the police, with no fee up front.",
+    "ms": "Mangsa penipuan sering disasarkan semula. Pemulihan sebenar melalui bank, NSRC dan polis, tanpa bayaran pendahuluan."
+   }
+  },
+  {
+   "id": "payment_details_changed",
+   "contextOnly": false,
+   "weight": 1.2,
+   "categories": {
+    "business_email": 1.0
+   },
+   "patterns": [
+    "\\b(?:changed|new|updated?|different)\\b.{0,25}\\b(?:bank account|banks|account (?:number|details)|banking details)\\b.{0,120}\\b(?:invoice|payment|remit|settle|salary|pay)\\b",
+    "\\b(?:invoice|payment|salary|remit)\\b.{0,80}\\bnew (?:bank )?account\\b",
+    "\\b(?:our|the) (?:old|previous) (?:account|bank details)\\b.{0,60}\\b(?:audit|closed|ignore|not use)\\b",
+    "\\b(?:tukar|bertukar|menukar|akaun baha?ru)\\b.{0,30}\\bakaun(?: bank)?\\b.{0,120}\\b(?:invois|bayaran|jelaskan|gaji)\\b",
+    "\\b(?:invois|bayaran|gaji)\\b.{0,80}\\bakaun (?:bank )?baha?ru\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Says the payment account has changed",
+    "ms": "Mengatakan akaun bayaran telah bertukar"
+   },
+   "why": {
+    "en": "Fake invoices redirect real payments this way. Confirm by calling the company on a number you already had.",
+    "ms": "Invois palsu mengalihkan bayaran sebenar dengan cara ini. Sahkan dengan menelefon syarikat melalui nombor sedia ada."
+   }
+  },
+  {
+   "id": "billing_problem",
+   "contextOnly": false,
+   "weight": 1.0,
+   "categories": {
+    "phishing": 0.8
+   },
+   "patterns": [
+    "\\b(?:payment|card|billing)\\b.{0,40}\\b(?:failed|declined|could not be processed|unsuccessful|problem|expired)\\b.{0,80}\\b(?:update|confirm|re-?enter|verify|renew)\\b",
+    "\\b(?:could not|cannot|can't|unable to) (?:process|renew)\\b.{0,80}\\b(?:payment|plan|subscription|card)\\b.{0,80}\\b(?:update|confirm|re-?enter|verify|details)\\b",
+    "\\b(?:insurance|protection plan|premium|trial)\\b.{0,80}\\b(?:charged|deducted|billed)\\b.{0,60}\\b(?:cancel|stop|call|press)\\b",
+    "\\bbayaran\\b.{0,40}\\b(?:gagal|ditolak|tidak dapat diproses)\\b.{0,80}\\b(?:kemas\\s*kini|sahkan|masukkan)\\b",
+    "\\btidak dapat memproses\\b.{0,60}\\bbayaran\\b",
+    "\\b(?:insurans|pelan perlindungan|premium|percubaan)\\b.{0,80}\\b(?:dicaj|ditolak|dibilkan)\\b.{0,60}\\b(?:batal\\w*|hentikan|berhenti|hubungi|tekan)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Claims a billing problem or surprise charge",
+    "ms": "Mendakwa masalah bil atau caj mengejut"
+   },
+   "why": {
+    "en": "Open the company's own app to check your plan. Fake bills are made to push you into typing card details or calling a fake agent.",
+    "ms": "Buka aplikasi rasmi syarikat untuk menyemak pelan anda. Bil palsu dibuat supaya anda menaip butiran kad atau menghubungi ejen palsu."
+   }
+  },
+  {
+   "id": "points_expiry",
+   "contextOnly": false,
+   "weight": 0.9,
+   "categories": {
+    "prize": 0.6,
+    "phishing": 0.5
+   },
+   "patterns": [
+    "\\b(?:points?|coins|rewards?|miles)\\b.{0,50}\\b(?:expir\\w+|about to be lost|will be removed|last day)\\b.{0,60}\\b(?:redeem|claim|swap)\\b",
+    "\\b(?:redeem|claim|swap)\\b.{0,60}\\b(?:points?|coins)\\b.{0,60}\\b(?:free|only pay|just pay|delivery|postage)\\b",
+    "\\blast day to redeem\\b",
+    "\\b(?:mata(?: ganjaran)?|syiling|ganjaran)\\b.{0,50}\\b(?:luput|hampir hilang|dibuang|tamat)\\b.{0,60}\\b(?:tebus|tuntut|tukar)\\b",
+    "\\bhari terakhir tebus\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Rushes you to redeem points",
+    "ms": "Mendesak anda menebus mata ganjaran"
+   },
+   "why": {
+    "en": "Check your points inside the bank's or shop's own app. Fake redemption pages ask for a small postage fee to get your card.",
+    "ms": "Semak mata dalam aplikasi rasmi bank atau kedai. Laman tebusan palsu meminta bayaran pos kecil untuk mendapatkan kad anda."
+   }
+  },
+  {
+   "id": "receive_money_trick",
+   "contextOnly": false,
+   "weight": 1.3,
+   "categories": {
+    "purchase": 0.8,
+    "phishing": 0.5
+   },
+   "patterns": [
+    "\\b(?:card|bank account|link|here|details)\\b.{0,50}\\bto (?:receive|get|release|collect)\\b.{0,25}\\b(?:the |your )?(?:money|payment|funds?|rm ?\\d)",
+    "\\b(?:kad|akaun bank|pautan|di sini|butiran)\\b.{0,50}\\buntuk (?:terima|dapat(?:kan)?|melepaskan|keluarkan)\\b.{0,25}\\b(?:duit|wang|bayaran|rm ?\\d)"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Asks for your card so you can receive money",
+    "ms": "Meminta kad supaya anda boleh menerima wang"
+   },
+   "why": {
+    "en": "You never need a card number, PIN or OTP to receive a payment. Those are only used to take money out.",
+    "ms": "Anda tidak memerlukan nombor kad, PIN atau OTP untuk menerima bayaran. Ia hanya digunakan untuk mengeluarkan wang."
+   }
+  },
+  {
+   "id": "personal_donation",
+   "contextOnly": false,
+   "weight": 1.0,
+   "categories": {
+    "charity": 1.0
+   },
+   "patterns": [
+    "\\b(?:donat\\w+|flood victims?|orphanage|relief fund|surgery)\\b.{0,120}\\b(?:personal(?:ly)?|'s account|usdt|wallet|transfer to)\\b",
+    "\\b(?:derma\\w*|sumbangan|mangsa banjir|anak yatim|tahfiz|tabung bantuan)\\b.{0,120}\\b(?:akaun peribadi|secara peribadi|terus ke akaun|usdt|wallet|transfer ke)\\b"
+   ],
+   "suppress": [],
+   "title": {
+    "en": "Collects donations into a private account",
+    "ms": "Mengutip derma ke akaun peribadi"
+   },
+   "why": {
+    "en": "Give through a registered charity's official page. A private account cannot show where the money goes.",
+    "ms": "Derma melalui laman rasmi badan amal berdaftar. Akaun peribadi tidak dapat menunjukkan ke mana wang itu pergi."
+   }
   }
  ],
  "categories": {
@@ -666,6 +1844,26 @@
   "romance": {
    "en": "Love or friendship scam",
    "ms": "Penipuan cinta atau persahabatan"
+  },
+  "extortion": {
+   "en": "Blackmail",
+   "ms": "Peras ugut"
+  },
+  "mule": {
+   "en": "Money mule offer",
+   "ms": "Tawaran keldai akaun"
+  },
+  "recovery": {
+   "en": "Fake money recovery",
+   "ms": "Pemulihan wang palsu"
+  },
+  "business_email": {
+   "en": "Changed payment account",
+   "ms": "Akaun bayaran bertukar"
+  },
+  "charity": {
+   "en": "Fake donation",
+   "ms": "Derma palsu"
   },
   "malware": {
    "en": "Harmful app",
@@ -876,8 +2074,8 @@
     "ms": "Memuat turun aplikasi Android"
    },
    "why": {
-    "en": "Installing apps from links bypasses Google Play checks.",
-    "ms": "Memasang aplikasi daripada pautan memintas semakan Google Play."
+    "en": "Install only from trusted sources. An app from a link skips the safety checks of an official app store.",
+    "ms": "Pasang hanya daripada sumber dipercayai. Aplikasi daripada pautan melangkau semakan keselamatan gedung aplikasi rasmi."
    }
   },
   "very_long": {
@@ -960,14 +2158,14 @@
    }
   },
   "foreign_number": {
-   "weight": 0.2,
+   "weight": 0,
    "title": {
-    "en": "Number from outside Malaysia",
-    "ms": "Nombor dari luar Malaysia"
+    "en": "Number from another country",
+    "ms": "Nombor dari negara lain"
    },
    "why": {
-    "en": "Registered in {country}. Unexpected if the caller says they are from a Malaysian bank or agency.",
-    "ms": "Didaftarkan di {country}. Luar jangkaan jika pemanggil mendakwa dari bank atau agensi Malaysia."
+    "en": "The country code belongs to {country}. That is not a warning on its own, but it is odd if the caller claims to be a local bank or agency.",
+    "ms": "Kod negara ini milik {country}. Ia bukan amaran jika bersendirian, tetapi pelik jika pemanggil mendakwa dari bank atau agensi tempatan."
    }
   },
   "premium_rate": {
@@ -999,8 +2197,8 @@
     "ms": "Tiada rekod ditemui"
    },
    "why": {
-    "en": "Not finding a number does not make it safe or unsafe. Check it on Semak Mule.",
-    "ms": "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Semak di Semak Mule."
+    "en": "Not finding a number does not make it safe or unsafe. Malaysian numbers can be checked on Semak Mule.",
+    "ms": "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Nombor Malaysia boleh disemak di Semak Mule."
    }
   }
  },
@@ -1613,6 +2811,18 @@
    "en": "Check the status inside the courier's own app.",
    "ms": "Semak status dalam aplikasi rasmi kurier."
   },
+  "police": {
+   "en": "Keep the messages and make a police report.",
+   "ms": "Simpan mesej dan buat laporan polis."
+  },
+  "official_charity": {
+   "en": "Give through the charity's own official page.",
+   "ms": "Derma melalui laman rasmi badan amal itu."
+  },
+  "keep_card": {
+   "en": "Never lend your bank account, ATM card or login.",
+   "ms": "Jangan sesekali pinjamkan akaun bank, kad ATM atau log masuk."
+  },
   "block_report": {
    "en": "Block the sender, then report it.",
    "ms": "Sekat penghantar, kemudian laporkan."
@@ -1713,6 +2923,29 @@
    "confirm_payee",
    "semak_mule"
   ],
+  "extortion": [
+   "no_pay",
+   "stop_contact",
+   "police"
+  ],
+  "mule": [
+   "keep_card",
+   "stop_contact",
+   "police"
+  ],
+  "recovery": [
+   "no_pay",
+   "stop_contact",
+   "police"
+  ],
+  "business_email": [
+   "no_pay",
+   "call_official"
+  ],
+  "charity": [
+   "no_pay",
+   "official_charity"
+  ],
   "phone": [
    "semak_mule",
    "stop_contact"
@@ -1812,6 +3045,24 @@
     "what": {
      "en": "Financial Consumer Alert list",
      "ms": "Senarai Amaran Pengguna Kewangan"
+    }
+   },
+   {
+    "id": "sc_ial",
+    "name": "Securities Commission Malaysia",
+    "url": "https://www.sc.com.my/regulation/enforcement/investor-alerts/sc-investor-alerts/investor-alert-list",
+    "what": {
+     "en": "Investor Alert List",
+     "ms": "Senarai Amaran Pelabur"
+    }
+   },
+   {
+    "id": "interpol",
+    "name": "INTERPOL",
+    "url": "https://www.interpol.int/en/Crimes/Financial-crime/Social-engineering-scams",
+    "what": {
+     "en": "How international scams work",
+     "ms": "Cara penipuan antarabangsa berfungsi"
     }
    },
    {

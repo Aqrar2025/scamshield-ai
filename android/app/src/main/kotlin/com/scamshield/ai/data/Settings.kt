@@ -1,70 +1,90 @@
 package com.scamshield.ai.data
 
 import android.content.Context
+import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import android.util.Base64
 import com.scamshield.ai.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
-/** Where analysis happens. DEVICE needs no network at all. */
-enum class ScanMode { DEVICE, EDGE, CLOUD }
+/** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
+enum class ScanMode { DEVICE, SERVER }
+/** Raise this when the terms or the privacy policy change in a way people must agree to again. */
+const val TERMS_VERSION = 2
 
 data class Settings(
-    val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK, val mode: ScanMode = ScanMode.DEVICE, val edgeUrl: String = "", val cloudUrl: String = BuildConfig.DEFAULT_API_URL,
-    val uploadConsent: Boolean = false, val cloudFallback: Boolean = false, val shareAnonymous: Boolean = false, val autoSave: Boolean = false, val alertSync: Boolean = false,
-    val notifications: Boolean = false, val appLock: Boolean = false,
-)
-data class Session(val email: String, val name: String, val access: String, val refresh: String, val verified: Boolean)
+    val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
+    val mode: ScanMode = ScanMode.DEVICE, val serverUrl: String = BuildConfig.DEFAULT_API_URL, val uploadConsent: Boolean = false,
+    val autoSave: Boolean = false, val alertSync: Boolean = true, val notifications: Boolean = false, val appLock: Boolean = false,
+    val guard: Boolean = false, val guardMessages: Boolean = true, val trustedApps: Set<String> = emptySet(),
+    /** Country assumed for numbers without a country code. */
+    val homeRegion: String = "MY",
+) {
+    val accepted get() = terms >= TERMS_VERSION
+    val usesServer get() = mode == ScanMode.SERVER && uploadConsent && serverUrl.isNotBlank()
+    val guarding get() = accepted && guard
+}
 
 interface SettingsStore {
     val settings: Flow<Settings>
-    val session: Flow<Session?>
     suspend fun update(f: (Settings) -> Settings)
-    suspend fun setSession(s: Session?)
+    /** Random value that lets the server count one phone once. It is not linked to a person or to the device. */
+    suspend fun installId(): String
     suspend fun clear()
 }
 
 private val Context.store by preferencesDataStore("settings")
 
 @Singleton
-class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx: Context, private val crypto: CryptoBox) : SettingsStore {
+class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx: Context) : SettingsStore {
     private object K {
-        val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
-        val edge = stringPreferencesKey("edge_url"); val cloud = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent")
-        val fallback = booleanPreferencesKey("cloud_fallback"); val anon = booleanPreferencesKey("share_anonymous"); val auto = booleanPreferencesKey("auto_save")
-        val sync = booleanPreferencesKey("alert_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock"); val session = stringPreferencesKey("session")
+        val terms = intPreferencesKey("terms"); val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
+        val server = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent"); val auto = booleanPreferencesKey("auto_save")
+        val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
+        val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
+        val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
+        /** Left over from version 1, which had accounts. */
+        val old = listOf(stringPreferencesKey("session"), stringPreferencesKey("edge_url"))
     }
+    private val simRegion by lazy { ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso?.uppercase()?.takeIf { it.length == 2 } ?: "MY" }
+
     private fun read(p: Preferences) = Settings(
-        p[K.onboarded] ?: false, p[K.theme]?.let(ThemeMode::valueOf) ?: ThemeMode.DARK, p[K.mode]?.let(ScanMode::valueOf) ?: ScanMode.DEVICE, p[K.edge].orEmpty(), p[K.cloud] ?: BuildConfig.DEFAULT_API_URL,
-        p[K.consent] ?: false, p[K.fallback] ?: false, p[K.anon] ?: false, p[K.auto] ?: false, p[K.sync] ?: false, p[K.notif] ?: false, p[K.lock] ?: false,
+        terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
+        mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = p[K.server] ?: BuildConfig.DEFAULT_API_URL, uploadConsent = p[K.consent] ?: false,
+        autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), homeRegion = p[K.home] ?: simRegion,
     )
+    private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
     override val settings = ctx.store.data.map(::read).distinctUntilChanged()
-    override val session = ctx.store.data.map { p ->
-        p[K.session]?.let { s -> runCatching { crypto.open(Base64.decode(s, Base64.NO_WRAP)).split('\n').let { Session(it[0], it[1], it[2], it[3], it[4].toBoolean()) } }.getOrNull() }
-    }.distinctUntilChanged()
 
     override suspend fun update(f: (Settings) -> Settings) {
         ctx.store.edit { p ->
             val n = f(read(p))
-            p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.edge] = n.edgeUrl; p[K.cloud] = n.cloudUrl; p[K.consent] = n.uploadConsent
-            p[K.fallback] = n.cloudFallback; p[K.anon] = n.shareAnonymous; p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
+            p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
+            p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion
+            K.old.forEach { p.remove(it) }
         }
     }
-    override suspend fun setSession(s: Session?) {
-        ctx.store.edit { p ->
-            if (s == null) p.remove(K.session)
-            else p[K.session] = Base64.encodeToString(crypto.seal(listOf(s.email, s.name.replace('\n', ' '), s.access, s.refresh, s.verified.toString()).joinToString("\n")), Base64.NO_WRAP)
-        }
+    override suspend fun installId(): String {
+        ctx.store.data.first()[K.install]?.let { return it }
+        var id = ""
+        ctx.store.edit { p -> id = p[K.install] ?: UUID.randomUUID().toString().also { v -> p[K.install] = v } }
+        return id
     }
-    override suspend fun clear() { ctx.store.edit { it.clear(); it[K.onboarded] = true } }
+    /** Everything goes, including the accepted terms, so the next start is a first start. */
+    override suspend fun clear() { ctx.store.edit { it.clear() } }
 }

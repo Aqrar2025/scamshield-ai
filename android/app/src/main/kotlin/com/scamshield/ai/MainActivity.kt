@@ -16,19 +16,23 @@ import androidx.lifecycle.lifecycleScope
 import com.scamshield.ai.data.Settings
 import com.scamshield.ai.data.SettingsStore
 import com.scamshield.ai.data.ThemeMode
+import com.scamshield.ai.guard.Guard
 import com.scamshield.ai.ui.AppRoot
 import com.scamshield.ai.ui.Shared
 import com.scamshield.ai.ui.screens.LockScreen
+import com.scamshield.ai.ui.screens.TermsGate
 import com.scamshield.ai.ui.theme.ScamShieldTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     @Inject lateinit var store: SettingsStore
+    @Inject lateinit var guard: Guard
     private val shared = MutableStateFlow<Shared?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,16 +48,29 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(dark) { val t = android.graphics.Color.TRANSPARENT; val st = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t); enableEdgeToEdge(st, st) }
             ScamShieldTheme(settings.theme) {
                 var unlocked by remember { mutableStateOf(!settings.appLock) }
-                if (!unlocked) LockScreen(this) { unlocked = true } else AppRoot(settings, shared)
+                when {
+                    // Nothing else in the app can be reached before the terms are accepted. Declining, or going back, closes it.
+                    !settings.accepted -> TermsGate(onDecline = { finishAndRemoveTask() })
+                    !unlocked -> LockScreen(this) { unlocked = true }
+                    else -> AppRoot(settings, shared)
+                }
             }
         }
     }
 
+    /** Android can refuse to start the service while the app is in the background, so make sure it runs once the app is open. */
+    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
 
     private fun read(i: Intent?) {
-        if (i?.action != Intent.ACTION_SEND) return
-        if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
-        else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
+        when (i?.action) {
+            Intent.ACTION_SEND ->
+                if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
+                else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
+            // From one of our own notifications. Other apps could send this too, so only a few harmless screens are accepted.
+            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
+        }
     }
+
+    companion object { const val ACTION_OPEN = "com.scamshield.ai.OPEN"; const val EXTRA_ROUTE = "route" }
 }

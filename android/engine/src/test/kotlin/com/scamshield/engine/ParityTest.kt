@@ -29,7 +29,7 @@ class ParityTest {
         check(c, an.message(t))
     }
     @Test fun urls() = cases["url"]!!.jsonArray.forEach { check(it.jsonObject, an.url(it.jsonObject["in"]!!.jsonPrimitive.content)) }
-    @Test fun phones() = cases["phone"]!!.jsonArray.forEach { check(it.jsonObject, an.phone(it.jsonObject["in"]!!.jsonPrimitive.content)) }
+    @Test fun phones() = cases["phone"]!!.jsonArray.forEach { check(it.jsonObject, an.phone(it.jsonObject["in"]!!.jsonPrimitive.content, home = it.jsonObject["home"]?.jsonPrimitive?.content ?: "MY")) }
     @Test fun qrCodes() = cases["qr"]!!.jsonArray.forEach { check(it.jsonObject, an.qr(it.jsonObject["in"]!!.jsonPrimitive.content)) }
     @Test fun intelligence() = cases["intel"]!!.jsonArray.forEach { e ->
         val c = e.jsonObject; val x = c["in"]!!.jsonPrimitive.content

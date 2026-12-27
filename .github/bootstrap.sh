@@ -3,7 +3,7 @@
 # Evaluation takes several minutes and has its own step: python ml/evaluate.py && python ml/make_report.py
 set -euo pipefail
 mkdir -p ml/reports ml/checkpoints ml/data/raw android/app/src/main/res/values android/app/src/main/res/values-ms
-pip install -q "scikit-learn==1.9.1" "lightgbm==4.7.0" "numpy" "scipy" phonenumbers fonttools brotli
+pip install -q "scikit-learn==1.9.1" "lightgbm==4.7.0" "numpy" "scipy" phonenumbers "babel==2.18.0" fonttools brotli
 python shared/build_shared.py
 python ml/prepare_data.py
 python ml/train.py

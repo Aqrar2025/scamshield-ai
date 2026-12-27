@@ -1,10 +1,8 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 Str = lambda lo, hi: Annotated[str, StringConstraints(strip_whitespace=True, min_length=lo, max_length=hi)]  # noqa: E731
-Password = Annotated[str, StringConstraints(min_length=10, max_length=128)]
-Code = Annotated[str, StringConstraints(pattern=r"^\d{6}$")]
 
 
 class In(BaseModel):
@@ -17,10 +15,21 @@ class In(BaseModel):
         return {k: x.replace("\x00", "") if isinstance(x, str) else x for k, x in v.items()} if isinstance(v, dict) else v
 
 
+Language = Literal["en", "ms"]
+Region = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
+
+
 class AnalyzeIn(In):
     content: Str(1, 10_000)
-    save: bool = Field(False, description="Store this scan in your history. Needs an account.")
-    share_anonymous: bool = Field(False, description="Keep score, category and indicator names, with no link to you.")
+    language: Language = "en"
+    home: Region = Field("MY", description="Country assumed for phone numbers without a country code.")
+
+
+class BatchIn(In):
+    kind: Literal["url", "phone"]
+    items: Annotated[list[Str(1, 2_048)], Field(min_length=1, max_length=20)]
+    language: Language = "en"
+    home: Region = "MY"
 
 
 class LocalText(BaseModel):
@@ -62,104 +71,32 @@ class Analysis(BaseModel):
 
 
 class AnalyzeOut(BaseModel):
-    scan_id: str | None = None
     result: Analysis
 
 
-class RegisterIn(In):
-    email: EmailStr
-    password: Password
-    display_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+class BatchItem(BaseModel):
+    content: str
+    result: Analysis
 
 
-class LoginIn(In):
-    email: EmailStr
-    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
-
-
-class RefreshIn(In):
-    refresh_token: Str(20, 200)
-
-
-class EmailIn(In):
-    email: EmailStr
-
-
-class VerifyIn(In):
-    email: EmailStr
-    code: Code
-
-
-class ResetIn(In):
-    email: EmailStr
-    code: Code
-    new_password: Password
-
-
-class PasswordIn(In):
-    password: Annotated[str, StringConstraints(min_length=1, max_length=128)]
-
-
-class TokenOut(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    expires_in: int
-    email_verified: bool
-    display_name: str
+class BatchOut(BaseModel):
+    items: list[BatchItem]
 
 
 class Msg(BaseModel):
     message: str
 
 
-class MeOut(BaseModel):
-    id: str
-    email: str
-    display_name: str
-    email_verified: bool
-    language: str
-    retention_days: int
-
-
-class PrefIn(In):
-    display_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] | None = None
-    language: Literal["en", "ms"] | None = None
-    retention_days: Annotated[int, Field(ge=1, le=730)] | None = None
-
-
-class ScanOut(BaseModel):
-    id: str
-    type: str
-    score: int
-    level: str
-    category: str
-    created_at: str
-    content: str
-    result: Analysis
-
-
-class ScanList(BaseModel):
-    total: int
-    items: list[ScanOut]
-
-
-REGIONS = Literal["", "Johor", "Kedah", "Kelantan", "Melaka", "Negeri Sembilan", "Pahang", "Perak", "Perlis", "Pulau Pinang", "Sabah", "Sarawak", "Selangor", "Terengganu", "Kuala Lumpur", "Labuan", "Putrajaya"]
+InstallId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{20,64}$")]
 
 
 class ReportIn(In):
+    install_id: InstallId = Field(description="Random value made by the app. Only a keyed hash of it is kept.")
     kind: Literal["message", "url", "phone"]
     value: Str(1, 10_000)
     category: Str(1, 40)
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
-    region: REGIONS = ""
 
 
-class ReportOut(BaseModel):
-    id: str
-    kind: str
-    category: str
-    region: str
-    status: str
-    created_at: str
-    value: str
+class ForgetIn(In):
+    install_id: InstallId

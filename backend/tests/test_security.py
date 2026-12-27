@@ -12,8 +12,8 @@ A = "/api/v1/analyze/"
 
 
 def test_validation_errors_never_echo_input(client):
-    r = client.post("/api/v1/auth/login", json={"email": "not-an-email", "password": "my-secret-pass"})
-    assert r.status_code == 422 and "my-secret-pass" not in r.text and "not-an-email" not in r.text
+    r = client.post("/api/v1/reports", json={"install_id": "short", "kind": "message", "value": "my-private-text", "category": "job"})
+    assert r.status_code == 422 and "my-private-text" not in r.text and "short" not in r.text.replace("string_too_short", "")
     r = client.post(A + "message", json={"content": "OTP 123456 private", "extra": "field"})
     assert r.status_code == 422 and "123456" not in r.text
 
@@ -45,6 +45,8 @@ def test_rate_limit():
         r.check("k", 3)
     assert e.value.status_code == 429 and int(e.value.headers["Retry-After"]) > 0
     r.check("other", 3)
+    with pytest.raises(HTTPException):
+        r.check("batch", 10, 11)
 
 
 def test_security_headers(client):
@@ -54,14 +56,14 @@ def test_security_headers(client):
 
 def test_production_refuses_to_start_without_secrets():
     with pytest.raises(ValueError):
-        Settings(environment="production", jwt_secret="short", data_key="")
+        Settings(environment="production", data_key="")
 
 
 def test_untrusted_urls_are_never_requested(client, monkeypatch):
     """The analyser may contact a registry or an official list, never the address being checked."""
     seen = []
     monkeypatch.setattr(intel.httpx, "get", lambda u, **k: seen.append(u) or (_ for _ in ()).throw(intel.httpx.ConnectError("blocked")))
-    monkeypatch.setattr(intel, "settings", lambda: Settings(rdap_enabled=True))
+    monkeypatch.setattr(intel, "settings", lambda: Settings(rdap_enabled=True, _env_file=None))
     intel.domain_age.cache_clear()
     client.post(A + "url", json={"content": "http://evil-site.example.org/login"})
     client.post(A + "message", json={"content": "go to http://evil-site.example.org/login"})
@@ -84,23 +86,13 @@ def test_llm_cannot_change_the_score_and_never_sees_the_message(client, monkeypa
 
 def test_status_is_honest_about_official_services(client):
     a = {x["id"]: x for x in client.get("/api/v1/system/status").json()["adapters"]}
-    assert all(a[k]["access"] == "manual_only" for k in ("semak_mule", "nsrc", "cyber999")) and a["bnm_fca"]["access"] == "open_data"
+    assert all(a[k]["access"] == "manual_only" for k in ("semak_mule", "nsrc", "cyber999", "interpol")) and all(a[k]["access"] == "open_data" for k in ("bnm_fca", "sc_ial"))
     e = client.get("/api/v1/guidance/emergency").json(); assert e["hotline"]["number"] == "997" and e["verified_on"]
 
 
-def test_edge_mode_needs_no_database(monkeypatch):
-    from fastapi.testclient import TestClient
-
-    import app.main as m
-    s = Settings(edge_mode=True, environment="production", rdap_enabled=False, database_url="postgresql+psycopg://nobody@127.0.0.1:1/none")
-    from app.api import public
-    for mod in (m, public):
-        monkeypatch.setattr(mod, "settings", lambda: s)
-    with TestClient(m.create_app()) as c:
-        r = c.post(A + "message", json={"content": "Tahniah! Anda menang RM5000, bayar RM50 duit proses"})
-        assert r.status_code == 200 and r.json()["result"]["score"] >= 50 and c.post(A + "message", json={"content": "hi there", "save": True}).status_code == 400
-        st = c.get("/api/v1/system/status").json(); assert st["edge"] is True and st["database"] == "not used" and st["status"] == "ok"
-        assert c.post("/api/v1/auth/login", json={"email": "a@b.co", "password": "x"}).status_code == 404
+def test_accounts_are_gone(client):
+    paths = client.get("/openapi.json").json()["paths"]
+    assert not any(w in p for p in paths for w in ("auth", "/v1/me/", "scans")) and client.post("/api/v1/auth/login", json={}).status_code == 404
 
 
 def test_thresholds_are_configurable():

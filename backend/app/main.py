@@ -45,11 +45,11 @@ class BodyLimit:
 
 def create_app() -> FastAPI:
     s = settings()
-    app = FastAPI(title="ScamShield AI", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="ScamShield AI", version="2.0.0", lifespan=lifespan,
                   description="Explainable scam detection for Malaysia. Scores are estimates, never proof, and a low score does not mean safe.")
     app.add_middleware(BodyLimit, limit=s.max_body_bytes)
     if s.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",")], allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type"])
+        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",")], allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
 
     @app.middleware("http")
     async def headers(request: Request, call_next):
@@ -71,14 +71,9 @@ def create_app() -> FastAPI:
         log.error("database error: %s", type(e).__name__)
         return JSONResponse({"detail": "The server had a problem"}, 503)
 
-    from .api import analyze, public
-    app.include_router(public.system)
-    if s.edge_mode:
-        app.include_router(analyze.edge)
-    else:
-        from .api import auth, records
-        for r in (analyze.router, auth.router, auth.me, records.scans, records.reports, public.intelligence):
-            app.include_router(r)
+    from .api import analyze, public, reports
+    for r in (public.system, analyze.router, public.official, reports.router):
+        app.include_router(r)
     return app
 
 

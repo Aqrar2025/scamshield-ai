@@ -1,9 +1,11 @@
 package com.scamshield.ai
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -26,39 +28,84 @@ class AppTest {
     private fun s(id: Int) = c.activity.getString(id)
     private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
     private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun back() { c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; c.waitForIdle() }
+    private fun has(tag: String) = c.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
     private fun home() {
-        c.waitUntil(30_000) { c.onAllNodes(hasTestTag("skip") or hasTestTag("scan_now")).fetchSemanticsNodes().isNotEmpty() }
-        if (c.onAllNodes(hasTestTag("skip")).fetchSemanticsNodes().isNotEmpty()) c.onNodeWithTag("skip").performClick()
+        c.waitUntil(30_000) { has("accept") || has("skip") || has("scan_now") }
+        if (has("accept")) { c.onNodeWithTag("accept").performClick(); c.waitUntil(30_000) { has("skip") || has("scan_now") } }
+        if (has("skip")) c.onNodeWithTag("skip").performClick()
         await(hasTestTag("scan_now"))
     }
-    private fun scan(tool: String, text: String) { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")) }
+    /** From the box on the home screen. */
+    private fun quick(text: String, wait: String = "score") { c.onNodeWithTag("quick_input").performScrollTo().performTextInput(text); c.onNodeWithTag("scan_now").performScrollTo().performClick(); await(hasTestTag(wait)) }
+    private fun scan(tool: String, text: String, wait: String = "score") { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag(wait)) }
 
-    @Test fun a_onboardingThenHome() {
-        await(hasTestTag("skip"), 30_000); shot("01_onboarding1"); c.onNodeWithTag("next").performClick(); shot("02_onboarding2"); c.onNodeWithTag("next").performClick(); shot("03_onboarding3"); c.onNodeWithTag("next").performClick()
-        await(hasTestTag("scan_now")); shot("04_home_empty")
+    @Test fun a1_decliningTheTermsClosesTheApp() {
+        await(hasTestTag("accept"), 30_000); assertFalse(has("scan_now")); shot("01_terms")
+        c.onNodeWithTag("read_policy").performScrollTo().performClick(); await(hasText(s(R.string.back_to_terms))); shot("02_privacy")
+        c.onNodeWithTag("decline").performClick()
+        val end = System.currentTimeMillis() + 10_000; while (c.activityRule.scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertEquals(Lifecycle.State.DESTROYED, c.activityRule.scenario.state)
+    }
+    @Test fun a2_termsComeBackUntilAcceptedThenOnboarding() {
+        await(hasTestTag("accept"), 30_000); c.onNodeWithTag("accept").performClick(); await(hasTestTag("skip"), 30_000)
+        shot("03_onboarding1"); c.onNodeWithTag("next").performClick(); shot("04_onboarding2"); c.onNodeWithTag("next").performClick(); shot("05_onboarding3"); c.onNodeWithTag("next").performClick()
+        await(hasTestTag("scan_now")); shot("06_home_empty")
     }
     @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
-        home(); scan("scan_now", "Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("05_result_message")
-        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("06_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("07_result_actions")
-        c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; home(); shot("08_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("09_history")
+        home(); quick("Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("07_result_message")
+        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("08_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("09_result_actions")
+        back(); home(); shot("10_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("11_history")
         c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
     }
-    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); scan("scan_now", "Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("10_result_low") }
-    @Test fun d_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("11_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
-    @Test fun e_unknownNumberIsNotAScam() { home(); scan("tool_3", "012-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("12_result_phone") }
+    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); quick("Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("12_result_low") }
+    @Test fun d1_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("13_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
+    @Test fun d2_severalLinksAtOnce() {
+        home(); c.onNodeWithTag("tool_1").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput("https://www.maybank2u.com.my, example.com"); c.onNodeWithTag("add_another").performScrollTo().performClick()
+        c.onNodeWithTag("input").performScrollTo().performTextInput("http://maybank2u-my.top/pay"); shot("14_links_input"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("batch_title"))
+        c.onNodeWithTag("batch_title").assertTextEquals("1 of 3 look risky"); assertEquals(3, c.onAllNodesWithTag("batch_row").fetchSemanticsNodes().size); shot("15_batch_links")
+        c.onAllNodesWithTag("batch_row").onFirst().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+    }
+    @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("16_result_phone") }
+    @Test fun e2_numbersFromOtherCountries() {
+        home(); scan("tool_3", "+65 6123 4567, +44 7911 123456, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
+        c.onNodeWithTag("batch_title").assertTextEquals("None of the 3 stood out")
+    }
+    @Test fun e3_homeCountryCanBeChanged() {
+        home(); c.onNodeWithTag("tool_3").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithText(s(R.string.home_country_b), useUnmergedTree = true).performScrollTo().performClick(); await(hasTestTag("country_search")); c.onNodeWithTag("country_search").performTextInput("Singap"); await(hasTestTag("country_SG")); shot("18_country"); c.onNodeWithTag("country_SG").performClick()
+        await(hasText("+65", substring = true)); c.onNodeWithTag("input").performScrollTo().performTextInput("81234567"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")); await(hasText("Singapore", substring = true))
+    }
     @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
-        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("13_qr_permission")
+        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
         val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
-        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE)) assertFalse(p, p in asked)
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.QUERY_ALL_PACKAGES, Manifest.permission.RECORD_AUDIO)) assertFalse(p, p in asked)
     }
     @Test fun g_everyTabAndHelpOpens() {
-        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("14_help"); c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; await(hasTestTag("scan_now"))
-        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("bnm_sync")); shot("15_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("16_settings")
+        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("20_help"); back(); await(hasTestTag("scan_now"))
+        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("list_sync")); c.onNodeWithTag("list_BNM").assertIsDisplayed(); c.onNodeWithTag("list_SC").assertIsDisplayed(); shot("21_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("22_settings")
+        assertTrue(c.onAllNodesWithText("Account").fetchSemanticsNodes().isEmpty())
     }
-    @Test fun h_reportWithoutServerStaysLocal() { home(); scan("scan_now", "Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("17_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    @Test fun h1_reportWithoutServerStaysLocal() { home(); quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("23_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */
+    @Test fun h2_unreachableServerIsSaidPlainly() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_SERVER")); shot("24_where")
+        c.onNodeWithTag("mode_SERVER").performClick(); c.onNodeWithTag("server_url").performScrollTo().performTextInput("http://10.0.2.2:9"); c.onNodeWithTag("consent").performScrollTo().performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved))); back()
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); scan("tool_1", "https://example.com", "server_failed"); assertFalse(has("score")); assertFalse(has("use_phone")); shot("25_server_unreachable"); back()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_DEVICE")); c.onNodeWithTag("mode_DEVICE").performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved)))
+    }
     @Test fun i_malayAndLightTheme() {
-        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("18_settings_malay_light")
-        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("19_home_malay_light"); scan("scan_now", "Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("20_result_malay_light")
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performScrollTo().performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performScrollTo().performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("26_settings_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
         c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
+        c.waitForIdle(); Thread.sleep(1500)
+    }
+    /** Last, and left on: the shell script then checks that it catches a scam message and a new app while in the background. */
+    @Suppress("DEPRECATION")
+    @Test fun z_liveProtectionStartsOnlyAfterAsking() {
+        ins.uiAutomation.grantRuntimePermission(c.activity.packageName, Manifest.permission.POST_NOTIFICATIONS); home()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.dark))); c.onNodeWithText(s(R.string.dark)).performScrollTo().performClick()
+        c.onNodeWithTag("tab_protection").performClick(); await(hasTestTag("phone_checked")); val am = c.activity.getSystemService(ActivityManager::class.java); assertTrue(am.getRunningServices(20).none { it.service.className.endsWith("LiveProtectionService") }); shot("29_protection_off")
+        c.onNodeWithTag("guard_start").performScrollTo().performClick(); await(hasTestTag("guard_agree")); shot("30_protection_ask"); c.onNodeWithTag("guard_agree").performClick(); await(hasTestTag("guard_stop"))
+        c.waitUntil(15_000) { am.getRunningServices(20).any { it.service.className.endsWith("LiveProtectionService") && it.foreground } }; shot("31_protection_on")
     }
 }

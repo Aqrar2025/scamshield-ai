@@ -108,7 +108,7 @@ rule("secrecy", 1.1, {"authority_impersonation": .6, "general": .2},
   T("Secrecy keeps you away from the people who would spot the scam.", "Kerahsiaan menjauhkan anda daripada orang yang boleh mengesan penipuan itu."))
 rule("app_install", 1.5, {"malware": 1.0},
   [r"\S+\.apk\b|\bapk\b", r"\b(?:download|install)\b.{0,30}\b(?:this|the|our|attached)\b.{0,20}\b(?:app|application|file)\b", r"\b(?:muat turun|pasang|install|download)\b.{0,30}\b(?:aplikasi|app|fail) (?:ini|kami|di bawah|berikut|yang dilampirkan)\b"],
-  T("Wants you to install an app outside Google Play", "Mahu anda memasang aplikasi di luar Google Play"),
+  T("Wants you to install an app from an untrusted source", "Mahu anda memasang aplikasi daripada sumber tidak dipercayai"),
   T("APK files sent by chat are a common way to read your SMS and steal OTPs.", "Fail APK yang dihantar melalui chat ialah cara biasa untuk membaca SMS dan mencuri OTP."))
 rule("remote_access", 1.7, {"remote_access": 1.0},
   [r"\b(?:anydesk|teamviewer|quicksupport|rustdesk|airdroid|screen[- ]?shar(?:e|ing)|share your screen|kongsi skrin|kongsikan skrin)\b"],
@@ -142,12 +142,52 @@ rule("move_channel", 0.4, {"job": .3, "investment": .3},
   T("Moves the talk to another chat app", "Mengalihkan perbualan ke aplikasi chat lain"),
   T("Moving to a private chat takes you away from platforms that filter scams.", "Berpindah ke chat peribadi menjauhkan anda daripada platform yang menapis penipuan."))
 
+rule("extortion", 1.9, {"extortion": 1.0},
+  [r"\b(?:video|clip|photos?|pictures?|images?|recording|nudes?)\b.{0,80}\b(?:contacts?|friends?(?: list)?|family|everyone|office|public|post(?:ed)?|leak(?:ed)?|viral)\b.{0,80}\b(?:pay|send|transfer|bank[- ]?in|rm ?\d|usdt)\b", r"\b(?:pay|send|transfer|bank[- ]?in)\b.{0,60}\b(?:or|otherwise)\b.{0,50}\b(?:video|clip|photos?|pictures?|everyone|contacts?|family|public|office)\b", r"\bhacked your (?:phone|computer|device|camera|email)\b",
+   r"\b(?:video|klip|gambar|rakaman|bogel)\b.{0,80}\b(?:kenalan|kawan|keluarga|semua orang|pejabat|sebarkan|disebarkan|viral|tular)\b.{0,80}\b(?:bayar|hantar|transfer|bank[- ]?in|rm ?\d|usdt)\b", r"\b(?:bayar|transfer|bank[- ]?in|hantar)\b.{0,60}\b(?:atau|kalau tidak|jika tidak)\b.{0,50}\b(?:video|klip|gambar|keluarga|kenalan|sebar)\w*", r"\bgodam (?:telefon|komputer|peranti|kamera|emel) (?:anda|awak)\b"],
+  T("Threatens to expose you unless you pay", "Mengugut mendedahkan anda jika tidak membayar"),
+  T("Paying does not stop blackmail, it brings more demands. Stop replying, keep the messages and go to the police.", "Membayar tidak menghentikan peras ugut, malah membawa lebih banyak tuntutan. Berhenti membalas, simpan mesej dan buat laporan polis."))
+rule("mule_offer", 1.8, {"mule": 1.0},
+  [r"\b(?:rent|lend|sell|use|borrow)\b.{0,30}\b(?:your |bank |savings |unused )+accounts?\b", r"\baccounts?\b.{0,20}\b(?:to rent|for rent|rental)\b", r"\b(?:hand over|give|send)\b.{0,25}\b(?:atm|debit|bank) card\b.{0,40}\b(?:login|password|pin|cash|rm ?\d)", r"\breceive (?:payments?|money|transfers?)\b.{0,60}\b(?:pass|forward|transfer) (?:it|them) on\b",
+   r"\b(?:sewa(?:kan)?|pinjam(?:kan)?|jual|guna)\b.{0,30}\bakaun (?:bank|simpanan|anda|awak)\b", r"\bakaun\b.{0,25}\b(?:untuk disewa|disewa)\b", r"\b(?:serah(?:kan)?|beri|bagi)\b.{0,20}\bkad (?:atm|debit|bank)\b.{0,40}"],
+  T("Wants to use your bank account", "Mahu menggunakan akaun bank anda"),
+  T("Lending your account makes you a money mule. The account owner can be charged, even if they never saw the money.", "Meminjamkan akaun menjadikan anda keldai akaun. Pemilik akaun boleh didakwa walaupun tidak pernah melihat wang itu."), [r"\b(?:never|do not|don't|dont|jangan)\b"])
+rule("recovery_offer", 1.4, {"recovery": 1.0},
+  [r"\b(?:recover|get back|return|release|claim back)\b.{0,40}\b(?:lost|stolen|scammed|your) (?:money|funds?|crypto|losses)\b", r"\b(?:scam victims?|scammed before|were you scammed|lost money in)\b.{0,120}\b(?:recover\w*|get (?:your |their )?money back|refund|fee|cost|payment)\b", r"\b(?:lost|stolen) funds\b.{0,80}\b(?:found|traced|located|release)\b",
+   r"\b(?:dapatkan balik|pulihkan|tuntut semula|pulangkan)\b.{0,40}\b(?:duit|wang|dana|kerugian)\b", r"\b(?:mangsa scam|kena scam|kena tipu|rugi dalam)\b.{0,120}\b(?:dapat(?:kan)? balik|pulihkan|kos|bayar|upah)\b"],
+  T("Promises to recover lost money", "Menjanjikan pemulihan wang yang hilang"),
+  T("People who were scammed are often targeted again. Real recovery goes through your bank, NSRC and the police, with no fee up front.", "Mangsa penipuan sering disasarkan semula. Pemulihan sebenar melalui bank, NSRC dan polis, tanpa bayaran pendahuluan."), [r"\b(?:never|jangan|tidak pernah)\b"])
+rule("payment_details_changed", 1.2, {"business_email": 1.0},
+  [r"\b(?:changed|new|updated?|different)\b.{0,25}\b(?:bank account|banks|account (?:number|details)|banking details)\b.{0,120}\b(?:invoice|payment|remit|settle|salary|pay)\b", r"\b(?:invoice|payment|salary|remit)\b.{0,80}\bnew (?:bank )?account\b", r"\b(?:our|the) (?:old|previous) (?:account|bank details)\b.{0,60}\b(?:audit|closed|ignore|not use)\b",
+   r"\b(?:tukar|bertukar|menukar|akaun baha?ru)\b.{0,30}\bakaun(?: bank)?\b.{0,120}\b(?:invois|bayaran|jelaskan|gaji)\b", r"\b(?:invois|bayaran|gaji)\b.{0,80}\bakaun (?:bank )?baha?ru\b"],
+  T("Says the payment account has changed", "Mengatakan akaun bayaran telah bertukar"),
+  T("Fake invoices redirect real payments this way. Confirm by calling the company on a number you already had.", "Invois palsu mengalihkan bayaran sebenar dengan cara ini. Sahkan dengan menelefon syarikat melalui nombor sedia ada."))
+rule("billing_problem", 1.0, {"phishing": .8},
+  [r"\b(?:payment|card|billing)\b.{0,40}\b(?:failed|declined|could not be processed|unsuccessful|problem|expired)\b.{0,80}\b(?:update|confirm|re-?enter|verify|renew)\b", r"\b(?:could not|cannot|can't|unable to) (?:process|renew)\b.{0,80}\b(?:payment|plan|subscription|card)\b.{0,80}\b(?:update|confirm|re-?enter|verify|details)\b", r"\b(?:insurance|protection plan|premium|trial)\b.{0,80}\b(?:charged|deducted|billed)\b.{0,60}\b(?:cancel|stop|call|press)\b",
+   r"\bbayaran\b.{0,40}\b(?:gagal|ditolak|tidak dapat diproses)\b.{0,80}\b(?:kemas\s*kini|sahkan|masukkan)\b", r"\btidak dapat memproses\b.{0,60}\bbayaran\b", r"\b(?:insurans|pelan perlindungan|premium|percubaan)\b.{0,80}\b(?:dicaj|ditolak|dibilkan)\b.{0,60}\b(?:batal\w*|hentikan|berhenti|hubungi|tekan)\b"],
+  T("Claims a billing problem or surprise charge", "Mendakwa masalah bil atau caj mengejut"),
+  T("Open the company's own app to check your plan. Fake bills are made to push you into typing card details or calling a fake agent.", "Buka aplikasi rasmi syarikat untuk menyemak pelan anda. Bil palsu dibuat supaya anda menaip butiran kad atau menghubungi ejen palsu."))
+rule("points_expiry", 0.9, {"prize": .6, "phishing": .5},
+  [r"\b(?:points?|coins|rewards?|miles)\b.{0,50}\b(?:expir\w+|about to be lost|will be removed|last day)\b.{0,60}\b(?:redeem|claim|swap)\b", r"\b(?:redeem|claim|swap)\b.{0,60}\b(?:points?|coins)\b.{0,60}\b(?:free|only pay|just pay|delivery|postage)\b", r"\blast day to redeem\b",
+   r"\b(?:mata(?: ganjaran)?|syiling|ganjaran)\b.{0,50}\b(?:luput|hampir hilang|dibuang|tamat)\b.{0,60}\b(?:tebus|tuntut|tukar)\b", r"\bhari terakhir tebus\b"],
+  T("Rushes you to redeem points", "Mendesak anda menebus mata ganjaran"),
+  T("Check your points inside the bank's or shop's own app. Fake redemption pages ask for a small postage fee to get your card.", "Semak mata dalam aplikasi rasmi bank atau kedai. Laman tebusan palsu meminta bayaran pos kecil untuk mendapatkan kad anda."))
+rule("receive_money_trick", 1.3, {"purchase": .8, "phishing": .5},
+  [r"\b(?:card|bank account|link|here|details)\b.{0,50}\bto (?:receive|get|release|collect)\b.{0,25}\b(?:the |your )?(?:money|payment|funds?|rm ?\d)", r"\b(?:kad|akaun bank|pautan|di sini|butiran)\b.{0,50}\buntuk (?:terima|dapat(?:kan)?|melepaskan|keluarkan)\b.{0,25}\b(?:duit|wang|bayaran|rm ?\d)"],
+  T("Asks for your card so you can receive money", "Meminta kad supaya anda boleh menerima wang"),
+  T("You never need a card number, PIN or OTP to receive a payment. Those are only used to take money out.", "Anda tidak memerlukan nombor kad, PIN atau OTP untuk menerima bayaran. Ia hanya digunakan untuk mengeluarkan wang."))
+rule("personal_donation", 1.0, {"charity": 1.0},
+  [r"\b(?:donat\w+|flood victims?|orphanage|relief fund|surgery)\b.{0,120}\b(?:personal(?:ly)?|'s account|usdt|wallet|transfer to)\b", r"\b(?:derma\w*|sumbangan|mangsa banjir|anak yatim|tahfiz|tabung bantuan)\b.{0,120}\b(?:akaun peribadi|secara peribadi|terus ke akaun|usdt|wallet|transfer ke)\b"],
+  T("Collects donations into a private account", "Mengutip derma ke akaun peribadi"),
+  T("Give through a registered charity's official page. A private account cannot show where the money goes.", "Derma melalui laman rasmi badan amal berdaftar. Akaun peribadi tidak dapat menunjukkan ke mana wang itu pergi."))
+
 CATEGORIES = {
  "bank_impersonation": T("Bank impersonation", "Penyamaran bank"), "authority_impersonation": T("Fake officer or Macau scam", "Pegawai palsu atau Macau scam"),
  "account_takeover": T("OTP or account theft", "Kecurian OTP atau akaun"), "phishing": T("Phishing link", "Pautan pancingan data"),
  "prize": T("Prize scam", "Penipuan hadiah"), "investment": T("Investment scam", "Penipuan pelaburan"), "job": T("Job or task scam", "Penipuan kerja atau tugasan"),
  "delivery": T("Fake delivery", "Penghantaran palsu"), "loan": T("Loan scam", "Penipuan pinjaman"), "family": T("Fake family emergency", "Kecemasan keluarga palsu"),
  "aid_refund": T("Fake aid or refund", "Bantuan atau bayaran balik palsu"), "purchase": T("Fake sale or rental", "Jualan atau sewaan palsu"), "romance": T("Love or friendship scam", "Penipuan cinta atau persahabatan"),
+ "extortion": T("Blackmail", "Peras ugut"), "mule": T("Money mule offer", "Tawaran keldai akaun"), "recovery": T("Fake money recovery", "Pemulihan wang palsu"), "business_email": T("Changed payment account", "Akaun bayaran bertukar"), "charity": T("Fake donation", "Derma palsu"),
  "malware": T("Harmful app", "Aplikasi berbahaya"), "remote_access": T("Remote access scam", "Penipuan akses jauh"),
  "payment_qr": T("Payment QR code", "Kod QR pembayaran"), "phone": T("Phone number", "Nombor telefon"),
  "general": T("Suspicious request", "Permintaan mencurigakan"), "none": T("No clear scam pattern", "Tiada corak penipuan yang jelas"),
@@ -170,7 +210,7 @@ URL_IND = {
  "redirect_param": (0.5, T("Can forward you elsewhere", "Boleh mengalihkan anda"), T("The address carries a second address inside it.", "Alamat ini membawa alamat kedua di dalamnya.")),
  "personal_param": (0.3, T("Carries personal data", "Membawa data peribadi"), T("The link seems to contain an email, phone number or token.", "Pautan ini kelihatan mengandungi e-mel, nombor telefon atau token.")),
  "odd_port": (0.5, T("Unusual port", "Port luar biasa"), T("Public websites rarely use port {port}.", "Laman web awam jarang menggunakan port {port}.")),
- "apk_download": (1.6, T("Downloads an Android app", "Memuat turun aplikasi Android"), T("Installing apps from links bypasses Google Play checks.", "Memasang aplikasi daripada pautan memintas semakan Google Play.")),
+ "apk_download": (1.6, T("Downloads an Android app", "Memuat turun aplikasi Android"), T("Install only from trusted sources. An app from a link skips the safety checks of an official app store.", "Pasang hanya daripada sumber dipercayai. Aplikasi daripada pautan melangkau semakan keselamatan gedung aplikasi rasmi.")),
  "very_long": (0.2, T("Very long address", "Alamat sangat panjang"), T("Length is used to push the real domain out of view.", "Kepanjangan digunakan untuk menyembunyikan domain sebenar.")),
  "new_domain": (1.3, T("Registered very recently", "Baru didaftarkan"), T("This domain is {days} days old. Scam sites are usually new.", "Domain ini berusia {days} hari. Laman penipuan biasanya baharu.")),
  "young_domain": (0.5, T("Registered in the last six months", "Didaftarkan dalam enam bulan lalu"), T("This domain is {days} days old.", "Domain ini berusia {days} hari.")),
@@ -180,10 +220,10 @@ URL_IND = {
 PHONE_IND = {
  "official_line": (0, T("Published official line", "Talian rasmi yang diterbitkan"), T("This is the published number for {name}. Caller ID can be faked, so hang up and dial it yourself.", "Ini nombor yang diterbitkan untuk {name}. ID pemanggil boleh dipalsukan, jadi letak telefon dan dail sendiri.")),
  "invalid_number": (0.5, T("Not a valid number", "Nombor tidak sah"), T("The length or prefix does not fit any known numbering plan.", "Panjang atau awalan tidak sepadan dengan mana-mana pelan penomboran.")),
- "foreign_number": (0.2, T("Number from outside Malaysia", "Nombor dari luar Malaysia"), T("Registered in {country}. Unexpected if the caller says they are from a Malaysian bank or agency.", "Didaftarkan di {country}. Luar jangkaan jika pemanggil mendakwa dari bank atau agensi Malaysia.")),
+ "foreign_number": (0, T("Number from another country", "Nombor dari negara lain"), T("The country code belongs to {country}. That is not a warning on its own, but it is odd if the caller claims to be a local bank or agency.", "Kod negara ini milik {country}. Ia bukan amaran jika bersendirian, tetapi pelik jika pemanggil mendakwa dari bank atau agensi tempatan.")),
  "premium_rate": (0.6, T("Premium-rate number", "Nombor kadar premium"), T("Calling back may cost far more than a normal call.", "Menghubungi semula mungkin jauh lebih mahal daripada panggilan biasa.")),
  "repeated_digits": (0.2, T("Unusual repeating pattern", "Corak berulang luar biasa"), T("Spoofed numbers sometimes use repeated digits. This is weak evidence.", "Nombor palsu kadangkala menggunakan digit berulang. Ini bukti yang lemah.")),
- "unknown_number": (0, T("No record found", "Tiada rekod ditemui"), T("Not finding a number does not make it safe or unsafe. Check it on Semak Mule.", "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Semak di Semak Mule.")),
+ "unknown_number": (0, T("No record found", "Tiada rekod ditemui"), T("Not finding a number does not make it safe or unsafe. Malaysian numbers can be checked on Semak Mule.", "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Nombor Malaysia boleh disemak di Semak Mule.")),
 }
 QR_IND = {
  "qr_payment": (0, T("Payment QR code", "Kod QR pembayaran"), T("Paying here sends money to {name}. Make sure this is who you mean to pay.", "Membayar di sini menghantar wang kepada {name}. Pastikan ini penerima yang anda maksudkan.")),
@@ -214,6 +254,9 @@ ACTIONS = {
  "check_licence": T("Look up the company on Bank Negara's Financial Consumer Alert list and the Securities Commission's alert list.", "Semak syarikat di senarai Amaran Pengguna Kewangan Bank Negara dan senarai amaran Suruhanjaya Sekuriti."),
  "no_install": T("Do not install the file. If you did, turn off mobile data and Wi-Fi now, then call your bank.", "Jangan pasang fail itu. Jika sudah, matikan data mudah alih dan Wi-Fi sekarang, kemudian hubungi bank."),
  "check_app": T("Check the status inside the courier's own app.", "Semak status dalam aplikasi rasmi kurier."),
+ "police": T("Keep the messages and make a police report.", "Simpan mesej dan buat laporan polis."),
+ "official_charity": T("Give through the charity's own official page.", "Derma melalui laman rasmi badan amal itu."),
+ "keep_card": T("Never lend your bank account, ATM card or login.", "Jangan sesekali pinjamkan akaun bank, kad ATM atau log masuk."),
  "block_report": T("Block the sender, then report it.", "Sekat penghantar, kemudian laporkan."),
  "ask_someone": T("Show it to someone you trust before you decide.", "Tunjukkan kepada orang yang dipercayai sebelum membuat keputusan."),
  "stay_alert": T("Nothing here stood out, but a low score is not proof of safety. If it asks for money or codes later, scan again.", "Tiada yang menonjol, tetapi skor rendah bukan bukti selamat. Jika ia meminta wang atau kod nanti, imbas semula."),
@@ -227,6 +270,7 @@ CATEGORY_ACTIONS = {
  "loan": ["no_pay", "check_licence", "block_report"], "family": ["call_family", "no_pay"], "aid_refund": ["no_link", "no_code", "call_official"],
  "purchase": ["no_pay", "semak_mule", "ask_someone"], "romance": ["no_pay", "ask_someone", "block_report"],
  "malware": ["no_install", "block_report"], "remote_access": ["stop_contact", "no_code", "call_official"], "payment_qr": ["confirm_payee", "semak_mule"],
+ "extortion": ["no_pay", "stop_contact", "police"], "mule": ["keep_card", "stop_contact", "police"], "recovery": ["no_pay", "stop_contact", "police"], "business_email": ["no_pay", "call_official"], "charity": ["no_pay", "official_charity"],
  "phone": ["semak_mule", "stop_contact"], "general": ["ask_someone", "no_pay", "block_report"], "none": ["stay_alert"],
 }
 
@@ -239,12 +283,23 @@ EMERGENCY = dict(verified_on="2026-12-27", hotline=dict(name="National Scam Resp
   dict(title=T("Change your passwords", "Tukar kata laluan"), body=T("Start with online banking and email, from a different phone if you installed anything.", "Mulakan dengan perbankan dalam talian dan e-mel, dari telefon lain jika anda memasang apa-apa."))],
  links=[dict(id="semakmule", name="Semak Mule (PDRM)", url="https://semakmule.rmp.gov.my", what=T("Check a phone number, bank account or company", "Semak nombor telefon, akaun bank atau syarikat")),
   dict(id="bnm_fca", name="Bank Negara Malaysia", url="https://www.bnm.gov.my/fca", what=T("Financial Consumer Alert list", "Senarai Amaran Pengguna Kewangan")),
+  dict(id="sc_ial", name="Securities Commission Malaysia", url="https://www.sc.com.my/regulation/enforcement/investor-alerts/sc-investor-alerts/investor-alert-list", what=T("Investor Alert List", "Senarai Amaran Pelabur")),
+  dict(id="interpol", name="INTERPOL", url="https://www.interpol.int/en/Crimes/Financial-crime/Social-engineering-scams", what=T("How international scams work", "Cara penipuan antarabangsa berfungsi")),
   dict(id="cyber999", name="Cyber999 (CyberSecurity Malaysia)", url="https://www.mycert.org.my", what=T("Report phishing sites and cyber incidents", "Laporkan laman pancingan data dan insiden siber"))])
 
 OFFICIAL_LINES = [dict(number="997", name="National Scam Response Centre"), dict(number="999", name="Malaysia Emergency Response Services"), dict(number="+601300885465", name="BNMLINK (Bank Negara Malaysia)", alt="1300885465")]
 
+def countries():
+    """Names for every region code, in both languages, from Unicode CLDR."""
+    from babel import Locale
+    import phonenumbers
+    en, ms = Locale("en").territories, Locale("ms").territories
+    fix = {"MM": "Myanmar", "HK": "Hong Kong", "MO": "Macau", "CD": "DR Congo", "CG": "Congo"}
+    return {r: T(fix.get(r, en.get(r, r)), fix.get(r, ms.get(r, en.get(r, r)))) for r in sorted(phonenumbers.SUPPORTED_REGIONS)}
+
+
 DATA = dict(
- version="1.0.0",
+ version="2.0.0", countries=countries(),
  thresholds=dict(caution=25, high=50, critical=75),
  levels=dict(low=T("Low apparent risk", "Risiko ketara rendah"), caution=T("Caution", "Berhati-hati"), high=T("High risk", "Risiko tinggi"), critical=T("Critical risk", "Risiko kritikal")),
  confidence=dict(low=T("Low confidence", "Keyakinan rendah"), medium=T("Medium confidence", "Keyakinan sederhana"), high=T("High confidence", "Keyakinan tinggi")),

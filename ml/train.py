@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.engine import features  # noqa: E402
 
 WEIGHT = {"authored": 4.0, "uci_sms": 1.0, "malaya_emotion": .5}
-MAX_FEATURES, MIN_DF = 14000, 3
+MAX_FEATURES, MIN_DF = 18000, 3
 
 
 def load(split=None):
@@ -50,6 +50,24 @@ def fit_language(rows, C=3.0):
         idf = np.array([math.log((1 + n) / (1 + df[k])) + 1 for k in keep])
         clf = LogisticRegression(C=C, max_iter=2000).fit(vec(vocab, idf), y, sample_weight=w)
     return {"intercept": round(float(clf.intercept_[0]), 5), "vocab": {k: [round(float(idf[i]), 4), round(float(clf.coef_[0][i]), 4)] for k, i in vocab.items()}}
+
+
+PARENT = {"subscription": "phishing", "points": "phishing", "marketplace_buyer": "phishing", "social_account": "phishing", "telco": "phishing", "toll_bill": "phishing", "insurance_cancel": "bank_impersonation", "cod": "delivery", "travel": "purchase", "school_medical": "family"}
+
+
+def fit_category(rows, C=3.0, size=900):
+    """Names the kind of scam: multinomial logistic regression over word 1-2-grams. It never changes the score."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.feature_selection import SelectKBest, chi2
+    R = [r for r in rows if r["label"] and r["source"] == "authored"]; y = [PARENT.get(r["category"], r["category"]) for r in R]
+    docs = [sorted({k for k in features.ngrams(r["text"]) if k.startswith("w:")}) for r in R]
+    df = Counter(k for d in docs for k in d); voc = sorted(k for k, c in df.items() if c >= 3)
+    ix = {k: i for i, k in enumerate(voc)}
+    X = csr_matrix(([1.0] * sum(len([k for k in d if k in ix]) for d in docs), ([i for i, d in enumerate(docs) for k in d if k in ix], [ix[k] for d in docs for k in d if k in ix])), shape=(len(docs), len(voc)))
+    keep = np.sort(np.argsort(-chi2(X, y)[0])[:size]); voc = [voc[i] for i in keep]; X = X[:, keep]
+    n = np.sqrt(np.maximum(X.sum(1), 1)); X = csr_matrix(X.multiply(1 / np.asarray(n)))
+    clf = LogisticRegression(C=C * 3, max_iter=3000, class_weight="balanced").fit(X, y)
+    return {"names": list(clf.classes_), "bias": [round(float(v), 3) for v in clf.intercept_], "vocab": {k: [round(float(v), 2) for v in clf.coef_[:, i]] for i, k in enumerate(voc)}}
 
 
 def fusion_x(an, rows):
@@ -101,8 +119,9 @@ def main():
         f = (f1_score(y, p > 0) + f1_score(y[au], p[au] > 0)) / 2
         print(f"C={C} val F1(all+authored)/2={f:.4f} features={len(lm['vocab'])}")
         if best is None or f > best[0]: best = (f, C, lm)
-    model = {"version": "lr-ngram-1.0.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
+    model = {"version": "lr-ngram-2.0.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
     model["fusion"] = fit_fusion_oof(train + val, best[1], model)
+    model["category"] = fit_category(train + val)
     model["meta"] = {"C": best[1], "train_messages": len(train), "val_messages": len(val), "seed": 2027, "val_f1_mean": round(best[0], 4)}
     s = json.dumps(model, ensure_ascii=False, separators=(",", ":"))
     (ROOT / "shared/model.json").write_text(s)

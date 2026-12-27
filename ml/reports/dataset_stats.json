@@ -1,31 +1,31 @@
 {
- "loaded": 9782,
- "after_dedup": 7907,
+ "loaded": 12054,
+ "after_dedup": 8910,
  "splits": {
   "train": {
-   "en/scam/authored": 228,
-   "en/ham/authored": 336,
-   "ms/scam/authored": 245,
-   "ms/ham/authored": 350,
-   "en/ham/uci_sms": 2921,
-   "en/scam/uci_sms": 392,
-   "ms/ham/malaya_emotion": 1096
+   "en/scam/authored": 400,
+   "en/ham/authored": 457,
+   "ms/scam/authored": 429,
+   "ms/ham/authored": 453,
+   "en/ham/uci_sms": 2929,
+   "en/scam/uci_sms": 387,
+   "ms/ham/malaya_emotion": 1104
   },
   "val": {
-   "en/scam/authored": 52,
-   "en/ham/authored": 73,
-   "ms/scam/authored": 55,
-   "ms/ham/authored": 66,
-   "en/ham/uci_sms": 676,
-   "en/scam/uci_sms": 84
+   "en/scam/authored": 108,
+   "en/ham/authored": 113,
+   "ms/scam/authored": 116,
+   "ms/ham/authored": 115,
+   "en/scam/uci_sms": 97,
+   "en/ham/uci_sms": 675
   },
   "test": {
-   "en/scam/authored": 60,
-   "en/ham/authored": 98,
-   "ms/scam/authored": 59,
-   "ms/ham/authored": 94,
-   "en/scam/uci_sms": 121,
-   "en/ham/uci_sms": 901
+   "en/scam/authored": 129,
+   "en/ham/authored": 119,
+   "ms/scam/authored": 146,
+   "ms/ham/authored": 126,
+   "en/scam/uci_sms": 113,
+   "en/ham/uci_sms": 894
   }
  },
  "external_malay_benign": 2000
