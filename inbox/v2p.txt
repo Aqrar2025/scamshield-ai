@@ -1,0 +1,93 @@
+=====FILE .github/device-test.sh
+#!/usr/bin/env bash
+# Runs on an emulator: UI tests on the debug build, then a launch and scan check on the shrunk release build.
+set -uo pipefail
+mkdir -p shots
+# The emulator's own System UI sometimes stalls and covers the app with a dialog. Freezes of ScamShield itself still fail the job below.
+adb shell settings put global hide_error_dialogs 1
+adb install -r out/ScamShield-debug.apk && adb install -r out/test.apk || exit 1
+adb logcat -c
+adb shell am instrument -w -r -e notClass com.scamshield.ai.LiveServerTest com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+echo "--- live protection in the background"
+# Ending the UI tests stops the app, so open it once: it must switch protection back on by itself, then keep running behind other apps.
+adb shell am start -W -n com.scamshield.ai.debug/com.scamshield.ai.MainActivity >/dev/null; sleep 8; adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell cmd notification allow_listener com.scamshield.ai.debug/com.scamshield.ai.guard.MessageGuard; sleep 3
+adb shell "cmd notification post -S messaging --conversation 'Ali' --message 'Ali:Jom makan malam ni pukul 8, saya tunggu di kedai biasa' calm 'x'" >/dev/null; sleep 2
+adb shell "cmd notification post -S messaging --conversation 'Hadiah' --message 'Hadiah:Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut' scam 'x'" >/dev/null; sleep 5
+[ -f out/ScamShield-release.apk ] && adb install -r out/ScamShield-release.apk >/dev/null; sleep 6   # any app installed by cable counts as from outside a shop
+adb shell dumpsys notification --noredact > shots/notifications.txt; adb shell cmd statusbar expand-notifications; sleep 2; adb exec-out screencap -p > shots/ui_live_warnings.png; adb shell cmd statusbar collapse
+live=0; n=$(grep -c "android.title=String (Possible scam in" shots/notifications.txt); echo "message warnings: $n"; [ "$n" -ge 1 ] || live=1
+grep -q "was installed from outside an app store" shots/notifications.txt && echo "new app warning: yes" || { echo "new app warning: NO"; live=1; }
+grep -q "Live protection is on" shots/notifications.txt && echo "permanent notice: yes" || { echo "permanent notice: NO"; live=1; }
+adb shell am start -W -n com.scamshield.ai.debug/com.scamshield.ai.MainActivity >/dev/null; sleep 4; adb exec-out screencap -p > shots/ui_after_warnings.png
+adb uninstall com.scamshield.ai >/dev/null
+echo "--- app against the live server"
+adb shell am instrument -w -r -e class com.scamshield.ai.LiveServerTest -e server http://10.0.2.2:8000 com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/live.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run)|Error|Exception" | head -40
+docker exec pg psql -U scamshield -c "select (select count(*) from community_reports) reports_left, (select count(*) from information_schema.tables where table_schema='public') tables" | tee shots/live_db.txt; cp server.log shots/ 2>/dev/null
+adb logcat -d -s AndroidRuntime:E > shots/crash.txt; adb logcat -d -s UITREE > shots/uitree.txt; adb logcat -d | grep -iE "scamshield|ActivityTaskManager" | tail -400 > shots/logcat.txt
+adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+rc=$live; grep -q "^OK (" shots/instrument.txt || rc=1; grep -q "^OK (1 test)" shots/live.txt || rc=1
+adb uninstall com.scamshield.ai.debug >/dev/null
+tap() { local b; for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oP "text=\"$1\"[^>]*?bounds=\"\K[^\"]+" | head -1); [ -n "$b" ] && break; sleep 2; done; [ -n "$b" ] || { echo "no '$1' on screen"; return 1; }; adb shell input tap $(echo "$b" | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); sleep 2; }
+if [ -f old/ScamShield-release.apk ]; then
+  echo "--- upgrade from version 1"; adb install -r old/ScamShield-release.apk; adb shell am start -W -n com.scamshield.ai/.MainActivity >/dev/null; sleep 8; tap Skip || { tap Wait; tap Skip; }
+fi
+if adb install -r out/ScamShield-release.apk; then
+  adb logcat -c; adb shell am start -W -n com.scamshield.ai/.MainActivity; sleep 8
+  adb exec-out screencap -p > shots/release_launch.png
+  tap Accept || { tap Wait; tap Accept || { echo "no terms on first start of version 2"; rc=1; }; }; sleep 3
+  [ -f old/ScamShield-release.apk ] || tap Skip
+  adb exec-out screencap -p > shots/release_home.png
+  # Code shrinking can break loading of rules, model or saved data, so run a whole scan here too, through the Share menu.
+  adb shell "am start -W -n com.scamshield.ai/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut'"; sleep 4
+  adb exec-out screencap -p > shots/release_shared.png; tap "Check it"; sleep 6; adb exec-out screencap -p > shots/release_scan.png
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; if adb shell cat /sdcard/u.xml | grep -q "Critical risk"; then echo "RELEASE SCAN OK"; else echo "release build did not finish a scan"; rc=1; fi
+  adb shell pidof com.scamshield.ai || { echo "release build is not running"; rc=1; }
+  adb logcat -d -s AndroidRuntime:E | tee shots/release_crash.txt | head -40; [ "$(grep -c FATAL shots/release_crash.txt)" = 0 ] || rc=1
+else echo "release APK did not install (unsigned?)"; rc=1; fi
+if adb logcat -d -b all | grep -E "ANR in com\.scamshield"; then echo "the app stopped responding"; rc=1; fi
+exit $rc
+=====FILE .github/fake_scamai.py
+"""Stand-in for https://api.scam.ai/v1/checks, used only by the device test. It answers in the documented shape.
+The real service needs a paid key, so the test never calls it and proves nothing about scam.ai's own accuracy."""
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class H(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        bad = "quiet-shop" in json.dumps(body)
+        ok = self.path == "/v1/checks" and self.headers.get("x-api-key") == "stand-in" and self.headers.get("X-Check-Keep") == "no"
+        out = {"id": "chk_test", "status": "done", "verdict": "LIKELY_SCAM" if bad else "NO_SCAM_SIGNS", "score": .91 if bad else .05, "summary": "Stand-in answer", "visited_page": bad,
+               "reasons": [{"about": "link", "text": "The page copies a login form.", "from": "link_check", "code": "test", "decisive": True, "source": {"name": "Test stand-in", "url": None}}] if bad else []}
+        self.send_response(200 if ok else 401)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(out if ok else {"success": False}).encode())
+
+    def log_message(self, *a): ...
+
+
+ThreadingHTTPServer(("127.0.0.1", 8099), H).serve_forever()
+=====FILE .github/bootstrap.sh
+#!/usr/bin/env bash
+# Rebuilds what is generated: rules, dataset, model, parity vectors, UI strings, fonts, Gradle wrapper.
+# Evaluation takes several minutes and has its own step: python ml/evaluate.py && python ml/make_report.py
+set -euo pipefail
+mkdir -p ml/reports ml/checkpoints ml/data/raw android/app/src/main/res/values android/app/src/main/res/values-ms
+pip install -q "scikit-learn==1.9.1" "lightgbm==4.7.0" "numpy" "scipy" phonenumbers "babel==2.18.0" fonttools brotli
+python shared/build_shared.py
+python ml/prepare_data.py
+python ml/train.py
+python ml/export_parity.py > /dev/null
+python android/tools/build_strings.py
+F=android/app/src/main/res/font; mkdir -p $F docs/licences
+if [ ! -f $F/atkinson_mono.ttf ]; then
+  T=$(mktemp -d); (cd "$T" && npm pack --silent @expo-google-fonts/atkinson-hyperlegible-next@0.4.1 @expo-google-fonts/atkinson-hyperlegible-mono@0.4.1 && for f in *.tgz; do mkdir "${f%.tgz}" && tar xzf "$f" -C "${f%.tgz}"; done)
+  sub() { pyftsubset "$(ls "$T"/$1)" --unicodes="U+0020-024F,U+2010-2027,U+2030-203A,U+20AC,U+2212,U+FEFF" --layout-features='*' --output-file="$F/$2.ttf"; }
+  sub "*next*/package/400Regular/*.ttf" atkinson_regular; sub "*next*/package/500Medium/*.ttf" atkinson_medium; sub "*next*/package/700Bold/*.ttf" atkinson_bold; sub "*next*/package/800ExtraBold/*.ttf" atkinson_extrabold; sub "*mono*/package/500Medium/*.ttf" atkinson_mono
+  cp "$T"/*next*/package/LICENSE_FONT docs/licences/AtkinsonHyperlegible-OFL.txt
+fi
+if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then T=$(mktemp -d); (cd "$T" && touch settings.gradle && gradle wrapper --gradle-version 8.13 --distribution-type bin -q); mkdir -p android/gradle/wrapper; cp "$T"/gradle/wrapper/* android/gradle/wrapper/; cp "$T"/gradlew "$T"/gradlew.bat android/; fi
+chmod +x android/gradlew .github/*.sh
