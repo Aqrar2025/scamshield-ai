@@ -1,6 +1,6 @@
-name: Supabase
+name: Neon
 on:
-  push: { paths: ["supabase/**", "shared/**", ".github/workflows/supabase.yml"] }
+  push: { paths: ["neon/**", "shared/**", ".github/workflows/neon.yml"] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -15,10 +15,10 @@ jobs:
         options: --health-cmd pg_isready --health-interval 3s --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
-        with: { deno-version: v2.x }
-      - run: bash supabase/tests/run.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: cd neon && npm install --silent && npm run check && bash tests/run.sh
         env: { ADMIN_URL: "postgres://postgres@localhost:5432/postgres" }
-      - run: cd supabase && npm install --no-save --silent esbuild@0.25.12 && cd .. && node supabase/build.mjs && ls -l out/supabase && sha256sum out/supabase/*
+      - run: cd neon && npm run build && cd .. && sha256sum out/neon/*/index.mjs
       - uses: actions/upload-artifact@v4
-        with: { name: functions, path: out/supabase }
+        with: { name: functions, path: "out/neon/*/index.mjs" }

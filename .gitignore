@@ -17,3 +17,5 @@ backend/outbox/
 android/app/schemas/
 google-services.json
 *firebase-adminsdk*.json
+node_modules/
+out/

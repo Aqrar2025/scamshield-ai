@@ -1,12 +1,14 @@
 // The whole server against a real Postgres. scam.ai, the domain registry, the list copy and Google are stand-ins on this machine.
-import postgres from "npm:postgres@3.4.7";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import postgres from "postgres";
 
 const T = "http://localhost:8099", seen: { path: string; body: string; headers: Headers }[] = [];
 let reply = 200;
 const rsa = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", rsa.privateKey))))}\n-----END PRIVATE KEY-----\n`;
 const line = (caption: string, website: string[], phone: string[] = []) => JSON.stringify({ caption, properties: { website, phone, createdAt: ["2026-01-02"] } });
-Deno.serve({ port: 8099, onListen: () => {} }, async (r) => {
+const standIn = async (r: Request): Promise<Response> => {
   const path = new URL(r.url).pathname, body = await r.text();
   seen.push({ path, body, headers: r.headers });
   if (path === "/scamai") {
@@ -20,23 +22,28 @@ Deno.serve({ port: 8099, onListen: () => {} }, async (r) => {
   if (path === "/token") return Response.json({ access_token: "tok" });
   if (path === "/fcm/p1/messages:send") return new Response("{}", { status: reply });
   return new Response("", { status: 404 });
-});
+};
+await new Promise<void>((ready) => createServer(async (q, a) => {
+  const parts: Buffer[] = []; for await (const c of q) parts.push(c as Buffer);
+  const x = await standIn(new Request("http://localhost" + q.url, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }));
+  a.writeHead(x.status, Object.fromEntries(x.headers)); a.end(Buffer.from(await x.arrayBuffer()));
+}).listen(8099, ready));
 const E: Record<string, string> = { DATA_KEY: btoa("k".repeat(32)), DAILY_KEY: "daily-secret", SCAMAI_URL: T + "/scamai", RDAP_URL: T + "/rdap/", BNM_URL: T + "/none", COPY_URL: T + "/copy/{}", FCM_URL: T + "/fcm/", RATE_ANALYZE_PER_MINUTE: "100000" };
-for (const [k, v] of Object.entries(E)) Deno.env.set(k, v);
+for (const [k, v] of Object.entries(E)) process.env[k] = (v);
 const { handle } = await import("../functions/api/handler.ts");
 const daily = (await import("../functions/daily/handler.ts")).handle;
 const { unseal } = await import("../functions/_shared/server.ts");
 const { mask } = await import("../functions/_shared/scamai.ts");
-const db = postgres(Deno.env.get("SUPABASE_DB_URL")!, { max: 2 });
+const db = postgres(process.env.DATABASE_URL!, { max: 2 });
 
 let ip = 0;
 const ok = (c: unknown, m = "check failed") => { if (!c) throw new Error(m); };
-const call = (path: string, body?: unknown, h: Record<string, string> = {}) => handle(new Request("http://x/api" + path, { method: body === undefined ? "GET" : "POST", body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body), headers: { "cf-connecting-ip": `10.0.${ip >> 8}.${ip++ & 255}`, ...h } }));
+const call = (path: string, body?: unknown, h: Record<string, string> = {}) => handle(new Request("http://x/api" + path, { method: body === undefined ? "GET" : "POST", body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body), headers: { "x-forwarded-for": `6.6.6.6, 10.0.${ip >> 8}.${ip++ & 255}`, ...h } }));
 // deno-lint-ignore no-explicit-any
 const res = async (path: string, body?: unknown): Promise<any> => (await call(path, body)).json();
 const job = (j: string, key = "daily-secret") => daily(new Request("http://x/daily/" + j, { method: "POST", headers: { "x-daily-key": key } }));
 const phone = (n: number) => "install-number-000000" + n;
-const t = (name: string, fn: () => Promise<void>) => Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
+const t = (name: string, fn: () => Promise<void>) => test(name, fn);
 
 t("answers a check in the shape the app reads", async () => {
   const r = (await res("/v1/analyze/message", { content: "Tahniah! Anda memenangi RM8,888. Bayar RM250 duit proses di http://shopee-hadiah.top/tuntut", language: "ms" })).result;
@@ -56,7 +63,13 @@ t("bad input is refused and never repeated back", async () => {
 t("oversized, injected and strange requests do no harm", async () => {
   ok((await call("/v1/analyze/message", "x".repeat(70_000))).status === 413);
   const chunks = new ReadableStream({ start(c) { for (let i = 0; i < 4; i++) c.enqueue(new Uint8Array(30_000).fill(65)); c.close(); } });
-  ok((await handle(new Request("http://x/api/v1/analyze/message", { method: "POST", body: chunks }))).status === 413);
+  ok((await handle(new Request("http://x/api/v1/analyze/message", { method: "POST", body: chunks, duplex: "half" } as RequestInit))).status === 413);
+  // Whatever the answer, the whole request is read: leftovers would block the next visitor's request on the same connection.
+  for (const [to, url, status] of [[handle, "http://x/api/v1/analyze/message", 413], [handle, "http://x/api/v1/nothing-here", 404], [daily, "http://x/tidy", 404]] as const) {
+    let sent = 0;
+    const big = new ReadableStream({ pull(c) { if (sent++ < 200) c.enqueue(new Uint8Array(30_000)); else c.close(); } });
+    ok((await to(new Request(url, { method: "POST", body: big, duplex: "half" } as RequestInit))).status === status && sent === 201, `${url} read ${sent} of 201 parts`);
+  }
   for (const s of ["'; DROP TABLE scamshield.reports; --", "<script>alert(1)</script>", "\0\0abc", "🙂".repeat(500), "a".repeat(9_999), "(".repeat(5000), "http://x.com'); delete from scamshield.reports;--"]) for (const k of ["message", "url", "phone", "qr"]) ok((await call("/v1/analyze/" + k, { content: s })).status === 200, k + s.slice(0, 20));
   ok((await db`select count(*) from scamshield.reports`).length === 1);
   for (const p of ["/v1/analyze/constructor", "/v1/analyze/__proto__", "/v1/auth/login", "/../daily/tidy", "/v1/analyze/explain"]) ok((await call(p, {})).status === 404, p);
@@ -69,6 +82,7 @@ t("the address being checked is never opened, only its registry entry", async ()
 });
 t("the daily job loads official lists, needs its key, and keeps the old copy when a list is empty", async () => {
   for (const k of ["", "wrong", "daily-secret2"]) ok((await job("bnm_fca", k)).status === 404);
+  ok((await daily(new Request("http://x/tidy", { method: "POST", headers: { "x-neon-trigger-invocation-id": "inv1" } }))).status === 200 && (await daily(new Request("http://x/tidy", { headers: { "x-neon-trigger-invocation-id": "inv1" } }))).status === 404);
   const r = await (await job("bnm_fca")).json();
   ok(r.entries === 4, JSON.stringify(r));   // site, Telegram page, phone, name; plain facebook.com is never listed
   await db`insert into scamshield.official_entries (kind, value, name, source) values ('url', 'old.example', 'Old', 'Securities Commission Malaysia')`;
@@ -104,16 +118,17 @@ t("checks leave no trace in the database", async () => {
   ok(tables === "announcements,daily_use,official_entries,rate,reports", tables);
 });
 t("each sender has a limit, also when requests arrive together", async () => {
-  Deno.env.set("RATE_ANALYZE_PER_MINUTE", "40");
-  const me = { "cf-connecting-ip": "203.0.113.7" };
+  process.env["RATE_ANALYZE_PER_MINUTE"] = ("40");
+  let fake = 0;
+  const me = () => ({ "x-forwarded-for": `9.9.9.${fake++}, 203.0.113.7` });   // a made-up address in front changes nothing
   while (new Date().getSeconds() > 50) await new Promise((r) => setTimeout(r, 500));
-  const codes = (await Promise.all(Array.from({ length: 60 }, () => call("/v1/analyze/phone", { content: "997" }, me)))).map((r) => [r.status, r.headers.get("retry-after")]);
+  const codes = (await Promise.all(Array.from({ length: 60 }, () => call("/v1/analyze/phone", { content: "997" }, me())))).map((r) => [r.status, r.headers.get("retry-after")]);
   ok(codes.filter(([s]) => s === 200).length === 40 && codes.filter(([s, a]) => s === 429 && Number(a) > 0).length === 20, JSON.stringify(codes.map((c) => c[0])));
-  ok((await call("/v1/analyze/batch", { kind: "phone", items: Array.from({ length: 20 }, (_, i) => "01234567" + (10 + i)) }, me)).status === 429 && (await call("/v1/analyze/phone", { content: "997" })).status === 200);
-  Deno.env.set("RATE_ANALYZE_PER_MINUTE", "100000");
+  ok((await call("/v1/analyze/batch", { kind: "phone", items: Array.from({ length: 20 }, (_, i) => "01234567" + (10 + i)) }, me())).status === 429 && (await call("/v1/analyze/phone", { content: "997" })).status === 200);
+  process.env["RATE_ANALYZE_PER_MINUTE"] = ("100000");
 });
 t("scam.ai can raise a score, is told nothing private, and its failures are said plainly", async () => {
-  Deno.env.set("SCAMAI_API_KEY", "stand-in"); seen.length = 0;
+  process.env["SCAMAI_API_KEY"] = ("stand-in"); seen.length = 0;
   const b = await res("/v1/analyze/batch", { kind: "url", items: ["https://quiet-shop.example.org/login", "https://www.maybank2u.com.my"] });
   ok(b.items[0].result.score === 91 && b.items[0].result.level === "critical" && b.items[0].result.details.scamai === "LIKELY_SCAM" && b.items[1].result.score < 25, JSON.stringify(b).slice(0, 300));
   const s = seen.find((x) => x.path === "/scamai")!; ok(s.headers.get("x-check-keep") === "no" && s.headers.get("x-api-key") === "stand-in" && Object.keys(JSON.parse(s.body)).sort().join() === "language,region,urls", s.body);
@@ -121,15 +136,15 @@ t("scam.ai can raise a score, is told nothing private, and its failures are said
   const sent = seen.find((x) => x.path === "/scamai")!.body; ok(!/482913|4111|5678|1234567890|me@x/.test(sent), sent);
   seen.length = 0; await call("/v1/analyze/qr", { content: "WIFI:S:Home;P:hunter2;;" }); ok(!seen.length);
   reply = 500; ok((await res("/v1/analyze/url", { content: "https://one.example.org" })).result.details.scamai === "failed");
-  Deno.env.set("SCAMAI_DAILY_LIMIT", "1"); ok((await res("/v1/analyze/url", { content: "https://two.example.org" })).result.details.scamai === "limit" && (await res("/v1/system/status")).scamai === "limit"); Deno.env.delete("SCAMAI_DAILY_LIMIT");
+  process.env["SCAMAI_DAILY_LIMIT"] = ("1"); ok((await res("/v1/analyze/url", { content: "https://two.example.org" })).result.details.scamai === "limit" && (await res("/v1/system/status")).scamai === "limit"); delete process.env["SCAMAI_DAILY_LIMIT"];
   reply = 402; ok((await res("/v1/analyze/url", { content: "https://three.example.org" })).result.details.scamai === "no_credit"); reply = 200;
-  Deno.env.delete("SCAMAI_API_KEY");
+  delete process.env["SCAMAI_API_KEY"];
   ok(mask("call 60123456789 or 0123456789") === "call 60123456789 or 0123456789");
 });
 t("the update notice goes out once, and again only if sending failed", async () => {
   const say = async () => (await (await job("tidy")).json()).update_notice;
   ok((await say()).startsWith("off"));
-  Deno.env.set("LATEST_APP_VERSION", "77"); Deno.env.set("FCM_SERVICE_ACCOUNT_B64", btoa(JSON.stringify({ project_id: "p1", client_email: "a@b", private_key: pem, token_uri: T + "/token" })));
+  process.env["LATEST_APP_VERSION"] = ("77"); process.env["FCM_SERVICE_ACCOUNT_B64"] = (btoa(JSON.stringify({ project_id: "p1", client_email: "a@b", private_key: pem, token_uri: T + "/token" })));
   reply = 500; const f = await say(); ok(f.startsWith("not sent") && !f.includes("KEY"), f); reply = 200; seen.length = 0;
   ok((await Promise.all([say(), say(), say()])).filter((x) => x === "announced version 77").length === 1);
   const m = seen.filter((x) => x.path.startsWith("/fcm")); ok(m.length === 1 && m[0].headers.get("authorization") === "Bearer tok" && JSON.parse(m[0].body).message.data.version_code === "77");
@@ -147,8 +162,8 @@ t("the database itself blocks tampering, whatever the server's code does", async
     ["scamshield_api", "update scamshield.reports set status = 'rejected'"], ["scamshield_api", "select payload from scamshield.reports"],
     ["scamshield_api", "insert into scamshield.reports (reporter_hash, kind, value_hash, payload, category, status) values (repeat('a',64), 'url', repeat('b',64), repeat('c',30), 'job', 'rejected')"],
     ["scamshield_api", "insert into scamshield.official_entries (kind, value, name, source) values ('url', 'x.com', 'x', 'x')"], ["scamshield_api", "delete from scamshield.official_entries"], ["scamshield_api", "select * from scamshield.rate"], ["scamshield_api", "update scamshield.daily_use set used = 0"], ["scamshield_api", "drop table scamshield.reports"],
-    ["scamshield_daily", "select reporter_hash from scamshield.reports"], ["scamshield_daily", "update scamshield.reports set status = 'rejected'"],
-    ...["anon", "authenticated", "service_role"].flatMap((r): [string, string][] => ["official_entries", "reports", "announcements", "rate", "daily_use"].map((x) => [r, `select * from scamshield.${x}`])), ["anon", "select scamshield.take('a:x', 1, 1)"], ["anon", "select scamshield.reserve_paid(5)"],
+    ["scamshield_daily", "select reporter_hash from scamshield.reports"], ["scamshield_daily", "select key from scamshield.rate"], ["scamshield_daily", "update scamshield.reports set status = 'rejected'"],
+    ...["stranger"].flatMap((r): [string, string][] => ["official_entries", "reports", "announcements", "rate", "daily_use"].map((x) => [r, `select * from scamshield.${x}`])), ["stranger", "select scamshield.take('a:x', 1, 1)"], ["stranger", "select scamshield.reserve_paid(5)"],
   ];
   for (const [role, q] of tries) {
     let blocked = false;

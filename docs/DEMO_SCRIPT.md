@@ -17,7 +17,7 @@
 | 4:10 | Settings, switch to Bahasa Melayu | "The whole app, including the reasons." |
 | 4:30 | Show the version table in the report | "On messages it never saw in training, it went from about 4 in 10 to 6 in 10. False alarms went up as well. We publish both." |
 
-With a server and a scam.ai key, add one step: choose the ScamShield server under Settings, check a link, and point at the line that says what scam.ai found.
+To show the server, add one step: under Settings, Where checks run, tap the ScamShield server and agree. There is no address to type. With a scam.ai key on the server, check a link and point at the line that says what scam.ai found.
 
 **Message 1**
 

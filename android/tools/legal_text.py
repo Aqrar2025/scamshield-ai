@@ -3,7 +3,7 @@ ABOUT = ("""ScamShield AI helps you spot scam messages, fake websites, risky QR 
 
 # How it decides
 
-On your phone, three signals are combined: a language model trained on scam and everyday messages, a set of written warning signs, and an inspection of any link. The result shows how much each one added. If you choose the ScamShield server, scam.ai adds a separate check that is always labelled as its own.
+On your phone, three signals are combined: a language model trained on scam and everyday messages, a set of written warning signs, and an inspection of any link. The result shows how much each one added. If you choose the ScamShield server, scam.ai can add a separate check that is always labelled as its own.
 
 # What it cannot do
 
@@ -19,7 +19,7 @@ Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the 
 
 # Cara ia menilai
 
-Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mesej penipuan dan mesej harian, satu set tanda amaran bertulis, dan pemeriksaan pautan. Keputusan menunjukkan sumbangan setiap satu. Jika anda memilih pelayan ScamShield, scam.ai menambah semakan berasingan yang sentiasa dilabel sebagai miliknya.
+Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mesej penipuan dan mesej harian, satu set tanda amaran bertulis, dan pemeriksaan pautan. Keputusan menunjukkan sumbangan setiap satu. Jika anda memilih pelayan ScamShield, scam.ai boleh menambah semakan berasingan yang sentiasa dilabel sebagai miliknya.
 
 # Apa yang ia tidak boleh buat
 
@@ -32,7 +32,7 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 # Penghargaan
 
 Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+TERMS = ("""Version 4, 28 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -60,7 +60,7 @@ It is off until you turn it on. While it runs you see a permanent notification. 
 
 # 7. The ScamShield server and scam.ai
 
-If you choose the server, what you check is sent there and may be passed to scam.ai, a separate company with its own terms. A server can be slow, unavailable or limited. The person who runs the server you choose is responsible for it.
+If you choose the server, what you check is sent there and may be passed to scam.ai, a separate company with its own terms. The publisher of ScamShield runs the server on Neon, a hosting company. It can be slow, unavailable or limited, and the publisher may change or stop it.
 
 # 8. Reports
 
@@ -84,7 +84,7 @@ If these terms change in a way that matters, the app shows the new version and a
 
 # 13. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 4, 28 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -112,7 +112,7 @@ Ia dimatikan sehingga anda menghidupkannya. Semasa ia berjalan, anda melihat pem
 
 # 7. Pelayan ScamShield dan scam.ai
 
-Jika anda memilih pelayan, apa yang anda semak dihantar ke situ dan mungkin diserahkan kepada scam.ai, sebuah syarikat berasingan dengan termanya sendiri. Pelayan boleh menjadi perlahan, tidak tersedia atau terhad. Orang yang mengendalikan pelayan pilihan anda bertanggungjawab ke atasnya.
+Jika anda memilih pelayan, apa yang anda semak dihantar ke situ dan mungkin diserahkan kepada scam.ai, sebuah syarikat berasingan dengan termanya sendiri. Penerbit ScamShield mengendalikan pelayan itu di Neon, sebuah syarikat pengehosan. Ia boleh menjadi perlahan, tidak tersedia atau terhad, dan penerbit boleh menukar atau menghentikannya.
 
 # 8. Laporan
 
@@ -137,7 +137,7 @@ Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi bahar
 # 13. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 3, 28 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 4, 28 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
@@ -153,17 +153,21 @@ If you turn it on, ScamShield looks at the apps you installed and where they cam
 
 # If you choose the ScamShield server
 
-The text, link, number or code you check is sent over an encrypted connection to the server address you set. The server works out a result and sends it back. It does not store or log what you checked. It keeps your internet address in memory for about a minute to stop abuse. Wi-Fi codes, which contain a password, are always read on the phone instead.
+The text, link, number or code you check is sent over an encrypted connection to the ScamShield server. The server works out a result and sends it back. It does not store or log what you checked. Wi-Fi codes, which contain a password, are always read on the phone instead.
+
+To stop abuse, the server counts how many checks come from each internet address in a minute. It keeps the address only in scrambled form. The count is erased when the next person uses the server, and every night at the latest.
+
+The server and its database run on Neon, a hosting company, in Singapore. That means what you check, and any reports you send, leave Malaysia. Like any host, Neon handles your internet address to connect you, and it keeps technical records of requests for up to 30 days. We do not put what you checked in those records. Neon has its own privacy policy.
 
 The server may pass on parts of a check:
 
-scam.ai receives the text, link or number, the country and your app language, to look for scam signs. It may open a link in its own sealed browser. Card, IC and account numbers and one-time codes that we recognise are blanked first, and scam.ai is asked not to keep the check. We cannot recognise everything, so do not check text you would not want another company to see. scam.ai has its own privacy policy.
+If scam.ai is switched on, it receives the text, link or number, the country and your app language, to look for scam signs. It may open a link in its own sealed browser. Card, IC and account numbers and one-time codes that we recognise are blanked first, and scam.ai is asked not to keep the check. We cannot recognise everything, so do not check text you would not want another company to see. scam.ai has its own privacy policy.
 
 The public domain registry is asked how old a website's name is. It sees the name only.
 
 # Reports
 
-A report holds the item, the scam type, your note and a random number made by the app, which lets the server count one phone once. The random number is stored only in scrambled form, and the item is encrypted. There is no name, phone number or email in it. Reports are kept for up to 12 months. You can delete all of yours in Settings.
+A report holds the item, the scam type, your note and a random number made by the app, which lets the server count one phone once. The random number is stored only in scrambled form, and the item is encrypted. There is no name, phone number or email in it. Reports are kept for up to 12 months. You can delete all of yours in Settings. A deleted report can remain in the database's safety history for about six hours.
 
 # Official lists
 
@@ -171,7 +175,9 @@ Once a day the app downloads the Bank Negara and Securities Commission lists. Ba
 
 # Notices about app updates
 
-Update notices use Firebase Cloud Messaging, a Google service. After you accept, Google receives an ID made for this installation, your internet address and technical data such as the app and Android version, so that it can deliver the notice. It does not receive your scans, messages or reports, and the ScamShield server does not get the ID. If you set a server address, the app also asks that server for the newest version when it opens. You can turn update notices off in Settings, which asks Google to delete the ID.
+While update notices are on, the app asks the ScamShield server for the newest version number once a day and when it opens, also if your checks run on the phone. The question holds nothing about you. The server and Neon see your internet address, as with any connection.
+
+Notices can also arrive through Firebase Cloud Messaging, a Google service. After you accept, Google receives an ID made for this installation, your internet address and technical data such as the app and Android version, so that it can deliver the notice. It does not receive your scans, messages or reports, and the ScamShield server does not get the ID. You can turn update notices off in Settings. The app then stops asking, and asks Google to delete the ID.
 
 # Google ML Kit
 
@@ -179,7 +185,7 @@ QR codes and text in pictures are read on the phone by Google ML Kit. Google say
 
 # Permissions
 
-Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists and the server. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists, the server and update notices. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
 
 # Your rights
 
@@ -191,7 +197,7 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 3, 28 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 4, 28 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
@@ -207,17 +213,21 @@ Jika anda menghidupkannya, ScamShield melihat aplikasi yang anda pasang dan sumb
 
 # Jika anda memilih pelayan ScamShield
 
-Teks, pautan, nombor atau kod yang anda semak dihantar melalui sambungan yang disulitkan ke alamat pelayan yang anda tetapkan. Pelayan mengira keputusan dan menghantarnya kembali. Ia tidak menyimpan atau merekod apa yang anda semak. Ia menyimpan alamat internet anda dalam memori selama kira-kira seminit untuk menghalang penyalahgunaan. Kod Wi-Fi, yang mengandungi kata laluan, sentiasa dibaca di telefon.
+Teks, pautan, nombor atau kod yang anda semak dihantar melalui sambungan yang disulitkan ke pelayan ScamShield. Pelayan mengira keputusan dan menghantarnya kembali. Ia tidak menyimpan atau merekod apa yang anda semak. Kod Wi-Fi, yang mengandungi kata laluan, sentiasa dibaca di telefon.
+
+Untuk menghalang penyalahgunaan, pelayan mengira bilangan semakan daripada setiap alamat internet dalam seminit. Ia menyimpan alamat itu dalam bentuk teracak sahaja. Kiraan itu dipadam apabila orang seterusnya menggunakan pelayan, dan selewat-lewatnya setiap malam.
+
+Pelayan dan pangkalan datanya berjalan di Neon, sebuah syarikat pengehosan, di Singapura. Ini bermakna apa yang anda semak, dan laporan yang anda hantar, keluar dari Malaysia. Seperti mana-mana pengehos, Neon mengendalikan alamat internet anda untuk menyambungkan anda, dan menyimpan rekod teknikal permintaan sehingga 30 hari. Kami tidak memasukkan apa yang anda semak ke dalam rekod itu. Neon mempunyai dasar privasinya sendiri.
 
 Pelayan mungkin menyerahkan sebahagian semakan:
 
-scam.ai menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC, akaun dan kod sekali guna yang kami kenali dikosongkan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
+Jika scam.ai dihidupkan, ia menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC, akaun dan kod sekali guna yang kami kenali dikosongkan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
 
 Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
 
 # Laporan
 
-Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat oleh aplikasi, yang membolehkan pelayan mengira satu telefon sekali sahaja. Nombor rawak itu disimpan dalam bentuk tersulit sahaja, dan item itu disulitkan. Tiada nama, nombor telefon atau e-mel di dalamnya. Laporan disimpan sehingga 12 bulan. Anda boleh memadam semua laporan anda dalam Tetapan.
+Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat oleh aplikasi, yang membolehkan pelayan mengira satu telefon sekali sahaja. Nombor rawak itu disimpan dalam bentuk tersulit sahaja, dan item itu disulitkan. Tiada nama, nombor telefon atau e-mel di dalamnya. Laporan disimpan sehingga 12 bulan. Anda boleh memadam semua laporan anda dalam Tetapan. Laporan yang dipadam boleh kekal dalam sejarah keselamatan pangkalan data selama kira-kira enam jam.
 
 # Senarai rasmi
 
@@ -225,7 +235,9 @@ Sekali sehari aplikasi memuat turun senarai Bank Negara dan Suruhanjaya Sekuriti
 
 # Notis kemas kini aplikasi
 
-Notis kemas kini menggunakan Firebase Cloud Messaging, perkhidmatan Google. Selepas anda bersetuju, Google menerima ID yang dibuat untuk pemasangan ini, alamat internet anda dan data teknikal seperti versi aplikasi dan Android, supaya notis dapat dihantar. Google tidak menerima imbasan, mesej atau laporan anda, dan pelayan ScamShield tidak menerima ID itu. Jika anda menetapkan alamat pelayan, aplikasi juga bertanya pelayan itu tentang versi terbaharu apabila dibuka. Anda boleh mematikan notis kemas kini dalam Tetapan, yang meminta Google memadam ID itu.
+Semasa notis kemas kini dihidupkan, aplikasi bertanya pelayan ScamShield tentang nombor versi terbaharu sekali sehari dan apabila dibuka, termasuk jika semakan anda dibuat di telefon. Pertanyaan itu tidak mengandungi apa-apa tentang anda. Pelayan dan Neon melihat alamat internet anda, seperti mana-mana sambungan.
+
+Notis juga boleh tiba melalui Firebase Cloud Messaging, perkhidmatan Google. Selepas anda bersetuju, Google menerima ID yang dibuat untuk pemasangan ini, alamat internet anda dan data teknikal seperti versi aplikasi dan Android, supaya notis dapat dihantar. Google tidak menerima imbasan, mesej atau laporan anda, dan pelayan ScamShield tidak menerima ID itu. Anda boleh mematikan notis kemas kini dalam Tetapan. Aplikasi kemudian berhenti bertanya, dan meminta Google memadam ID itu.
 
 # Google ML Kit
 
@@ -233,7 +245,7 @@ Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyat
 
 # Kebenaran
 
-Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai dan pelayan. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai, pelayan dan notis kemas kini. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
 
 # Hak anda
 

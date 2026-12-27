@@ -1,12 +1,18 @@
 // Database access, encryption and small helpers shared by the two functions.
-import postgres from "npm:postgres@3.4.7";
+import postgres from "postgres";
 
-export const env = (k: string, or = "") => Deno.env.get(k) || or;
+export const env = (k: string, or = "") => process.env[k] || or;
 export const RELEASE_URL = () => env("RELEASE_URL", "https://github.com/Aqrar2025/scamshield-ai/releases/latest");
 export const APP_VERSION = () => Number(env("LATEST_APP_VERSION", "0")) || 0;
 
 let pool: postgres.Sql | undefined;
-const sql = () => pool ??= postgres(env("SUPABASE_DB_URL"), { max: 3, idle_timeout: 10, connect_timeout: 8, prepare: false, onnotice: () => {} });
+const sql = () => pool ??= connect(env("DATABASE_URL"));
+function connect(address: string): postgres.Sql {
+  const u = new URL(address), local = u.hostname === "localhost";
+  u.search = "";   // Neon's address carries options this driver would pass on to the database
+  // The certificate is checked, so nobody on the way can pose as the database.
+  return postgres(u.href, { max: 5, idle_timeout: 20, connect_timeout: 15, prepare: false, ssl: local ? false : "verify-full", onnotice: () => {} });
+}
 
 /** Runs queries as a role that can only do what its row-level security policies allow. */
 export function as<T>(role: "scamshield_api" | "scamshield_daily", work: (q: postgres.TransactionSql) => Promise<T>): Promise<T> {
@@ -60,5 +66,8 @@ export const guarded = (work: (r: Request) => Promise<Response>) => async (r: Re
     if (e instanceof Refused) return json({ detail: e.detail }, e.status, e.headers);
     console.error("failed:", (e as { code?: string })?.code ?? (e as Error)?.name ?? "unknown");
     return json({ detail: "The server had a problem" }, 503);
+  } finally {
+    // A request nobody read would block the connection for the next visitor.
+    if (r.body && !r.bodyUsed) try { for await (const _ of r.body); } catch { /* the sender hung up */ }
   }
 };

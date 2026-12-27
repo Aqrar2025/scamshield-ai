@@ -20,8 +20,8 @@ const listOf = (item: Rule, max: number): Rule => (v) => Array.isArray(v) && v.l
 async function readBody(r: Request, fields: Record<string, [Rule, string?]>): Promise<Record<string, string>> {
   const parts: Uint8Array[] = [];
   let size = 0;
-  // Supabase only delivers an answer once the request has been read, so the rest of a large one is read and dropped, up to 2 MB.
-  if (r.body) for await (const c of r.body) { size += c.length; if (size <= MAX_BODY) parts.push(c); else if (size > 2_000_000) break; }
+  // Always read to the end, dropping what is too much. Stopping early leaves the rest on a connection that the next visitor shares.
+  if (r.body) for await (const c of r.body) { size += c.length; if (size <= MAX_BODY) parts.push(c); }
   if (size > MAX_BODY) throw new Refused(413, "Request is too large");
   let b: Record<string, unknown>;
   try { b = JSON.parse(await new Blob(parts as BlobPart[]).text()); } catch { throw new Refused(422, [{ field: "", problem: "json_invalid" }]); }
@@ -37,8 +37,8 @@ async function readBody(r: Request, fields: Record<string, [Rule, string?]>): Pr
 }
 
 // ---------- bot protection: a shared per-minute allowance for each sender ----------
-/** The address is taken from a header that Supabase's own gateway sets. It is hashed before it is counted, and gone within minutes. */
-const sender = (r: Request) => r.headers.get("cf-connecting-ip") || r.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+/** The last address in the list is the one Neon's own gateway saw; earlier ones can be made up by the sender. It is hashed before it is counted. */
+const sender = (r: Request) => r.headers.get("x-forwarded-for")?.split(",").pop()!.trim() || "unknown";
 async function allow(r: Request, group: "a" | "r" | "o", cost: number, limit: number) {
   const key = `${group}:${await keyedHash("ip:" + sender(r))}`;
   const [{ wait }] = await as("scamshield_api", (q) => q`select scamshield.take(${key}, ${cost}, ${limit}) wait`);
@@ -95,7 +95,7 @@ async function officialSearch(r: Request, u: URL) {
 }
 
 export const handle = guarded(async (r) => {
-  const u = new URL(r.url), path = u.pathname.replace(/^\/functions\/v1/, "").replace(/\/+$/, "");
+  const u = new URL(r.url), path = u.pathname.replace(/\/+$/, "");
   if (r.method === "GET") {
     if (path === "/api/health") return json({ status: "ok" });
     if (path === "/api/v1/system/status") { await allow(r, "o", 1, 60).catch((e) => { if (e instanceof Refused) throw e; }); return json(await status()); }
@@ -139,6 +139,5 @@ export const handle = guarded(async (r) => {
       return json({ message: `Deleted ${gone.count}` });
     }
   }
-  await r.body?.cancel();
   return json({ detail: "Not Found" }, 404);
 });

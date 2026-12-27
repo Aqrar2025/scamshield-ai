@@ -1,7 +1,7 @@
 // ScamShield detection engine (TypeScript), a port of backend/app/engine. shared/parity.json keeps every copy equal.
-import detectionText from "../../../shared/detection.json" with { type: "text" };
-import modelText from "../../../shared/model.json" with { type: "text" };
-import lib from "npm:google-libphonenumber@3.2.49";
+import detectionText from "../../../shared/detection.json";
+import modelText from "../../../shared/model.json";
+import lib from "google-libphonenumber";
 
 export type Text = { en: string; ms: string };
 export type Indicator = { id: string; source: string; status: string; title: Text; why: Text; evidence: string; weight: number };
@@ -53,7 +53,7 @@ export function ready(text: string): Ready {
 }
 /**
  * The shared patterns expect \w, \b and \d to know every alphabet; JavaScript's only know English. Rewriting all of them that way
- * costs more computing time than Supabase allows a small server, so it is done only for text with foreign digits or rare letters.
+ * makes every cold start several times slower, so it is done only for text with foreign digits or rare letters.
  */
 export class Rx {
   private easy: RegExp;

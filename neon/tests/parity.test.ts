@@ -1,6 +1,8 @@
 // The same 244 cases the Python and Kotlin engines must pass.
+import { test } from "node:test";
+import text from "../../shared/parity.json";
 import { analyze, type Kind, signals } from "../functions/_shared/engine.ts";
-const cases = JSON.parse(Deno.readTextFileSync(new URL("../../shared/parity.json", import.meta.url)));
+const cases = JSON.parse(text);
 const INTEL: Record<string, [Kind, unknown]> = {
   confirmed: ["url", { confirmed: [{ source: "BNM", name: "Example Fake Fund" }], reports: 0, ageDays: null }],
   community3: ["phone", { confirmed: [], reports: 3, ageDays: null }], age5: ["url", { confirmed: [], reports: 0, ageDays: 5 }],
@@ -14,7 +16,7 @@ function same(name: string, want: any, got: any) {
   }
 }
 for (const kind of ["message", "url", "phone", "qr"] as Kind[]) {
-  Deno.test(`${kind}: ${cases[kind].length} cases match the Python engine`, () => {
+  test(`${kind}: ${cases[kind].length} cases match the Python engine`, () => {
     for (const c of cases[kind]) {
       same(kind, c, analyze(kind, c.in, undefined, c.home ?? "MY"));
       if (kind === "message") {
@@ -24,7 +26,7 @@ for (const kind of ["message", "url", "phone", "qr"] as Kind[]) {
     }
   });
 }
-Deno.test("official lists, reports and domain age change the result the same way", () => {
+test("official lists, reports and domain age change the result the same way", () => {
   // deno-lint-ignore no-explicit-any
   for (const c of cases.intel) same(c.kind, c, analyze(INTEL[c.kind][0], c.in, INTEL[c.kind][1] as any));
 });

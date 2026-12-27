@@ -20,6 +20,11 @@ jobs:
       - name: Unit tests and engine parity
         working-directory: android
         run: ./gradlew --console=plain :engine:test :app:testDebugUnitTest
+      - name: The app's network code against the live server
+        if: github.event_name == 'workflow_dispatch'   # not on every push, so ordinary builds never depend on it
+        working-directory: android
+        env: { HOSTED_TEST: "1" }
+        run: ./gradlew --console=plain :app:testDebugUnitTest --tests '*HostedServerTest' --rerun-tasks -x lint && grep -h "<testsuite" app/build/test-results/testDebugUnitTest/*HostedServerTest.xml | tee /dev/stderr | grep -q 'skipped="0"'
       - name: Debug APK
         working-directory: android
         run: ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest

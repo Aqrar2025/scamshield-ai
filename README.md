@@ -8,7 +8,7 @@ An independent research prototype for the Global Innovation Hackathon Malaysia 2
 |---|---|
 | `android/` | The app (`:app`) and the on-device detection engine (`:engine`) |
 | `backend/` | FastAPI server, PostgreSQL schema, tests |
-| `supabase/` | The same server for [Supabase](docs/SUPABASE.md): functions, database rules, tests |
+| `neon/` | The same server as it runs online, on [Neon](docs/NEON.md): functions, database rules, tests |
 | `shared/` | Rules, brands, advice and the trained model, used by both |
 | `ml/` | Dataset, training, evaluation, transformer comparison |
 | `docs/` | [Install](docs/INSTALL.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [security and privacy](docs/SECURITY_AND_PRIVACY.md), [integrations](docs/INTEGRATIONS.md), [research report](docs/RESEARCH_REPORT.md), [demo script](docs/DEMO_SCRIPT.md) |

@@ -8,6 +8,7 @@ import com.scamshield.ai.data.ReportRepository
 import com.scamshield.ai.data.SettingsStore
 import com.scamshield.ai.data.remote.OfficialList
 import com.scamshield.ai.guard.Alerts
+import com.scamshield.ai.guard.Updates
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -37,15 +38,25 @@ class ReportUploadWorker @AssistedInject constructor(@Assisted ctx: Context, @As
     override suspend fun doWork() = if (reports.upload()) Result.success() else Result.retry()
 }
 
+/** Asks once a day whether a newer app exists, so the notice also comes when the app is not opened. */
+@HiltWorker
+class UpdateWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val updates: Updates) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork() = if (updates.check()) Result.success() else Result.retry()
+}
+
 @Singleton
 class WorkScheduler @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     private val wm get() = WorkManager.getInstance(ctx)
     /** Nothing is scheduled before the terms are accepted. */
-    suspend fun restore() = store.settings.first().let { setAlertSync(it.accepted && it.alertSync) }
+    suspend fun restore() = store.settings.first().let { setAlertSync(it.accepted && it.alertSync); setUpdateCheck(it.accepted && it.updateNotices) }
     fun setAlertSync(on: Boolean) {
         if (on) wm.enqueueUniquePeriodicWork("alert-list", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<AlertListWorker>(1, TimeUnit.DAYS).setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build())
         else wm.cancelUniqueWork("alert-list")
+    }
+    fun setUpdateCheck(on: Boolean) {
+        if (on) wm.enqueueUniquePeriodicWork("app-update", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<UpdateWorker>(1, TimeUnit.DAYS).setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build())
+        else wm.cancelUniqueWork("app-update")
     }
     fun uploadReports() { wm.enqueueUniqueWork("reports", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<ReportUploadWorker>().setConstraints(online).build()) }
 }

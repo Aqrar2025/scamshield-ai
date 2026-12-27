@@ -1,4 +1,4 @@
-// Runs once a day from the database's own scheduler: refreshes the official lists, applies retention, sends the update notice.
+// Runs once a day from Neon's scheduler: refreshes the official lists, applies retention, sends the update notice.
 import { analyzePhone } from "../_shared/engine.ts";
 import { LISTS, siteKey } from "../_shared/intel.ts";
 import { APP_VERSION, as, env, guarded, json, Refused, sameSecret } from "../_shared/server.ts";
@@ -87,10 +87,15 @@ export async function announce(): Promise<string> {
 }
 
 export const handle = guarded(async (r) => {
-  if (r.method !== "POST" || !await sameSecret(r.headers.get("x-daily-key") ?? "", env("DAILY_KEY"))) throw new Refused(404, "Not Found");
+  // Neon removes this header from outside requests, so its presence proves that the scheduler is calling. The key is for running a job by hand.
+  const scheduled = !!r.headers.get("x-neon-trigger-invocation-id");
+  if (r.method !== "POST" || !(scheduled || await sameSecret(r.headers.get("x-daily-key") ?? "", env("DAILY_KEY")))) throw new Refused(404, "Not Found");
   const job = new URL(r.url).pathname.replace(/\/+$/, "").split("/").pop()!;
   if (job === "tidy") {
-    const old = (await as("scamshield_daily", (q) => q`delete from scamshield.reports where created_at < now() - interval '365 days'`)).count;
+    const old = await as("scamshield_daily", async (q) => {
+      await q`delete from scamshield.rate where minute < floor(extract(epoch from now()) / 60)`;
+      return (await q`delete from scamshield.reports where created_at < now() - interval '365 days'`).count;
+    });
     // Only the type of error is kept: its text could hold part of the key.
     const notice = await announce().catch((e) => `not sent (${e?.name}), it is tried again tomorrow`);
     return json({ reports_expired: old, update_notice: notice });

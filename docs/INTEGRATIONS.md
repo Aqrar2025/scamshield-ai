@@ -35,7 +35,7 @@ Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date th
 
 The app hears about a new version in two ways. Either way, it compares the version with its own and opens only the page built into the app (`SCAMSHIELD_RELEASE_URL` at build time), never an address from the server. A message written by hand in the Firebase console can carry its own text and link, so protect that Google account.
 
-1. **When it opens**, if a server address is set, it reads `latest_app_version` from `GET /api/v1/system/status`.
+1. **Once a day and when it opens**, it reads `latest_app_version` from `GET /api/v1/system/status`.
 2. **Through Firebase Cloud Messaging**, which also reaches phones where the app is closed.
 
 Phones join one Firebase topic, `updates`, after the terms are accepted. The server keeps no list of phones. People can switch notices off in Settings, which asks Google to delete the ID, or silence the "App updates" channel in Android. On Android 13 and newer nothing appears unless notifications are allowed.
@@ -47,7 +47,7 @@ Phones join one Firebase topic, `updates`, after the terms are accepted. The ser
 
 ### Announcing a version
 
-Set `LATEST_APP_VERSION` in `backend/.env` to the new **version code**, which is the number in the GitHub release notes and not "2.1.1". Then run `docker compose up -d`. The server announces each version once and tries again daily if Firebase does not answer. By hand: `python -m app.cli announce`.
+On Neon, see [NEON.md](NEON.md). With your own FastAPI server, set `LATEST_APP_VERSION` in `backend/.env` to the new **version code**, which is the number in the GitHub release notes and not "2.1.1", then run `docker compose up -d`. The server announces each version once and tries again daily if Firebase does not answer. By hand: `python -m app.cli announce`.
 
 ### Trying it without a server
 

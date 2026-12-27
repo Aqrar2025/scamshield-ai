@@ -1,14 +1,14 @@
--- ScamShield AI on Supabase. No accounts, and no table for scans because scans are never stored.
+-- ScamShield AI on Neon. No accounts, and no table for scans because scans are never stored.
 --
--- Everything sits in a schema of its own that Supabase's public Data API does not serve, so the project's public key opens nothing.
--- The two Edge Functions step down to the narrow roles below before each query, and row-level security applies to those roles.
+-- Neon's Data API stays off, so the only way in is through the two functions. They step down to the narrow roles below
+-- before each query, and row-level security applies to those roles.
 
 create schema scamshield;
 revoke all on schema scamshield from public;
 
 create role scamshield_api nologin noinherit;     -- answers the app
 create role scamshield_daily nologin noinherit;   -- refreshes the lists once a day
-grant scamshield_api, scamshield_daily to postgres;
+grant scamshield_api, scamshield_daily to current_user;
 grant usage on schema scamshield to scamshield_api, scamshield_daily;
 
 -- Official alert lists, each entry with its source.
@@ -75,7 +75,7 @@ grant delete on scamshield.reports to scamshield_api;
 create policy api_counts_reports on scamshield.reports for select to scamshield_api using (true);
 create policy api_adds_reports on scamshield.reports for insert to scamshield_api with check (status = 'unverified');
 create policy api_forgets_own on scamshield.reports for delete to scamshield_api
-  using (reporter_hash = nullif(current_setting('scamshield.reporter', true), ''));
+  using (reporter_hash = (select nullif(current_setting('scamshield.reporter', true), '')));
 
 -- The daily job: replace lists, apply retention, remember announcements. It cannot read who reported what.
 grant select, insert, delete on scamshield.official_entries to scamshield_daily;
@@ -85,6 +85,10 @@ create policy daily_sees_old on scamshield.reports for select to scamshield_dail
 create policy daily_drops_old on scamshield.reports for delete to scamshield_daily using (created_at < now() - interval '365 days');
 grant select, insert on scamshield.announcements to scamshield_daily;
 create policy daily_announces on scamshield.announcements for all to scamshield_daily using (true) with check (true);
+
+grant select (minute), delete on scamshield.rate to scamshield_daily;
+create policy daily_sees_old_rate on scamshield.rate for select to scamshield_daily using (minute < floor(extract(epoch from now()) / 60));
+create policy daily_drops_old_rate on scamshield.rate for delete to scamshield_daily using (minute < floor(extract(epoch from now()) / 60));
 
 -- Takes `cost` from this minute's allowance. Returns 0 when allowed, otherwise the seconds to wait.
 create function scamshield.take(p_key text, p_cost integer, p_limit integer) returns integer
