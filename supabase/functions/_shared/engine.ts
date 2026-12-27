@@ -23,8 +23,7 @@ const catVocab = new Map<string, number[]>(Object.entries(M.category.vocab));
 
 // ---------- Python behaviour that JavaScript lacks ----------
 const W = "\\p{L}\\p{N}_";
-/** The shared patterns expect \w, \b and \d to know every alphabet. JavaScript's only know English. */
-export function rx(p: string, flags = ""): RegExp {
+function exact(p: string, flags: string): RegExp {
   let out = "", inside = false;
   for (let i = 0; i < p.length; i++) {
     const c = p[i];
@@ -35,15 +34,41 @@ export function rx(p: string, flags = ""): RegExp {
       else if (n === "d") out += "\\p{Nd}";
       else if (n === "D" && !inside) out += "\\P{Nd}";
       else if (n === "b") out += `(?:(?<=[${W}])(?![${W}])|(?<![${W}])(?=[${W}]))`;
-      else if (/[A-Za-z0-9^$\\.*+?()[\]{}|/]/.test(n) || (n === "-" && inside)) out += c + n;
-      else out += n;
+      else out += c + n;
     } else {
       if (c === "[" && !inside) inside = true;
       else if (c === "]" && inside) inside = false;
       out += c;
     }
   }
-  return new RegExp(out, "gu" + flags);
+  return new RegExp(out, flags);
+}
+const FOREIGN = /(?![\0-\x7f])[\p{L}\p{N}]/gu, HARD = /(?![0-9])\p{Nd}|(?=[\u{10000}-\u{10ffff}])[\p{L}\p{N}]/u;
+/** Text ready for searching: letters of other alphabets become "_", which JavaScript also counts as part of a word. */
+export type Ready = { text: string; flat: string; hard: boolean };
+export function ready(text: string): Ready {
+  if (/^[\0-\x7f]*$/.test(text)) return { text, flat: text, hard: false };
+  const hard = HARD.test(text);
+  return { text, flat: hard ? text : text.replace(FOREIGN, "_"), hard };
+}
+/**
+ * The shared patterns expect \w, \b and \d to know every alphabet; JavaScript's only know English. Rewriting all of them that way
+ * costs more computing time than Supabase allows a small server, so it is done only for text with foreign digits or rare letters.
+ */
+export class Rx {
+  private easy: RegExp;
+  private full?: RegExp;
+  constructor(private source: string, private flags = "") { this.easy = new RegExp(source, "gu" + flags); }
+  private on(t: Ready): RegExp { const r = t.hard ? this.full ??= exact(this.source, "gu" + this.flags) : this.easy; r.lastIndex = 0; return r; }
+  test(t: Ready): boolean { return this.on(t).test(t.flat); }
+  /** Start and end of every match. */
+  *spans(t: Ready): Generator<[number, number]> { for (const m of t.flat.matchAll(this.on(t))) yield [m.index, m.index + m[0].length]; }
+  all(text: string): string[] { const t = ready(text); return [...this.spans(t)].map(([a, b]) => text.slice(a, b)); }
+  replace(text: string, by: (m: string) => string): string {
+    let out = "", at = 0;
+    for (const [a, b] of this.spans(ready(text))) { out += text.slice(at, a) + by(text.slice(a, b)); at = b; }
+    return out + text.slice(at);
+  }
 }
 /** Python's round(): exact halves go to the even neighbour. */
 export function round(x: number, d = 0): number {
@@ -62,10 +87,10 @@ const stripEnd = (s: string) => s.replace(/[.,;:!?)\]}'"]+$/, "");
 const sigmoid = (x: number) => x >= 0 ? 1 / (1 + Math.exp(-x)) : Math.exp(x) / (1 + Math.exp(x));
 
 // ---------- text features ----------
-export const URL_RE = rx("(?:https?://|www\\.)[^\\s<>\"']+|(?<![\\w@.-])[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:com|net|org|my|xyz|top|click|icu|vip|shop|live|cc|info|online|site|club|link|me|ly|gd|co|io|app|store|website|cfd|sbs|buzz|biz|pw|asia|id|sg)(?![\\w.-]*@)(?![\\w-])(?:/[^\\s<>\"']*)?", "i");
-const MONEY_RE = rx("(?:\\brm|\\bmyr|\\$|£|€)\\s?\\d[\\d,.]*(?:k|juta|ribu)?");
-const NUM_RE = rx("\\d+");
-const LEET_RE = rx("(?<=[a-z])[0134@$](?=[a-z])|\\b0(?=tp\\b)");
+export const URL_RE = new Rx("(?:https?://|www\\.)[^\\s<>\"']+|(?<![\\w@.-])[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:com|net|org|my|xyz|top|click|icu|vip|shop|live|cc|info|online|site|club|link|me|ly|gd|co|io|app|store|website|cfd|sbs|buzz|biz|pw|asia|id|sg)(?![\\w.-]*@)(?![\\w-])(?:/[^\\s<>\"']*)?", "i");
+const MONEY_RE = new Rx("(?:\\brm|\\bmyr|\\$|£|€)\\s?\\d[\\d,.]*(?:k|juta|ribu)?");
+const NUM_RE = new Rx("\\d+");
+const LEET_RE = new Rx("(?<=[a-z])[0134@$](?=[a-z])|\\b0(?=tp\\b)");
 const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "@": "a", "$": "s" };
 const INVISIBLE = new Set("\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u00ad");
 const QUOTES: Record<string, string> = { "\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"' };
@@ -82,18 +107,18 @@ export function clean(text: string): { t: string; from: number[]; to: number[] }
     t += c;
     for (let k = 0; k < c.length; k++) { from.push(i); to.push(pos); }
   }
-  const masked = t.replace(URL_RE, (m) => "\0".repeat(m.length));   // leave addresses untouched
-  const fold = [...masked.matchAll(LEET_RE)];
+  const masked = URL_RE.replace(t, (m) => "\0".repeat(m.length));   // leave addresses untouched
+  const fold = [...LEET_RE.spans(ready(masked))];
   if (fold.length) {
     const a = t.split("");
-    for (const m of fold) a[m.index] = LEET[m[0]];
+    for (const [i] of fold) a[i] = LEET[a[i]];
     t = a.join("");
   }
   return { t, from, to };
 }
 
 export function tokens(text: string): string[] {
-  const t = clean(text).t.replace(URL_RE, " xxurl ").replace(MONEY_RE, " xxmoney ").replace(NUM_RE, "0");
+  const t = NUM_RE.replace(MONEY_RE.replace(URL_RE.replace(clean(text).t, () => " xxurl "), () => " xxmoney "), () => "0");
   return t.match(/[a-z0-9]+/g) ?? [];
 }
 
@@ -277,12 +302,13 @@ export function analyzeUrl(raw: string, ageDays: number | null = null): UrlResul
 
 // ---------- phone numbers ----------
 const { PhoneNumberUtil, PhoneNumberFormat } = lib as Any;
-const pn = PhoneNumberUtil.getInstance();
+let started: Any;
+const phones = () => started ??= PhoneNumberUtil.getInstance();
 const KIND: Record<number, string> = { 0: "landline", 1: "mobile", 2: "landline_or_mobile", 3: "toll_free", 4: "premium", 5: "shared_cost", 6: "voip" };
 const country = (r: string) => D.countries[r]?.en ?? r;
 export type Phone = { e164: string; display: string; region: string; country: string; kind: string; valid: boolean; score: number; found: Found[] };
 function parsePhone(raw: string, home: string, digits: string): Any {
-  const n = pn.parse(raw, home);
+  const pn = phones(), n = pn.parse(raw, home);
   if (!pn.isValidNumber(n) && !raw.includes("+") && digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0")) {
     try { const m = pn.parse("+" + digits, undefined); if (pn.isValidNumber(m)) return m; } catch { /* keep the first reading */ }
   }
@@ -299,7 +325,7 @@ export function analyzePhone(raw: string, home = "MY"): Phone {
   const found: Found[] = [];
   let region = "", e164 = raw.trim(), display = raw.trim(), kind = "unknown", valid = false;
   try {
-    const n = parsePhone(raw, home, digits);
+    const pn = phones(), n = parsePhone(raw, home, digits);
     valid = pn.isValidNumber(n);
     region = pn.getRegionCodeForNumber(n) || pn.getRegionCodeForCountryCode(n.getCountryCode()) || "";
     e164 = pn.format(n, PhoneNumberFormat.E164);
@@ -357,7 +383,7 @@ export function classifyQr(payload: string): [string, Record<string, string>] {
 }
 
 // ---------- putting it together ----------
-const RULES = D.rules.map((r: Any) => ({ r, find: r.patterns.map((p: string) => rx(p)), not: r.suppress.map((p: string) => rx(p)) }));
+const RULES = D.rules.map((r: Any) => ({ r, find: r.patterns.map((p: string) => new Rx(p)), not: r.suppress.map((p: string) => new Rx(p)) }));
 const fill = (t: Text, v: Record<string, string>): Text => {
   const f = (s: string) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, () => x), s);
   return { en: f(t.en), ms: f(t.ms) };
@@ -375,16 +401,15 @@ function* sentences(t: string): Generator<[number, number]> {
 }
 
 function ruleHits(text: string) {
-  const { t, from, to } = clean(text), parts = [...sentences(t)], hits: { r: Any; spans: [number, number][] }[] = [];
+  const { t, from, to } = clean(text), parts = [...sentences(t)].map(([a, b]): [number, Ready] => [a, ready(t.slice(a, b))]), hits: { r: Any; spans: [number, number][] }[] = [];
   for (const { r, find, not } of RULES) {
     const spans = new Map<string, [number, number]>();
-    for (const [a, b] of parts) {
-      const seg = t.slice(a, b);
-      if (not.some((x: RegExp) => seg.search(x) >= 0)) continue;
+    for (const [a, seg] of parts) {
+      if (not.some((x: Rx) => x.test(seg))) continue;
       for (const p of find) {
-        for (const m of seg.matchAll(p)) {
-          if (!m[0]) continue;
-          const s: [number, number] = [from[a + m.index], to[a + m.index + m[0].length - 1]];
+        for (const [i, j] of p.spans(seg)) {
+          if (i === j) continue;
+          const s: [number, number] = [from[a + i], to[a + j - 1]];
           spans.set(s.join(), s);
         }
       }
@@ -396,7 +421,7 @@ function ruleHits(text: string) {
 
 export function signals(text: string) {
   const hits = ruleHits(text), toks = tokens(text), grams = ngrams(toks);
-  const found = [...new Set([...clean(text).t.matchAll(URL_RE)].map((m) => stripEnd(m[0])))];
+  const found = [...new Set(URL_RE.all(clean(text).t).map(stripEnd))];
   const urls = found.slice(0, 5).map((u) => analyzeUrl(u));
   return { hits, ruleSum: hits.reduce((s, h) => s + h.r.weight, 0) as number, urls, url: Math.max(0, ...urls.map((u) => u.score)) / 100, ...language(toks, grams), grams, hasUrl: urls.length && !urls.every((u) => u.official) ? 1 : 0, n: toks.length };
 }

@@ -21,7 +21,7 @@ export function siteKey(url: string): string {
 
 export function matchValues(kind: Kind, content: string, home = "MY"): { sites: string[]; number: string } {
   if (kind === "phone") return { sites: [], number: analyzePhone(content, home).e164 };
-  const found = kind === "url" ? [content] : [...clean(content).t.matchAll(URL_RE)].map((m) => m[0]).slice(0, 5);
+  const found = kind === "url" ? [content] : URL_RE.all(clean(content).t).slice(0, 5);
   return { sites: [...new Set(found.map(siteKey))].filter(Boolean), number: "" };
 }
 

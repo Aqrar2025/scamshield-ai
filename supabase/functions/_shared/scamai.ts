@@ -1,5 +1,5 @@
 // scam.ai checks (https://scam.ai/docs). The key stays on the server. A check can raise a score, never lower one.
-import { type Analysis, analyzePhone, classifyQr, D, type Indicator, type Kind, relevel, round, rx, URL_RE } from "./engine.ts";
+import { type Analysis, analyzePhone, classifyQr, D, type Indicator, type Kind, relevel, round, Rx, URL_RE } from "./engine.ts";
 import { as, env, keyedHash } from "./server.ts";
 
 const BOTH = (en: string, ms: string) => ({ en, ms });
@@ -15,12 +15,12 @@ const only = (state: string): Check => ({ state, verdict: "", score: 0, summary:
 const LIMIT = () => Number(env("SCAMAI_DAILY_LIMIT", "500")) || 0;
 
 const X = (s: string) => s.replace(/\p{Nd}/gu, "X");
-const MYKAD = rx("\\b\\d{6}[- ]?\\d{2}[- ]?\\d{4}\\b(?!\\d)"), CARD = rx("\\b(?:\\d[ -]?){13,19}\\b");
-const CODE = rx("\\b(?:otp|tac|pin|code|kod|cvv|password|kata laluan)\\b\\D{0,25}\\d{3,8}\\b", "i");
-const CODE_FIRST = rx("\\b\\d{4,8}\\b(?=\\D{0,30}\\b(?:otp|tac|pin|code|kod|is your|ialah)\\b)", "i");
-const ACCOUNT = rx("\\b(?:acc(?:ount)?|akaun|a/c)\\b\\D{0,15}(?:\\d[ -]?){8,17}", "i");
+const MYKAD = new Rx("\\b\\d{6}[- ]?\\d{2}[- ]?\\d{4}\\b(?!\\d)"), CARD = new Rx("\\b(?:\\d[ -]?){13,19}\\b");
+const CODE = new Rx("\\b(?:otp|tac|pin|code|kod|cvv|password|kata laluan)\\b\\D{0,25}\\d{3,8}\\b", "i");
+const CODE_FIRST = new Rx("\\b\\d{4,8}\\b(?=\\D{0,30}\\b(?:otp|tac|pin|code|kod|is your|ialah)\\b)", "i");
+const ACCOUNT = new Rx("\\b(?:acc(?:ount)?|akaun|a/c)\\b\\D{0,15}(?:\\d[ -]?){8,17}", "i");
 /** Blanks card, MyKad and account numbers and one-time codes. */
-export const mask = (t: string) => t.replace(MYKAD, (m) => /^(?:60|01)/.test(m) && !m.includes("-") ? m : X(m)).replace(CARD, X).replace(CODE, X).replace(CODE_FIRST, X).replace(ACCOUNT, X);
+export const mask = (t: string) => [CARD, CODE, CODE_FIRST, ACCOUNT].reduce((s, r) => r.replace(s, X), MYKAD.replace(t, (m) => /^(?:60|01)/.test(m) && !m.includes("-") ? m : X(m)));
 
 const PERSONAL = new RegExp(`([?&](?:${D.personalParams.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})=)[^&#]+`, "gi");
 export function cleanUrl(u: string): string {
@@ -40,7 +40,7 @@ export function requestBody(kind: Kind, content: string, language: string, home:
     const r = analyzePhone(content, home);
     return r.valid && r.kind !== "short_code" ? { phones: [r.e164], ...rest } : null;
   }
-  return { text: mask(content.replace(URL_RE, (m) => /[?@]/.test(m) ? cleanUrl(m) : m)).slice(0, 10_000), ...rest };
+  return { text: mask(URL_RE.replace(content, (m) => /[?@]/.test(m) ? cleanUrl(m) : m)).slice(0, 10_000), ...rest };
 }
 
 let pause = "", pausedUntil = 0;
