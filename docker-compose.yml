@@ -10,7 +10,7 @@ services:
     build: { context: ., dockerfile: backend/Dockerfile }
     env_file: backend/.env
     environment: { DATABASE_URL: "postgresql+psycopg://scamshield:${POSTGRES_PASSWORD}@db/scamshield" }
-    command: sh -c "alembic upgrade head && python -m app.cli register-model && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-server-header"
+    command: sh -c "alembic upgrade head && python -m app.cli register-model && (python -m app.cli announce || true) && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-server-header"
     depends_on: { db: { condition: service_healthy } }
     ports: ["127.0.0.1:8000:8000"]   # put an HTTPS proxy in front
     restart: unless-stopped
@@ -18,7 +18,7 @@ services:
     build: { context: ., dockerfile: backend/Dockerfile }
     env_file: backend/.env
     environment: { DATABASE_URL: "postgresql+psycopg://scamshield:${POSTGRES_PASSWORD}@db/scamshield" }
-    command: sh -c "while true; do python -m app.cli sync || true; python -m app.cli purge || true; sleep 86400; done"
+    command: sh -c "while true; do python -m app.cli sync || true; python -m app.cli purge || true; python -m app.cli announce || true; sleep 86400; done"
     depends_on: { api: { condition: service_healthy } }
     restart: unless-stopped
 volumes: { db: {} }
