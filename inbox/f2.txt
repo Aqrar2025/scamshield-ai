@@ -1,0 +1,707 @@
+=====FILE android/app/src/androidTest/kotlin/com/scamshield/ai/AppTest.kt
+package com.scamshield.ai
+
+import android.Manifest
+import android.app.ActivityManager
+import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.*
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Runs the real app on an emulator: real Room, Keystore, DataStore and detection model. Also takes the screenshots. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AppTest {
+    @get:Rule(order = 0) val c = createAndroidComposeRule<MainActivity>()
+    /** On failure, keeps a picture and the element tree so the cause can be seen. */
+    @get:Rule(order = 1) val onFail = object : org.junit.rules.TestWatcher() {
+        override fun failed(e: Throwable, d: org.junit.runner.Description) { runCatching { shot("fail_${d.methodName}") }; runCatching { c.onRoot().printToLog("UITREE") } }
+    }
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private fun s(id: Int) = c.activity.getString(id)
+    private fun await(m: SemanticsMatcher, ms: Long = 20_000) = c.waitUntil(ms) { c.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+    private fun shot(n: String) { c.waitForIdle(); Thread.sleep(1200); ins.uiAutomation.executeShellCommand("screencap -p /sdcard/Pictures/$n.png").use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() } }
+    private fun back() { c.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; c.waitForIdle() }
+    private fun has(tag: String) = c.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun home() {
+        c.waitUntil(30_000) { has("accept") || has("skip") || has("scan_now") }
+        if (has("accept")) { c.onNodeWithTag("accept").performClick(); c.waitUntil(30_000) { has("skip") || has("scan_now") } }
+        if (has("skip")) c.onNodeWithTag("skip").performClick()
+        await(hasTestTag("scan_now"))
+    }
+    /** The app starts in the dark theme, so its text has to be light. */
+    private fun assertReadable(text: String) {
+        val out = mutableListOf<TextLayoutResult>(); c.onAllNodesWithText(text).onFirst().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        assertTrue("\"$text\" is too dark to read", out.first().layoutInput.style.color.luminance() > 0.5f)
+    }
+    /** From the box on the home screen. */
+    private fun quick(text: String, wait: String = "score") { c.onNodeWithTag("quick_input").performScrollTo().performTextInput(text); c.onNodeWithTag("scan_now").performScrollTo().performClick(); await(hasTestTag(wait)) }
+    private fun scan(tool: String, text: String, wait: String = "score") { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag(wait)) }
+
+    @Test fun a1_decliningTheTermsClosesTheApp() {
+        await(hasTestTag("accept"), 30_000); assertFalse(has("scan_now")); shot("01_terms")
+        assertReadable(s(R.string.gate_title)); assertReadable(s(R.string.gate_1)); assertReadable(s(R.string.terms))
+        c.onNodeWithTag("read_policy").performScrollTo().performClick(); await(hasText(s(R.string.back_to_terms))); shot("02_privacy")
+        c.onNodeWithTag("decline").performClick()
+        val end = System.currentTimeMillis() + 10_000; while (c.activityRule.scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertEquals(Lifecycle.State.DESTROYED, c.activityRule.scenario.state)
+    }
+    @Test fun a2_termsComeBackUntilAcceptedThenOnboarding() {
+        await(hasTestTag("accept"), 30_000); c.onNodeWithTag("accept").performClick(); await(hasTestTag("skip"), 30_000)
+        shot("03_onboarding1"); c.onNodeWithTag("next").performClick(); shot("04_onboarding2"); c.onNodeWithTag("next").performClick(); shot("05_onboarding3"); c.onNodeWithTag("next").performClick()
+        await(hasTestTag("scan_now")); shot("06_home_empty")
+    }
+    @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
+        home(); quick("Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("07_result_message")
+        c.onNodeWithTag("ind_prize").performScrollTo().assertIsDisplayed(); shot("08_result_signs"); c.onNodeWithTag("save").performScrollTo().performClick(); c.waitUntil(5000) { c.onAllNodesWithText(s(R.string.saved)).fetchSemanticsNodes().isNotEmpty() }; shot("09_result_actions")
+        back(); home(); shot("10_home_with_scan"); c.onNodeWithTag("tab_history").performClick(); await(hasTestTag("scan_row")); shot("11_history")
+        c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
+    }
+    @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); quick("Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("12_result_low") }
+    @Test fun d1_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("13_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
+    @Test fun d2_severalLinksAtOnce() {
+        home(); c.onNodeWithTag("tool_1").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput("https://www.maybank2u.com.my, example.com"); c.onNodeWithTag("add_another").performScrollTo().performClick()
+        c.onNodeWithTag("input").performScrollTo().performTextInput("http://maybank2u-my.top/pay"); shot("14_links_input"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("batch_title"))
+        c.onNodeWithTag("batch_title").assertTextEquals("1 of 3 look risky"); assertEquals(3, c.onAllNodesWithTag("batch_row").fetchSemanticsNodes().size); shot("15_batch_links")
+        c.onAllNodesWithTag("batch_row").onFirst().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+    }
+    @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("16_result_phone") }
+    @Test fun e2_numbersFromOtherCountries() {
+        home(); scan("tool_3", "+65 6123 4567, +44 20 7946 0958, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
+        c.onNodeWithTag("batch_title").assertTextEquals("None of the 3 stood out")
+    }
+    @Test fun e3_homeCountryCanBeChanged() {
+        home(); c.onNodeWithTag("tool_3").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithText(s(R.string.home_country_b), useUnmergedTree = true).performScrollTo().performClick(); await(hasTestTag("country_search")); c.onNodeWithTag("country_search").performTextInput("Singap"); await(hasTestTag("country_SG")); shot("18_country"); c.onNodeWithTag("country_SG").performClick()
+        await(hasText("+65", substring = true)); c.onNodeWithTag("input").performScrollTo().performTextInput("81234567"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")); await(hasText("Singapore", substring = true))
+    }
+    @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
+        assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
+        val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()
+        for (p in listOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS, Manifest.permission.READ_CALL_LOG, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.QUERY_ALL_PACKAGES, Manifest.permission.RECORD_AUDIO, "com.google.android.gms.permission.AD_ID")) assertFalse(p, p in asked)
+    }
+    @Test fun g_everyTabAndHelpOpens() {
+        home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("20_help"); back(); await(hasTestTag("scan_now"))
+        c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("list_sync")); c.onNodeWithTag("list_BNM").assertIsDisplayed(); c.onNodeWithTag("list_SC").assertIsDisplayed(); shot("21_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("22_settings")
+        assertTrue(c.onAllNodesWithText("Account").fetchSemanticsNodes().isEmpty())
+    }
+    @Test fun h1_reportWithoutServerStaysLocal() { home(); quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("23_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
+    /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */
+    @Test fun h2_unreachableServerIsSaidPlainly() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_SERVER")); shot("24_where")
+        c.onNodeWithTag("mode_SERVER").performClick(); c.onNodeWithTag("server_url").performScrollTo().performTextInput("http://10.0.2.2:9"); c.onNodeWithTag("consent").performScrollTo().performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved))); back()
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); scan("tool_1", "https://example.com", "server_failed"); assertFalse(has("score")); assertFalse(has("use_phone")); shot("25_server_unreachable"); back()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.where))); c.onNodeWithText(s(R.string.where)).performScrollTo().performClick(); await(hasTestTag("mode_DEVICE")); c.onNodeWithTag("mode_DEVICE").performClick(); c.onNodeWithTag("save_server").performScrollTo().performClick(); await(hasText(s(R.string.saved)))
+    }
+    @Test fun i_malayAndLightTheme() {
+        home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performScrollTo().performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performScrollTo().performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("26_settings_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
+        c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
+        c.waitForIdle(); Thread.sleep(1500)
+    }
+    /** Runs what a Firebase message would trigger. The delivery itself needs Google's servers, which this emulator cannot reach. */
+    @Test fun y_updateNoticeOnlyForNewerVersionsAndOnlyIfWanted() {
+        home(); assertEquals(BuildConfig.PUSH, com.google.firebase.FirebaseApp.getApps(c.activity).isNotEmpty())
+        val nm = c.activity.getSystemService(android.app.NotificationManager::class.java); fun shown() = nm.activeNotifications.firstOrNull { it.tag == "update" }
+        fun push(v: Int) = kotlinx.coroutines.runBlocking { c.activity.updates.pushed(mapOf("version_code" to "$v", "url" to "https://evil.example")) }
+        nm.cancelAll(); push(BuildConfig.VERSION_CODE); Thread.sleep(800); assertNull(shown())
+        push(BuildConfig.VERSION_CODE + 1); c.waitUntil(5000) { shown() != null }; assertEquals("updates", shown()!!.notification.channelId)
+        ins.uiAutomation.executeShellCommand("cmd statusbar expand-notifications").close(); Thread.sleep(1500); shot("32_update_notice"); ins.uiAutomation.executeShellCommand("cmd statusbar collapse").close(); Thread.sleep(1000)
+        nm.cancelAll(); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.upd_notices))); c.onNodeWithText(s(R.string.upd_notices)).performScrollTo().performClick(); Thread.sleep(1500); push(BuildConfig.VERSION_CODE + 1); Thread.sleep(800); assertNull(shown())
+        c.onNodeWithText(s(R.string.upd_notices)).performScrollTo().performClick(); c.waitForIdle()
+    }
+    /** Last, and left on: the shell script then checks that it catches a scam message and a new app while in the background. */
+    @Suppress("DEPRECATION")
+    @Test fun z_liveProtectionStartsOnlyAfterAsking() {
+        ins.uiAutomation.grantRuntimePermission(c.activity.packageName, Manifest.permission.POST_NOTIFICATIONS); home()
+        c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.dark))); c.onNodeWithText(s(R.string.dark)).performScrollTo().performClick()
+        c.onNodeWithTag("tab_protection").performClick(); await(hasTestTag("phone_checked")); val am = c.activity.getSystemService(ActivityManager::class.java); assertTrue(am.getRunningServices(20).none { it.service.className.endsWith("LiveProtectionService") }); shot("29_protection_off")
+        c.onNodeWithTag("guard_start").performScrollTo().performClick(); await(hasTestTag("guard_agree")); shot("30_protection_ask"); c.onNodeWithTag("guard_agree").performClick(); await(hasTestTag("guard_stop"))
+        c.waitUntil(15_000) { am.getRunningServices(20).any { it.service.className.endsWith("LiveProtectionService") && it.foreground } }; shot("31_protection_on")
+    }
+}
+=====FILE android/app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- Camera is asked for when the QR scanner opens, notifications when live protection is turned on.
+         No SMS, contacts, call log, microphone, storage or location access. Reading message notifications is off until the
+         person allows it in Android's own settings, and what is read stays on the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <queries>
+        <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
+        <!-- Live protection looks at apps with an icon or an accessibility service. It does not ask to see every package. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.accessibilityservice.AccessibilityService" /></intent>
+    </queries>
+
+    <application
+        android:name=".ScamShieldApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:localeConfig="@xml/locales_config"
+        android:theme="@style/Theme.ScamShield.Starting">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- "Share" from WhatsApp, Telegram, SMS or a browser. The user picks ScamShield; nothing is read silently. -->
+            <intent-filter android:label="@string/share_target">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter android:label="@string/share_target">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <service android:name=".guard.LiveProtectionService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled scam protection: warns about risky new apps, open Wi-Fi and unsafe settings while the phone is in use" />
+        </service>
+        <service android:name=".guard.MessageGuard" android:exported="false" android:label="@string/guard_messages" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+            <meta-data android:name="android.service.notification.default_filter_types" android:value="conversations|alerting|silent" />
+        </service>
+        <receiver android:name=".guard.BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <!-- Update notices through Firebase. Nothing is registered with Google until the terms are accepted (guard/UpdatePush.kt). -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="updates" />
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_shield_mono" />
+        <service android:name=".guard.UpdateMessages" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
+        <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService" android:enabled="false" android:exported="false">
+            <meta-data android:name="autoStoreLocales" android:value="true" />
+        </service>
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.work.WorkManagerInitializer" android:value="androidx.startup" tools:node="remove" />
+        </provider>
+    </application>
+</manifest>
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/MainActivity.kt
+package com.scamshield.ai
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.core.content.IntentCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.ThemeMode
+import com.scamshield.ai.guard.Guard
+import com.scamshield.ai.ui.AppRoot
+import com.scamshield.ai.ui.Shared
+import com.scamshield.ai.ui.screens.LockScreen
+import com.scamshield.ai.ui.screens.TermsGate
+import com.scamshield.ai.ui.theme.ScamShieldTheme
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+    @Inject lateinit var store: SettingsStore
+    @Inject lateinit var guard: Guard
+    @Inject lateinit var updates: com.scamshield.ai.guard.Updates
+    private val shared = MutableStateFlow<Shared?>(null)
+    private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        val state = store.settings.stateIn(lifecycleScope, SharingStarted.Eagerly, null as Settings?)
+        splash.setKeepOnScreenCondition { state.value == null }
+        if (savedInstanceState == null) read(intent)
+        // Asked once, after the terms and the introduction. Warnings and update notices need it; everything else works without it.
+        if (Build.VERSION.SDK_INT >= 33) lifecycleScope.launch {
+            store.settings.first { it.accepted && it.onboarded && !it.askedNotify }; store.update { it.copy(askedNotify = true) }
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        setContent {
+            val s by state.collectAsStateWithLifecycle()
+            val settings = s ?: return@setContent
+            val dark = when (settings.theme) { ThemeMode.DARK -> true; ThemeMode.LIGHT -> false; ThemeMode.SYSTEM -> isSystemInDarkTheme() }
+            LaunchedEffect(dark) { val t = android.graphics.Color.TRANSPARENT; val st = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t); enableEdgeToEdge(st, st) }
+            ScamShieldTheme(settings.theme) {
+                var unlocked by remember { mutableStateOf(!settings.appLock) }
+                // Sets the text colour for every screen. Without it, screens outside the main layout would use black text.
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+                    when {
+                        // Nothing else in the app can be reached before the terms are accepted. Declining, or going back, closes it.
+                        !settings.accepted -> TermsGate(onDecline = { finishAndRemoveTask() })
+                        !unlocked -> LockScreen(this@MainActivity) { unlocked = true }
+                        else -> AppRoot(settings, shared)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Android can refuse to start the service while the app is in the background, so make sure it runs once the app is open. */
+    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() }; lifecycleScope.launch { updates.check() } }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
+
+    private fun read(i: Intent?) {
+        when (i?.action) {
+            Intent.ACTION_SEND ->
+                if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
+                else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
+            // From one of our own notifications. Other apps could send this too, so only a few harmless screens are accepted.
+            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
+        }
+    }
+
+    companion object { const val ACTION_OPEN = "com.scamshield.ai.OPEN"; const val EXTRA_ROUTE = "route" }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ScamShieldApp.kt
+package com.scamshield.ai
+
+import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.guard.Guard
+import com.scamshield.ai.guard.UpdatePush
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Provider
+
+@HiltAndroidApp
+class ScamShieldApp : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+    @Inject lateinit var analyzer: Provider<Analyzer>
+    @Inject lateinit var scans: Provider<ScanRepository>
+    @Inject lateinit var scheduler: WorkScheduler
+    @Inject lateinit var guard: Provider<Guard>
+    @Inject lateinit var push: Provider<UpdatePush>
+    override val workManagerConfiguration get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
+    override fun onCreate() {
+        super.onCreate()
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            analyzer.get()            // warm the model off the main thread so the first scan is instant
+            scans.get().purgeUnsaved()
+            scheduler.restore()
+            guard.get().restore()
+            push.get().restore()
+        }
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/data/Settings.kt
+package com.scamshield.ai.data
+
+import android.content.Context
+import android.telephony.TelephonyManager
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.scamshield.ai.BuildConfig
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+enum class ThemeMode { DARK, LIGHT, SYSTEM }
+/** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
+enum class ScanMode { DEVICE, SERVER }
+/** Raise this when the terms or the privacy policy change in a way people must agree to again. */
+const val TERMS_VERSION = 3
+
+data class Settings(
+    val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
+    val mode: ScanMode = ScanMode.DEVICE, val serverUrl: String = BuildConfig.DEFAULT_API_URL, val uploadConsent: Boolean = false,
+    val autoSave: Boolean = false, val alertSync: Boolean = true, val notifications: Boolean = false, val appLock: Boolean = false,
+    val guard: Boolean = false, val guardMessages: Boolean = true, val trustedApps: Set<String> = emptySet(),
+    /** Notices about new app versions, on unless switched off. */
+    val updateNotices: Boolean = true, val askedNotify: Boolean = false,
+    /** Country assumed for numbers without a country code. */
+    val homeRegion: String = "MY",
+) {
+    val accepted get() = terms >= TERMS_VERSION
+    val usesServer get() = mode == ScanMode.SERVER && uploadConsent && serverUrl.isNotBlank()
+    val guarding get() = accepted && guard
+}
+
+interface SettingsStore {
+    val settings: Flow<Settings>
+    suspend fun update(f: (Settings) -> Settings)
+    /** Random value that lets the server count one phone once. It is not linked to a person or to the device. */
+    suspend fun installId(): String
+    suspend fun clear()
+}
+
+private val Context.store by preferencesDataStore("settings")
+
+@Singleton
+class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx: Context) : SettingsStore {
+    private object K {
+        val terms = intPreferencesKey("terms"); val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
+        val server = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent"); val auto = booleanPreferencesKey("auto_save")
+        val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
+        val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
+        val updates = booleanPreferencesKey("update_notices"); val asked = booleanPreferencesKey("asked_notify"); val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
+        /** Left over from version 1, which had accounts. */
+        val old = listOf(stringPreferencesKey("session"), stringPreferencesKey("edge_url"))
+    }
+    private val simRegion by lazy { ctx.getSystemService(TelephonyManager::class.java)?.simCountryIso?.uppercase()?.takeIf { it.length == 2 } ?: "MY" }
+
+    private fun read(p: Preferences) = Settings(
+        terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
+        mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = p[K.server] ?: BuildConfig.DEFAULT_API_URL, uploadConsent = p[K.consent] ?: false,
+        autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, homeRegion = p[K.home] ?: simRegion,
+    )
+    private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
+    override val settings = ctx.store.data.map(::read).distinctUntilChanged()
+
+    override suspend fun update(f: (Settings) -> Settings) {
+        ctx.store.edit { p ->
+            val n = f(read(p))
+            p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
+            p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify
+            K.old.forEach { p.remove(it) }
+        }
+    }
+    override suspend fun installId(): String {
+        ctx.store.data.first()[K.install]?.let { return it }
+        var id = ""
+        ctx.store.edit { p -> id = p[K.install] ?: UUID.randomUUID().toString().also { v -> p[K.install] = v } }
+        return id
+    }
+    /** Everything goes, including the accepted terms, so the next start is a first start. */
+    override suspend fun clear() { ctx.store.edit { it.clear() } }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/Alerts.kt
+package com.scamshield.ai.guard
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import com.scamshield.ai.MainActivity
+import com.scamshield.ai.R
+import com.scamshield.ai.data.EventDao
+import com.scamshield.ai.data.EventEntity
+import com.scamshield.ai.data.Scan
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Every notification the app can show, and the list of past warnings. */
+@Singleton
+class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, private val events: EventDao, private val engine: Analyzer) {
+    val recent = events.recent()
+
+    private fun channel(id: String, name: Int, importance: Int) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, ctx.getString(name), importance).apply { setShowBadge(id != ONGOING) }) }
+    /** Shows it only if the person allowed notifications. */
+    private fun post(tag: String?, id: Int, n: Notification) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        NotificationManagerCompat.from(ctx).notify(tag, id, n)
+    }
+    private fun open(target: String) = PendingIntent.getActivity(ctx, target.hashCode(), Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN).putExtra(MainActivity.EXTRA_ROUTE, target).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private val lang get() = if (ctx.resources.configuration.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
+
+    /** The permanent notice that live protection is running. Android requires it, and so does fairness. */
+    fun ongoing(problems: Int): Notification {
+        channel(ONGOING, R.string.ch_ongoing, NotificationManager.IMPORTANCE_LOW)
+        val text = if (problems == 0) ctx.getString(R.string.guard_note_ok) else ctx.resources.getQuantityString(R.plurals.guard_note_look, problems, problems)
+        return NotificationCompat.Builder(ctx, ONGOING).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.guard_on)).setContentText(text).setOngoing(true).setSilent(true).setShowWhen(false)
+            .setContentIntent(open("protection")).setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE).build()
+    }
+
+    private fun warn(tag: String, title: String, text: String, target: String) {
+        channel(WARN, R.string.ch_warn, NotificationManager.IMPORTANCE_HIGH)
+        // The message itself is not repeated here: a lock screen is not private.
+        post(tag, 2, NotificationCompat.Builder(ctx, WARN).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(target)).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build())
+    }
+
+    suspend fun message(app: String, s: Scan) {
+        val kind = engine.d.categories[s.analysis.category]?.get(lang).orEmpty(); val level = engine.d.levels.getValue(s.analysis.level).get(lang)
+        events.put(EventEntity(UUID.randomUUID().toString(), "message", app, s.id, s.analysis.category, s.analysis.level, System.currentTimeMillis()))
+        warn(s.id, ctx.getString(R.string.warn_message, app), ctx.getString(R.string.warn_message_b, level, kind), "result/${s.id}")
+    }
+
+    suspend fun app(f: Finding) {
+        val act = f.severity == Severity.ACT
+        events.put(EventEntity(UUID.randomUUID().toString(), "app", f.app, f.pkg, f.check.name, if (act) "critical" else "caution", System.currentTimeMillis()))
+        warn(f.pkg, ctx.getString(if (f.check == Check.REMOTE_APP) R.string.warn_remote else R.string.warn_app, f.app), ctx.getString(if (f.check == Check.REMOTE_APP) R.string.f_remote_b else if (act) R.string.f_side_act_b else R.string.f_side_b), "protection")
+    }
+
+    suspend fun wifi() {
+        events.put(EventEntity(UUID.randomUUID().toString(), "wifi", "", "", Check.WIFI.name, "caution", System.currentTimeMillis()))
+        warn("wifi", ctx.getString(R.string.f_wifi), ctx.getString(R.string.f_wifi_b), "protection")
+    }
+
+    fun list(added: Int) {
+        channel("alerts", R.string.notif_channel, NotificationManager.IMPORTANCE_DEFAULT)
+        post(null, 1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
+    }
+
+    fun updateChannel() = channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
+    /** A newer build is out. Its own channel means the user can silence just this, keeping scam warnings. */
+    fun update(url: String) {
+        updateChannel()
+        val pi = PendingIntent.getActivity(ctx, "update".hashCode(), Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        post("update", 3, NotificationCompat.Builder(ctx, UPDATES).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.update_title)).setContentText(ctx.getString(R.string.update_body))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(ctx.getString(R.string.update_body))).setContentIntent(pi).setAutoCancel(true).build())
+    }
+
+    suspend fun purge() = events.purge(System.currentTimeMillis() - 7 * 24 * 3600_000L)
+    suspend fun deleteAll() = events.deleteAll()
+
+    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val UPDATES = "updates"; const val ONGOING_ID = 10 }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/UpdatePush.kt
+package com.scamshield.ai.guard
+
+import android.content.Context
+import com.google.firebase.FirebaseApp
+import com.google.firebase.installations.FirebaseInstallations
+import com.google.firebase.messaging.FirebaseMessaging
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import com.scamshield.ai.data.SettingsStore
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Joins the one Firebase topic that carries update notices. Every phone joins the same topic, so the ScamShield server never
+ * keeps a list of phones. Google does receive an ID for this installation, so this waits for the terms and can be switched off.
+ */
+@Singleton
+class UpdatePush @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore, private val alerts: Alerts) {
+    suspend fun restore() {
+        if (FirebaseApp.getApps(ctx).isEmpty()) return   // built without google-services.json
+        val s = store.settings.first(); val m = FirebaseMessaging.getInstance()
+        if (s.accepted && s.updateNotices) { alerts.updateChannel(); m.isAutoInitEnabled = true; m.subscribeToTopic(TOPIC); return }
+        if (!m.isAutoInitEnabled) return                  // never joined, so there is nothing to undo and no reason to contact Google
+        m.isAutoInitEnabled = false
+        try { m.deleteToken().await(); FirebaseInstallations.getInstance().delete().await() }
+        catch (e: CancellationException) { throw e }
+        catch (_: Exception) { m.isAutoInitEnabled = true } // probably offline: marks it for another try at the next start
+    }
+    companion object { const val TOPIC = "updates" }
+}
+
+@AndroidEntryPoint
+class UpdateMessages : FirebaseMessagingService() {
+    @Inject lateinit var updates: Updates
+    /** Firebase calls this on its own background thread and expects the work to be finished on return. */
+    override fun onMessageReceived(message: RemoteMessage) = runBlocking { updates.pushed(message.data) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/guard/Updates.kt
+package com.scamshield.ai.guard
+
+import com.scamshield.ai.BuildConfig
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.remote.ApiProvider
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Kept free of Android calls so it can be tested. */
+object UpdateRules {
+    fun due(s: Settings, latest: Int, installed: Int) = s.accepted && s.updateNotices && latest > installed
+    /** Reads the version from a push message. Any text or address in the message is ignored. */
+    fun version(data: Map<String, String>) = data["version_code"]?.trim()?.toIntOrNull() ?: 0
+}
+
+/**
+ * Tells people about a newer version. It hears about one in two ways: from the chosen server when the app opens, and from a
+ * Firebase message, which also reaches a phone where the app is closed. The notice always opens the address built into the app.
+ */
+@Singleton
+class Updates @Inject constructor(private val store: SettingsStore, private val api: ApiProvider, private val alerts: Alerts) {
+    suspend fun check() {
+        val s = store.settings.first()
+        if (!s.accepted || !s.updateNotices || s.serverUrl.isBlank()) return
+        val latest = try { api.plain(s.serverUrl).status().latestAppVersion } catch (_: IOException) { return } catch (_: HttpException) { return } catch (_: SerializationException) { return }
+        tell(s, latest)
+    }
+    suspend fun pushed(data: Map<String, String>) = tell(store.settings.first(), UpdateRules.version(data))
+    private fun tell(s: Settings, latest: Int) { if (UpdateRules.due(s, latest, BuildConfig.VERSION_CODE)) alerts.update(BuildConfig.RELEASE_URL) }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Legal.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.BuildConfig
+import com.scamshield.ai.R
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.TERMS_VERSION
+import com.scamshield.ai.guard.UpdatePush
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.DetectionAssets
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class TermsViewModel @Inject constructor(private val store: SettingsStore, private val work: WorkScheduler, private val push: UpdatePush) : ViewModel() {
+    fun accept() = viewModelScope.launch { store.update { it.copy(terms = TERMS_VERSION) }; work.restore(); push.restore() }
+}
+
+/** "# " starts a heading, a blank line starts a paragraph. */
+@Composable
+private fun LegalText(id: Int) = stringResource(id).split("\n\n").forEach { p -> if (p.startsWith("# ")) Heading(p.drop(2)) else Text(p, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge) }
+
+@Composable
+private fun Contact() { Heading(stringResource(R.string.contact)); Text(BuildConfig.CONTACT.ifBlank { stringResource(R.string.no_contact) }, style = MaterialTheme.typography.bodyLarge) }
+
+/** The first thing anyone sees. The buttons stay on screen; the text scrolls behind them. */
+@Composable
+fun TermsGate(onDecline: () -> Unit, vm: TermsViewModel = hiltViewModel()) {
+    var doc by remember { mutableIntStateOf(R.string.terms_text) }; val scroll = rememberScrollState()
+    LaunchedEffect(doc) { scroll.scrollTo(0) }
+    BackHandler { if (doc == R.string.policy_text) doc = R.string.terms_text else onDecline() }
+    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).widthIn(max = 640.dp).verticalScroll(scroll).padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                ShieldMark(44.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }
+            }
+            if (doc == R.string.terms_text) {
+                Text(stringResource(R.string.gate_title), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineLarge)
+                Column(Modifier.padding(top = 12.dp)) {
+                    Row2(Icons.Rounded.Calculate, stringResource(R.string.gate_1), stringResource(R.string.gate_1b)); Row2(Icons.Rounded.PhoneAndroid, stringResource(R.string.gate_2), stringResource(R.string.gate_2b)); Row2(Icons.Rounded.Sos, stringResource(R.string.gate_3), stringResource(R.string.gate_3b))
+                }
+                QuietButton(stringResource(R.string.read_policy), { doc = R.string.policy_text }, Modifier.fillMaxWidth().padding(top = 10.dp).testTag("read_policy"), Icons.Rounded.PrivacyTip)
+                Heading(stringResource(R.string.terms))
+            } else {
+                QuietButton(stringResource(R.string.back_to_terms), { doc = R.string.terms_text }, Modifier.fillMaxWidth().padding(top = 16.dp), Icons.Rounded.Gavel)
+                Heading(stringResource(R.string.policy))
+            }
+            LegalText(doc); Contact(); Spacer(Modifier.height(20.dp))
+        }
+        HorizontalDivider(color = shield.line)
+        Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp, vertical = 14.dp)) {
+            Soft(stringResource(R.string.gate_agree), Modifier.padding(bottom = 12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuietButton(stringResource(R.string.decline), onDecline, Modifier.weight(1f).heightIn(min = 58.dp).testTag("decline"))
+                BigButton(stringResource(R.string.accept), { vm.accept() }, Modifier.weight(1f).testTag("accept"))
+            }
+        }
+    }
+}
+
+@Composable
+fun LegalScreen(doc: String, onBack: () -> Unit) {
+    val (t, b) = when (doc) { "terms" -> R.string.terms to R.string.terms_text; "privacy" -> R.string.policy to R.string.policy_text; else -> R.string.about_app to R.string.about_text }
+    Page(stringResource(t), onBack) {
+        if (doc == "about") { ShieldMark(72.dp); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.version, BuildConfig.VERSION_NAME, Analyzer.ENGINE_VERSION, DetectionAssets.model.version)); Spacer(Modifier.height(16.dp)) }
+        LegalText(b); if (doc != "about") Contact()
+    }
+}
