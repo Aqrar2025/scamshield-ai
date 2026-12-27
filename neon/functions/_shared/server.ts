@@ -66,5 +66,8 @@ export const guarded = (work: (r: Request) => Promise<Response>) => async (r: Re
     if (e instanceof Refused) return json({ detail: e.detail }, e.status, e.headers);
     console.error("failed:", (e as { code?: string })?.code ?? (e as Error)?.name ?? "unknown");
     return json({ detail: "The server had a problem" }, 503);
+  } finally {
+    // A request nobody read would block the connection for the next visitor.
+    if (r.body && !r.bodyUsed) try { for await (const _ of r.body); } catch { /* the sender hung up */ }
   }
 };

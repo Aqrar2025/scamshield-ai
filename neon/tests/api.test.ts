@@ -64,6 +64,12 @@ t("oversized, injected and strange requests do no harm", async () => {
   ok((await call("/v1/analyze/message", "x".repeat(70_000))).status === 413);
   const chunks = new ReadableStream({ start(c) { for (let i = 0; i < 4; i++) c.enqueue(new Uint8Array(30_000).fill(65)); c.close(); } });
   ok((await handle(new Request("http://x/api/v1/analyze/message", { method: "POST", body: chunks, duplex: "half" } as RequestInit))).status === 413);
+  // Whatever the answer, the whole request is read: leftovers would block the next visitor's request on the same connection.
+  for (const [to, url, status] of [[handle, "http://x/api/v1/analyze/message", 413], [handle, "http://x/api/v1/nothing-here", 404], [daily, "http://x/tidy", 404]] as const) {
+    let sent = 0;
+    const big = new ReadableStream({ pull(c) { if (sent++ < 200) c.enqueue(new Uint8Array(30_000)); else c.close(); } });
+    ok((await to(new Request(url, { method: "POST", body: big, duplex: "half" } as RequestInit))).status === status && sent === 201, `${url} read ${sent} of 201 parts`);
+  }
   for (const s of ["'; DROP TABLE scamshield.reports; --", "<script>alert(1)</script>", "\0\0abc", "🙂".repeat(500), "a".repeat(9_999), "(".repeat(5000), "http://x.com'); delete from scamshield.reports;--"]) for (const k of ["message", "url", "phone", "qr"]) ok((await call("/v1/analyze/" + k, { content: s })).status === 200, k + s.slice(0, 20));
   ok((await db`select count(*) from scamshield.reports`).length === 1);
   for (const p of ["/v1/analyze/constructor", "/v1/analyze/__proto__", "/v1/auth/login", "/../daily/tidy", "/v1/analyze/explain"]) ok((await call(p, {})).status === 404, p);

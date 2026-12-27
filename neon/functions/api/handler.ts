@@ -20,8 +20,8 @@ const listOf = (item: Rule, max: number): Rule => (v) => Array.isArray(v) && v.l
 async function readBody(r: Request, fields: Record<string, [Rule, string?]>): Promise<Record<string, string>> {
   const parts: Uint8Array[] = [];
   let size = 0;
-  // The rest of a request that is too large is read and dropped, up to 2 MB, so that the sender still gets an answer.
-  if (r.body) for await (const c of r.body) { size += c.length; if (size <= MAX_BODY) parts.push(c); else if (size > 2_000_000) break; }
+  // Always read to the end, dropping what is too much. Stopping early leaves the rest on a connection that the next visitor shares.
+  if (r.body) for await (const c of r.body) { size += c.length; if (size <= MAX_BODY) parts.push(c); }
   if (size > MAX_BODY) throw new Refused(413, "Request is too large");
   let b: Record<string, unknown>;
   try { b = JSON.parse(await new Blob(parts as BlobPart[]).text()); } catch { throw new Refused(422, [{ field: "", problem: "json_invalid" }]); }
@@ -139,6 +139,5 @@ export const handle = guarded(async (r) => {
       return json({ message: `Deleted ${gone.count}` });
     }
   }
-  await r.body?.cancel();
   return json({ detail: "Not Found" }, 404);
 });
