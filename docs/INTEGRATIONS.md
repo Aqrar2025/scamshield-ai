@@ -30,3 +30,50 @@ Implement `fetch`, `store` and `status` as in `OfficialList` (`backend/app/servi
 ## Emergency details
 
 Kept in `shared/build_shared.py` under `EMERGENCY`, with sources and the date they were checked. On 27 December 2026, malaysia.gov.my listed NSRC 997 as open daily for 24 hours and still advised a police report. Check again before each release and update `verified_on`.
+
+## Update notifications
+
+Two layers, so the app can tell people to update without any third party, and optionally push harder with Firebase.
+
+### Working now: on-launch check (no account, no Google)
+
+When a server is configured, the app reads `latest_app_version` and `release_url` from `GET /system/status`
+on launch (`guard/Updates.kt`). If the server's number is higher than the installed `versionCode`, it raises a
+notification on its own **"App updates"** channel — so a user can silence just updates in system settings and
+still get scam warnings. Nothing about the phone is sent; it only reads the public status endpoint.
+
+Set it on the server: `LATEST_APP_VERSION=<newest versionCode>` and `RELEASE_URL=<where to update>` in
+`backend/.env`. With the Supabase backend, set the same two keys in the `app_meta` table.
+
+### Optional: Firebase Cloud Messaging (server-initiated push)
+
+This reaches a user who has **not** opened the app. It needs **your own Firebase project**, so it is kept out
+of the shipping build (and out of the privacy-first default) until you opt in. It is **not tested here**.
+
+To activate:
+
+1. Create a Firebase project, add an Android app with id `com.scamshield.ai`, download `google-services.json`
+   into `android/app/`.
+2. In `android/app/build.gradle.kts`, apply the plugin only when that file exists (keeps CI green without it):
+   ```kotlin
+   if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+   ```
+   and add `implementation(platform("com.google.firebase:firebase-bom:33.7.0"))` +
+   `implementation("com.google.firebase:firebase-messaging")`.
+3. Add a service (guard it so the app still runs with no Firebase config):
+   ```kotlin
+   class ScamShieldMessaging : FirebaseMessagingService() {
+       override fun onMessageReceived(m: RemoteMessage) {
+           // Reuse the same channel + text as the on-launch check:
+           Alerts(applicationContext, …).update(m.data["release_url"])
+       }
+       override fun onNewToken(token: String) { /* POST to your server to store for broadcast */ }
+   }
+   ```
+   and register it in `AndroidManifest.xml` with the `MESSAGING_EVENT` intent filter.
+4. Send from your server (or Supabase function) with the FCM HTTP v1 API using a service-account key held
+   **only** on the server.
+
+**Privacy note.** FCM registers a device token with Google — a real shift for an app built to be account-free
+and to keep everything on the phone. The on-launch check above has no such cost, so prefer it unless you truly
+need to reach closed apps. Whichever you use, let people turn update notices off (the dedicated channel does).
