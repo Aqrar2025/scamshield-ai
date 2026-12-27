@@ -1,0 +1,544 @@
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Batch.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.Origin
+import com.scamshield.ai.data.Scan
+import com.scamshield.ai.data.ScanRepository
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class BatchViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, val engine: Analyzer) : ViewModel() {
+    private val ids = h.get<String>("ids").orEmpty().split(",")
+    private val _s = MutableStateFlow<List<Scan>?>(null); val state = _s.asStateFlow()
+    init { viewModelScope.launch { _s.value = ids.mapNotNull { repo.get(it) } } }
+    fun saveAll() = viewModelScope.launch { val l = _s.value ?: return@launch; l.forEach { repo.setSaved(it.id, true) }; _s.value = l.map { it.copy(saved = true) } }
+}
+
+/** Several links or numbers, riskiest first, so the one that matters is never at the bottom. */
+@Composable
+fun BatchScreen(onBack: () -> Unit, onResult: (String) -> Unit, vm: BatchViewModel = hiltViewModel()) {
+    val list by vm.state.collectAsStateWithLifecycle(); val d = vm.engine.d
+    Page(stringResource(R.string.results), onBack) {
+        val l = list; if (l == null) { CircularProgressIndicator(Modifier.padding(32.dp), shield.cyan); return@Page }
+        if (l.isEmpty()) { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)); return@Page }
+        val risky = l.count { it.analysis.level == "high" || it.analysis.level == "critical" }
+        Text(if (risky == 0) stringResource(R.string.batch_none, l.size) else stringResource(R.string.batch_some, risky, l.size), Modifier.testTag("batch_title"), style = MaterialTheme.typography.headlineMedium)
+        Soft(stringResource(if (risky == 0) R.string.basis_low else R.string.batch_hint), Modifier.padding(top = 6.dp, bottom = 14.dp))
+        l.sortedByDescending { it.analysis.score }.forEach { s ->
+            Panel(Modifier.padding(bottom = 10.dp).testTag("batch_row"), padding = 14.dp, onClick = { onResult(s.id) }) { Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${s.analysis.score}", Modifier.widthIn(min = 48.dp), color = shield.level(s.analysis.level), style = MaterialTheme.typography.headlineMedium)
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(s.analysis.details["display"] ?: s.content, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(listOfNotNull(d.levels[s.analysis.level]?.show(), d.countries[s.analysis.details["region"]]?.show(), s.analysis.indicators.firstOrNull { it.status == "confirmed" || it.status == "suspicion" }?.title?.show()).joinToString(". "), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft)
+            } }
+        }
+        QuietButton(stringResource(if (l.all { it.saved }) R.string.saved else R.string.save_all), { vm.saveAll() }, Modifier.fillMaxWidth().testTag("save_all"), Icons.Rounded.BookmarkAdd, !l.all { it.saved })
+        Text(stringResource(if (l.first().origin == Origin.SERVER) R.string.batch_server else R.string.batch_phone), Modifier.padding(top = 14.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Help.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.scamshield.ai.R
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.DetectionAssets
+
+@Composable
+fun HelpScreen(onBack: () -> Unit) {
+    val e = DetectionAssets.data.emergency; val ctx = LocalContext.current
+    Page(stringResource(R.string.help_title), onBack) {
+        Text(stringResource(R.string.help_lead), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(16.dp))
+        BigButton(stringResource(R.string.call_997), { dial(ctx, e.hotline.number) }, Modifier.heightIn(min = 72.dp).testTag("call_997"), Icons.Rounded.Phone, color = shield.critical, onColor = if (shield.isDark) shield.ink else shield.onElectric); Text("${e.hotline.name}, ${e.hotline.hours.show()}", Modifier.padding(top = 8.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium)
+        Heading(stringResource(R.string.help_order))
+        e.steps.forEachIndexed { i, st -> Row(Modifier.padding(vertical = 10.dp)) { Box(Modifier.size(34.dp).clip(CircleShape).background(shield.raised), Alignment.Center) { Text("${i + 1}", style = MaterialTheme.typography.titleSmall) }; Column(Modifier.padding(start = 14.dp)) { Text(st.title.show(), style = MaterialTheme.typography.titleMedium); Soft(st.body.show()) } } }
+        Spacer(Modifier.height(12.dp)); QuietButton(stringResource(R.string.call_999), { dial(ctx, e.police.number) }, Modifier.fillMaxWidth(), Icons.Rounded.LocalPolice)
+        e.links.filter { it.id != "interpol" }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+        Text(stringResource(R.string.checked_on, e.verifiedOn), Modifier.padding(top = 16.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Legal.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.BuildConfig
+import com.scamshield.ai.R
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.data.TERMS_VERSION
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import com.scamshield.engine.DetectionAssets
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class TermsViewModel @Inject constructor(private val store: SettingsStore, private val work: WorkScheduler) : ViewModel() {
+    fun accept() = viewModelScope.launch { store.update { it.copy(terms = TERMS_VERSION) }; work.restore() }
+}
+
+/** "# " starts a heading, a blank line starts a paragraph. */
+@Composable
+private fun LegalText(id: Int) = stringResource(id).split("\n\n").forEach { p -> if (p.startsWith("# ")) Heading(p.drop(2)) else Text(p, Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodyLarge) }
+
+@Composable
+private fun Contact() { Heading(stringResource(R.string.contact)); Text(BuildConfig.CONTACT.ifBlank { stringResource(R.string.no_contact) }, style = MaterialTheme.typography.bodyLarge) }
+
+/** The first thing anyone sees. The buttons stay on screen; the text scrolls behind them. */
+@Composable
+fun TermsGate(onDecline: () -> Unit, vm: TermsViewModel = hiltViewModel()) {
+    var doc by remember { mutableIntStateOf(R.string.terms_text) }; val scroll = rememberScrollState()
+    LaunchedEffect(doc) { scroll.scrollTo(0) }
+    BackHandler { if (doc == R.string.policy_text) doc = R.string.terms_text else onDecline() }
+    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).widthIn(max = 640.dp).verticalScroll(scroll).padding(horizontal = 24.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                ShieldMark(44.dp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }
+            }
+            if (doc == R.string.terms_text) {
+                Text(stringResource(R.string.gate_title), Modifier.padding(top = 20.dp), style = MaterialTheme.typography.headlineLarge)
+                Column(Modifier.padding(top = 12.dp)) {
+                    Row2(Icons.Rounded.Calculate, stringResource(R.string.gate_1), stringResource(R.string.gate_1b)); Row2(Icons.Rounded.PhoneAndroid, stringResource(R.string.gate_2), stringResource(R.string.gate_2b)); Row2(Icons.Rounded.Sos, stringResource(R.string.gate_3), stringResource(R.string.gate_3b))
+                }
+                QuietButton(stringResource(R.string.read_policy), { doc = R.string.policy_text }, Modifier.fillMaxWidth().padding(top = 10.dp).testTag("read_policy"), Icons.Rounded.PrivacyTip)
+                Heading(stringResource(R.string.terms))
+            } else {
+                QuietButton(stringResource(R.string.back_to_terms), { doc = R.string.terms_text }, Modifier.fillMaxWidth().padding(top = 16.dp), Icons.Rounded.Gavel)
+                Heading(stringResource(R.string.policy))
+            }
+            LegalText(doc); Contact(); Spacer(Modifier.height(20.dp))
+        }
+        HorizontalDivider(color = shield.line)
+        Column(Modifier.widthIn(max = 640.dp).padding(horizontal = 24.dp, vertical = 14.dp)) {
+            Soft(stringResource(R.string.gate_agree), Modifier.padding(bottom = 12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                QuietButton(stringResource(R.string.decline), onDecline, Modifier.weight(1f).heightIn(min = 58.dp).testTag("decline"))
+                BigButton(stringResource(R.string.accept), { vm.accept() }, Modifier.weight(1f).testTag("accept"))
+            }
+        }
+    }
+}
+
+@Composable
+fun LegalScreen(doc: String, onBack: () -> Unit) {
+    val (t, b) = when (doc) { "terms" -> R.string.terms to R.string.terms_text; "privacy" -> R.string.policy to R.string.policy_text; else -> R.string.about_app to R.string.about_text }
+    Page(stringResource(t), onBack) {
+        if (doc == "about") { ShieldMark(72.dp); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.version, BuildConfig.VERSION_NAME, Analyzer.ENGINE_VERSION, DetectionAssets.model.version)); Spacer(Modifier.height(16.dp)) }
+        LegalText(b); if (doc != "about") Contact()
+    }
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Protection.kt
+package com.scamshield.ai.ui.screens
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS
+import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+import android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+import android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS
+import android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS
+import android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS
+import android.provider.Settings.ACTION_SECURITY_SETTINGS
+import android.provider.Settings.ACTION_SETTINGS
+import android.provider.Settings.ACTION_WIFI_SETTINGS
+import android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.EventEntity
+import com.scamshield.ai.data.Settings
+import com.scamshield.ai.data.SettingsStore
+import com.scamshield.ai.guard.*
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+data class ProtectionState(val s: Settings = Settings(), val phone: PhoneState? = null, val events: List<EventEntity> = emptyList(), val reading: Boolean = false)
+
+@HiltViewModel
+class ProtectionViewModel @Inject constructor(private val store: SettingsStore, private val check: PhoneCheck, private val guard: Guard, private val alerts: Alerts, val engine: Analyzer) : ViewModel() {
+    private val access = MutableStateFlow(false)
+    val state = combine(store.settings, check.state, alerts.recent, access) { s, p, e, a -> ProtectionState(s, p, e, a) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProtectionState())
+    /** Runs each time the screen comes back, because the person may have just changed something in Android's settings. */
+    fun look() { access.value = guard.canReadNotifications(); viewModelScope.launch { check.refresh() } }
+    fun on(v: Boolean) = viewModelScope.launch { if (v) store.update { it.copy(notifications = true) }; guard.set(v) }
+    fun messages(v: Boolean) = viewModelScope.launch { store.update { it.copy(guardMessages = v) } }
+    fun trust(pkg: String) = viewModelScope.launch { store.update { it.copy(trustedApps = it.trustedApps + pkg) }; check.refresh() }
+    fun forgetTrust() = viewModelScope.launch { store.update { it.copy(trustedApps = emptySet()) }; check.refresh() }
+    fun clearEvents() = viewModelScope.launch { alerts.deleteAll() }
+}
+
+private fun go(c: Context, vararg tries: Intent) { for (i in tries) try { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: ActivityNotFoundException) { } catch (_: SecurityException) { } }
+private fun appInfo(pkg: String) = Intent(ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+
+@Composable
+fun ProtectionScreen(onResult: (String) -> Unit, vm: ProtectionViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val on = st.s.guarding
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.look() }
+    var ask by remember { mutableStateOf(false) }
+    // Protection starts either way. Without the permission Android hides our warnings, and the screen says so.
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.on(true) }
+    var muted by remember { mutableStateOf(false) }; LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { muted = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.guard_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.guard_sub), Modifier.padding(top = 4.dp, bottom = 16.dp))
+        Panel(border = if (on) shield.cyan else shield.line) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ShieldMark(52.dp); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(if (on) R.string.guard_on else R.string.guard_off), Modifier.testTag("guard_state"), style = MaterialTheme.typography.titleLarge); Soft(stringResource(if (on) R.string.guard_on_b else R.string.guard_off_long)) }
+            }
+            Spacer(Modifier.height(14.dp))
+            if (on) QuietButton(stringResource(R.string.guard_stop), { vm.on(false) }, Modifier.fillMaxWidth().testTag("guard_stop")) else BigButton(stringResource(R.string.guard_start), { ask = true }, Modifier.testTag("guard_start"), Icons.Rounded.Shield)
+        }
+        if (on && muted) Notice(stringResource(R.string.guard_muted), icon = Icons.Rounded.NotificationsOff, modifier = Modifier.padding(top = 12.dp))
+
+        Heading(stringResource(R.string.guard_messages)); Panel(padding = 14.dp) {
+            Soft(stringResource(R.string.guard_messages_b)); Spacer(Modifier.height(8.dp))
+            if (!st.reading) { QuietButton(stringResource(R.string.guard_allow), { go(ctx, if (Build.VERSION.SDK_INT >= 30) Intent(ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, MessageGuard.component(ctx).flattenToString()) else Intent(ACTION_NOTIFICATION_LISTENER_SETTINGS), Intent(ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, Modifier.fillMaxWidth().testTag("guard_allow"), Icons.Rounded.OpenInNew)
+                if (Build.VERSION.SDK_INT >= 33) { Text(stringResource(R.string.guard_restricted), Modifier.padding(top = 12.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall); TextButton({ go(ctx, appInfo(ctx.packageName)) }) { Text(stringResource(R.string.open_app_info), color = shield.cyan, style = MaterialTheme.typography.labelLarge) } } }
+            else Toggle(Icons.Rounded.MarkChatRead, stringResource(R.string.guard_msg_on), stringResource(if (on) R.string.guard_msg_on_b else R.string.guard_msg_wait), st.s.guardMessages) { vm.messages(it) }
+        }
+
+        Heading(stringResource(R.string.this_phone)); val p = st.phone
+        if (p == null) LinearProgressIndicator(Modifier.fillMaxWidth(), shield.electric, shield.raised)
+        else {
+            Soft(stringResource(R.string.phone_checked, p.apps, ago(p.at)), Modifier.padding(bottom = 6.dp).testTag("phone_checked"))
+            p.findings.forEach { f -> FindingRow(f, ctx) { vm.trust(f.pkg) } }
+            if (st.s.trustedApps.isNotEmpty()) TextButton({ vm.forgetTrust() }) { Text(stringResource(R.string.untrust, st.s.trustedApps.size), color = shield.cyan, style = MaterialTheme.typography.labelLarge) }
+            Text(stringResource(R.string.phone_limits), Modifier.padding(top = 10.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Heading(stringResource(R.string.warnings))
+        if (st.events.isEmpty()) Soft(stringResource(R.string.warnings_none)) else {
+            st.events.forEach { e -> EventRow(e, vm.engine) { if (e.kind == "message") onResult(e.ref) else if (e.kind == "app") go(ctx, appInfo(e.ref)) } }
+            TextButton({ vm.clearEvents() }) { Text(stringResource(R.string.warnings_clear), color = shield.critical, style = MaterialTheme.typography.labelLarge) }
+        }
+    }
+    if (ask) AlertDialog({ ask = false }, { TextButton({ ask = false; if (Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.on(true) }, Modifier.testTag("guard_agree")) { Text(stringResource(R.string.guard_agree), color = shield.cyan, style = MaterialTheme.typography.labelLarge) } },
+        dismissButton = { TextButton({ ask = false }) { Text(stringResource(R.string.not_now), color = shield.text, style = MaterialTheme.typography.labelLarge) } }, title = { Text(stringResource(R.string.guard_ask), style = MaterialTheme.typography.titleLarge) }, text = { Text(stringResource(R.string.guard_ask_b), style = MaterialTheme.typography.bodyMedium) }, containerColor = shield.panel)
+}
+
+@Composable
+private fun FindingRow(f: Finding, ctx: Context, onTrust: () -> Unit) {
+    val ok = f.severity == Severity.OK
+    val icon: ImageVector; val title: String; val body: String; val fix: Intent
+    when (f.check) {
+        Check.LOCK -> { icon = Icons.Rounded.Lock; title = stringResource(if (ok) R.string.f_lock_ok else R.string.f_lock); body = stringResource(if (ok) R.string.f_lock_ok_b else R.string.f_lock_b); fix = Intent(ACTION_SECURITY_SETTINGS) }
+        Check.UPDATES -> { icon = Icons.Rounded.SystemUpdate; title = stringResource(if (ok) R.string.f_patch_ok else R.string.f_patch); body = if (f.number < 2) stringResource(R.string.f_patch_new) else stringResource(R.string.f_patch_b, f.number); fix = Intent(ACTION_DEVICE_INFO_SETTINGS) }
+        Check.DEBUGGING -> { icon = Icons.Rounded.Usb; title = stringResource(if (ok) R.string.f_adb_ok else R.string.f_adb); body = stringResource(if (ok) R.string.f_adb_ok_b else R.string.f_adb_b); fix = Intent(ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }
+        Check.WIFI -> { icon = Icons.Rounded.Wifi; title = stringResource(if (ok) R.string.f_wifi_ok else R.string.f_wifi); body = stringResource(if (ok) R.string.f_wifi_ok_b else R.string.f_wifi_b); fix = Intent(ACTION_WIFI_SETTINGS) }
+        Check.REMOTE_APP -> { icon = Icons.Rounded.ScreenShare; title = stringResource(R.string.f_remote, f.app); body = stringResource(R.string.f_remote_b); fix = appInfo(f.pkg) }
+        Check.SIDELOADED -> { icon = Icons.Rounded.InstallMobile; title = stringResource(R.string.f_side, f.app); body = stringResource(if (f.severity == Severity.ACT) R.string.f_side_act_b else R.string.f_side_b); fix = appInfo(f.pkg) }
+        Check.SCREEN_READER -> { icon = Icons.Rounded.Visibility; title = stringResource(R.string.f_reader, f.app); body = stringResource(if (f.severity == Severity.ACT) R.string.f_reader_act_b else R.string.f_reader_b); fix = Intent(ACTION_ACCESSIBILITY_SETTINGS) }
+        Check.ADMIN -> { icon = Icons.Rounded.AdminPanelSettings; title = stringResource(R.string.f_admin, f.app); body = stringResource(R.string.f_admin_b); fix = Intent(ACTION_SECURITY_SETTINGS) }
+    }
+    val tint = when (f.severity) { Severity.OK -> shield.cyan; Severity.LOOK -> shield.caution; Severity.ACT -> shield.critical }
+    if (ok) Row2(icon, title, body, tint) else Panel(Modifier.padding(vertical = 5.dp).testTag("finding_${f.check}"), color = tint.copy(alpha = .11f), border = tint.copy(alpha = .55f), padding = 14.dp) {
+        Row { Icon(icon, null, Modifier.size(24.dp), tint); Column(Modifier.padding(start = 14.dp)) { Text(title, style = MaterialTheme.typography.titleSmall); Text(body, color = shield.soft, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { QuietButton(stringResource(if (f.pkg.isEmpty()) R.string.fix else R.string.open_app_info), { go(ctx, fix, Intent(ACTION_SETTINGS)) }); if (f.pkg.isNotEmpty()) TextButton(onTrust) { Text(stringResource(R.string.trust_app), color = shield.cyan, style = MaterialTheme.typography.labelMedium) } } } }
+    }
+}
+
+@Composable
+private fun EventRow(e: EventEntity, engine: Analyzer, onClick: () -> Unit) {
+    val (icon, title) = when (e.kind) { "message" -> Icons.Rounded.Sms to stringResource(R.string.warn_message, e.label); "wifi" -> Icons.Rounded.Wifi to stringResource(R.string.f_wifi); else -> Icons.Rounded.InstallMobile to stringResource(if (e.category == Check.REMOTE_APP.name) R.string.warn_remote else R.string.warn_app, e.label) }
+    Row2(icon, title, listOfNotNull(engine.d.categories[e.category]?.show(), ago(e.createdAt)).joinToString(", "), shield.level(e.level), if (e.kind == "wifi") null else onClick)
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Threats.kt
+package com.scamshield.ai.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.OfficialList
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+data class ThreatState(val lists: Map<OfficialList, SourceInfo> = emptyMap(), val newest: List<AlertEntity> = emptyList(), val syncing: Boolean = false, val failed: Set<OfficialList> = emptySet(), val q: String = "", val hits: List<AlertEntity>? = null)
+
+@HiltViewModel
+class ThreatsViewModel @Inject constructor(private val intel: IntelRepository, val engine: Analyzer) : ViewModel() {
+    private val m = MutableStateFlow(ThreatState())
+    val state = combine(m, intel.sources, intel.newest(8)) { s, l, n -> s.copy(lists = l, newest = n) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThreatState())
+    fun sync() = viewModelScope.launch {
+        m.update { it.copy(syncing = true, failed = emptySet()) }
+        val bad = OfficialList.entries.filterNot { l -> try { intel.sync(l); true } catch (_: IOException) { false } catch (_: HttpException) { false } catch (_: SerializationException) { false } }
+        m.update { it.copy(syncing = false, failed = bad.toSet()) }
+    }
+    fun search(q: String) { m.update { it.copy(q = q) }; viewModelScope.launch { val r = if (q.trim().length < 3) null else intel.search(q); m.update { if (it.q == q) it.copy(hits = r) else it } } }
+}
+
+/** Only what Malaysian authorities publish. No user reports and no AI output on this screen. */
+@Composable
+fun ThreatsScreen(vm: ThreatsViewModel = hiltViewModel()) {
+    val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.threats_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.threats_sub), Modifier.padding(top = 4.dp, bottom = 16.dp))
+        Panel(border = shield.cyan.copy(alpha = .5f)) {
+            OfficialList.entries.forEach { l -> val i = s.lists[l]
+                Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).testTag("list_$l"), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.AccountBalance, null, Modifier.size(26.dp), shield.cyan)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(l.source, style = MaterialTheme.typography.titleMedium); Text(stringResource(if (l == OfficialList.BNM) R.string.list_bnm else R.string.list_sc), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+                        Text(if (l in s.failed) stringResource(R.string.list_error) else if (i == null) stringResource(R.string.list_none) else stringResource(R.string.list_have, i.names, ago(i.fetchedAt)), color = if (l in s.failed) shield.caution else shield.text, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+            if (s.lists.isEmpty()) BigButton(stringResource(R.string.list_get), { vm.sync() }, Modifier.testTag("list_sync"), Icons.Rounded.Download, busy = s.syncing) else QuietButton(stringResource(if (s.syncing) R.string.list_updating else R.string.list_update), { vm.sync() }, Modifier.fillMaxWidth().testTag("list_sync"), Icons.Rounded.Refresh, !s.syncing)
+        }
+        if (s.lists.isNotEmpty()) {
+            Heading(stringResource(R.string.list_search_title)); Field(s.q, vm::search, stringResource(R.string.list_search), Modifier.testTag("list_search"))
+            s.hits?.let { h -> if (h.isEmpty()) Soft(stringResource(R.string.list_nohit), Modifier.padding(top = 10.dp)) else h.take(30).forEach { Entry(it) } }
+            if (s.hits == null && s.newest.isNotEmpty()) { Heading(stringResource(R.string.list_newest)); s.newest.forEach { Entry(it) } }
+        }
+        Heading(stringResource(R.string.authorities)); Row2(Icons.Rounded.Phone, d.emergency.hotline.name, stringResource(R.string.nsrc_b), shield.critical, { dial(ctx, d.emergency.hotline.number) })
+        d.emergency.links.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
+        Text(stringResource(R.string.list_credit), Modifier.padding(top = 16.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Entry(a: AlertEntity) = Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+    Text(a.name, style = MaterialTheme.typography.titleSmall)
+    Text(listOf(a.website, listOf(a.source, a.addedOn).filter { it.isNotBlank() }.joinToString(", ")).filter { it.isNotBlank() }.joinToString("\n"), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+}
+=====FILE android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Settings.kt
+package com.scamshield.ai.ui.screens
+
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.scamshield.ai.R
+import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.SystemStatus
+import com.scamshield.ai.guard.Alerts
+import com.scamshield.ai.guard.Guard
+import com.scamshield.ai.ui.components.*
+import com.scamshield.ai.ui.theme.shield
+import com.scamshield.ai.work.WorkScheduler
+import com.scamshield.engine.Analyzer
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+import javax.inject.Inject
+
+data class SettingsState(val s: Settings = Settings(), val reports: List<ReportEntity> = emptyList())
+data class TestState(val busy: Boolean = false, val ok: SystemStatus? = null, val error: Int? = null)
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, val engine: Analyzer) : ViewModel() {
+    val state = combine(store.settings, reports.all) { a, b -> SettingsState(a, b) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
+    private val _t = MutableStateFlow(TestState()); val test = _t.asStateFlow()
+    fun set(f: (Settings) -> Settings) = viewModelScope.launch { store.update(f) }
+    fun alertSync(on: Boolean) = viewModelScope.launch { store.update { it.copy(alertSync = on) }; work.setAlertSync(on) }
+    fun deleteScans() = viewModelScope.launch { scans.deleteAll(); alerts.deleteAll() }
+    fun forgetReports(done: (Boolean) -> Unit) = viewModelScope.launch { done(reports.forget()) }
+    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); store.clear() }
+    fun test(raw: String) = viewModelScope.launch {
+        val url = intel.normalise(raw); if (url == null) { _t.value = TestState(error = R.string.err_address); return@launch }
+        _t.value = TestState(true)
+        _t.value = try { TestState(ok = intel.status(url)) } catch (_: IOException) { TestState(error = R.string.err_unreachable) } catch (_: HttpException) { TestState(error = R.string.err_not_shield) } catch (_: SerializationException) { TestState(error = R.string.err_not_shield) }
+    }
+    fun saveServer(mode: ScanMode, address: String, consent: Boolean) = set { it.copy(mode = mode, serverUrl = intel.normalise(address).orEmpty(), uploadConsent = consent && mode == ScanMode.SERVER) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onServer: () -> Unit, onLegal: (String) -> Unit, onReports: () -> Unit) {
+    val st by vm.state.collectAsStateWithLifecycle(); val s = st.s; val act = LocalActivity.current as? AppCompatActivity; val ctx = LocalContext.current
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.set { it.copy(notifications = ok) } }
+    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+        Text(stringResource(R.string.tab_settings), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
+        Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
+            Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(if (s.usesServer) R.string.m_server else R.string.m_device), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Toggle(Icons.Rounded.Update, stringResource(R.string.auto_list), stringResource(R.string.auto_list_b), s.alertSync) { vm.alertSync(it) }
+            Toggle(Icons.Rounded.Notifications, stringResource(R.string.notifs), stringResource(R.string.notifs_b), s.notifications, s.alertSync) { on -> if (on && Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.set { it.copy(notifications = on) } }
+        }
+        Heading(stringResource(R.string.language)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("en" to "English", "ms" to "Bahasa Melayu").forEach { (k, l) -> Chip(l, lang == k) { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(k)) } } }
+        Heading(stringResource(R.string.theme)); FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(ThemeMode.DARK to R.string.dark, ThemeMode.LIGHT to R.string.light, ThemeMode.SYSTEM to R.string.system).forEach { (k, l) -> Chip(stringResource(l), s.theme == k) { vm.set { it.copy(theme = k) } } } }
+        Heading(stringResource(R.string.privacy)); Panel(padding = 14.dp) {
+            Toggle(Icons.Rounded.BookmarkAdd, stringResource(R.string.auto_save), stringResource(R.string.auto_save_b), s.autoSave) { on -> vm.set { it.copy(autoSave = on) } }
+            Toggle(Icons.Rounded.Fingerprint, stringResource(R.string.app_lock), stringResource(if (canLock(ctx)) R.string.app_lock_b else R.string.app_lock_none), s.appLock, canLock(ctx)) { on -> if (act != null) prompt(act) { vm.set { it.copy(appLock = on) } } }
+            Row2(Icons.Rounded.Campaign, stringResource(R.string.my_reports), stringResource(R.string.my_reports_n, st.reports.size), onClick = onReports) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Row2(Icons.Rounded.DeleteOutline, stringResource(R.string.del_scans), stringResource(R.string.del_scans_b), shield.critical, { dialog = "scans" }); Row2(Icons.Rounded.DeleteForever, stringResource(R.string.del_every), stringResource(R.string.del_every_b), shield.critical, { dialog = "all" })
+        }
+        Heading(stringResource(R.string.about)); Panel(padding = 14.dp) { listOf(Triple(Icons.Rounded.Info, R.string.about_app, "about"), Triple(Icons.Rounded.Gavel, R.string.terms, "terms"), Triple(Icons.Rounded.PrivacyTip, R.string.policy, "privacy")).forEach { (i, l, r) -> Row2(i, stringResource(l), onClick = { onLegal(r) }) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } } }
+    }
+    when (dialog) {
+        "scans" -> Confirm(stringResource(R.string.wipe_title), stringResource(R.string.wipe_body), stringResource(R.string.delete_all), { vm.deleteScans() }, { dialog = null })
+        "all" -> Confirm(stringResource(R.string.every_title), stringResource(R.string.every_body), stringResource(R.string.delete_all), { vm.deleteEverything() }, { dialog = null })
+    }
+}
+
+/** Two places, one choice. */
+@Composable
+fun ServerScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); val t by vm.test.collectAsStateWithLifecycle(); val s = st.s
+    var mode by remember(s.mode) { mutableStateOf(s.mode) }; var address by remember(s.serverUrl) { mutableStateOf(s.serverUrl) }; var consent by remember(s.uploadConsent) { mutableStateOf(s.uploadConsent) }; var saved by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.where), onBack) {
+        Soft(stringResource(R.string.where_intro)); Spacer(Modifier.height(14.dp))
+        listOf(Triple(ScanMode.DEVICE, R.string.m_device, R.string.m_device_b), Triple(ScanMode.SERVER, R.string.m_server, R.string.m_server_b)).forEach { (m, a, b) ->
+            Panel(Modifier.padding(bottom = 10.dp).selectable(mode == m, role = Role.RadioButton) { mode = m; saved = false }.testTag("mode_$m"), border = if (mode == m) shield.cyan else null, padding = 14.dp) { Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(mode == m, null, colors = RadioButtonDefaults.colors(shield.cyan, shield.soft)); Column(Modifier.padding(start = 12.dp)) { Text(stringResource(a), style = MaterialTheme.typography.titleSmall); Text(stringResource(b), color = shield.soft, style = MaterialTheme.typography.bodySmall) } } } }
+        if (mode == ScanMode.SERVER) {
+            Field(address, { address = it; saved = false }, stringResource(R.string.server_addr), Modifier.testTag("server_url"), mono = true, keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri), placeholder = "https://api.example.my"); Spacer(Modifier.height(10.dp))
+            if (address.isNotBlank()) { QuietButton(stringResource(if (t.busy) R.string.testing else R.string.test_conn), { vm.test(address) }, Modifier.fillMaxWidth().testTag("test_server"), Icons.Rounded.NetworkCheck, !t.busy); Spacer(Modifier.height(10.dp)) }
+            t.error?.let { Notice(stringResource(it), shield.critical, Icons.Rounded.CloudOff) }
+            t.ok?.let { o -> Panel(border = shield.cyan, modifier = Modifier.testTag("server_ok")) {
+                Text(stringResource(R.string.conn_ok), style = MaterialTheme.typography.titleSmall); Soft(stringResource(R.string.conn_model, o.modelVersion, o.engineVersion))
+                Soft(stringResource(when (o.scamai) { "active" -> R.string.conn_sa_on; "not_set_up" -> R.string.conn_sa_off; else -> R.string.conn_sa_paused }))
+                o.adapters.filter { it.access == "open_data" }.forEach { a -> Text("${a.name}: ${a.records}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) } } }
+            Spacer(Modifier.height(8.dp)); Row(Modifier.fillMaxWidth().selectable(consent, role = Role.Checkbox) { consent = !consent; saved = false }.padding(vertical = 10.dp).testTag("consent")) { Checkbox(consent, null, colors = CheckboxDefaults.colors(shield.electric, shield.soft)); Text(stringResource(R.string.consent), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyMedium) }
+        }
+        Spacer(Modifier.height(14.dp)); val ready = mode == ScanMode.DEVICE || (address.isNotBlank() && consent); if (!ready) Soft(stringResource(R.string.need_both), Modifier.padding(bottom = 10.dp))
+        BigButton(stringResource(if (saved) R.string.saved else R.string.save_settings), { vm.saveServer(mode, address, consent); saved = true }, Modifier.testTag("save_server"), enabled = ready)
+    }
+}
+
+@Composable
+fun ReportsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+    val st by vm.state.collectAsStateWithLifecycle(); var ask by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
+    Page(stringResource(R.string.my_reports), onBack) {
+        if (st.reports.isEmpty()) { Empty(Icons.Rounded.Campaign, stringResource(R.string.rep_empty), stringResource(R.string.rep_empty_b)); return@Page }
+        st.reports.forEach { r -> Row2(Icons.Rounded.Campaign, vm.engine.d.categories[r.category]?.show() ?: r.category, ago(r.createdAt) + "\n" + stringResource(when (r.state) { "SENT" -> R.string.rs_sent; "QUEUED" -> R.string.rs_queued; "REJECTED" -> R.string.rs_rejected; else -> R.string.rs_local })) }
+        if (failed) Notice(stringResource(R.string.rep_forget_failed), shield.critical, Icons.Rounded.CloudOff, Modifier.padding(top = 10.dp))
+        Spacer(Modifier.height(16.dp)); QuietButton(stringResource(R.string.rep_forget), { ask = true }, Modifier.fillMaxWidth().testTag("forget_reports"), Icons.Rounded.DeleteOutline)
+    }
+    if (ask) Confirm(stringResource(R.string.rep_forget), stringResource(R.string.rep_forget_b), stringResource(R.string.delete_all), { vm.forgetReports { failed = !it } }, { ask = false })
+}
