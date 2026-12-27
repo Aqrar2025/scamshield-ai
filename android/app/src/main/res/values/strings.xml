@@ -261,6 +261,10 @@
     <string name="srv_failed">The server had a problem and could not finish the check.</string>
     <string name="use_phone_once">Check on this phone</string>
     <string name="change_where">Change where checks run</string>
+    <string name="switch_local">Always check on this phone</string>
+    <string name="ch_updates">App updates</string>
+    <string name="update_title">Update available</string>
+    <string name="update_body">A newer, safer version of ScamShield is ready. Tap to update.</string>
     <string name="results">Results</string>
     <string name="batch_some">%1$d of %2$d look risky</string>
     <string name="batch_none">None of the %1$d stood out</string>
