@@ -29,7 +29,11 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
     val recent = events.recent()
 
     private fun channel(id: String, name: Int, importance: Int) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, ctx.getString(name), importance).apply { setShowBadge(id != ONGOING) }) }
-    private fun allowed() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** Shows it only if the person allowed notifications. */
+    private fun post(tag: String?, id: Int, n: Notification) {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        NotificationManagerCompat.from(ctx).notify(tag, id, n)
+    }
     private fun open(target: String) = PendingIntent.getActivity(ctx, target.hashCode(), Intent(ctx, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN).putExtra(MainActivity.EXTRA_ROUTE, target).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     private val lang get() = if (ctx.resources.configuration.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
 
@@ -42,10 +46,9 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
     }
 
     private fun warn(tag: String, title: String, text: String, target: String) {
-        if (!allowed()) return
         channel(WARN, R.string.ch_warn, NotificationManager.IMPORTANCE_HIGH)
         // The message itself is not repeated here: a lock screen is not private.
-        NotificationManagerCompat.from(ctx).notify(tag, 2, NotificationCompat.Builder(ctx, WARN).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        post(tag, 2, NotificationCompat.Builder(ctx, WARN).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(target)).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build())
     }
 
@@ -67,9 +70,8 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
     }
 
     fun list(added: Int) {
-        if (!allowed()) return
         channel("alerts", R.string.notif_channel, NotificationManager.IMPORTANCE_DEFAULT)
-        NotificationManagerCompat.from(ctx).notify(1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
+        post(null, 1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
     }
 
     suspend fun purge() = events.purge(System.currentTimeMillis() - 7 * 24 * 3600_000L)
