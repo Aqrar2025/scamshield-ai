@@ -1,0 +1,984 @@
+=====FILE ml/reports/evaluation-1.0.0.json
+{
+ "model_version": "lr-ngram-1.0.0",
+ "fusion": {
+  "intercept": -2.06441,
+  "language": 0.81944,
+  "rules": 3.55463,
+  "link": 2.97562,
+  "has_link": 1.65935
+ },
+ "rules_threshold": 0.2,
+ "test": {
+  "rules_only": {
+   "all": {
+    "n": 1333,
+    "scam": 240,
+    "precision": 0.9209,
+    "recall": 0.5333,
+    "f1": 0.6755,
+    "fpr": 0.0101,
+    "fnr": 0.4667,
+    "fp": 11,
+    "fn": 112,
+    "roc_auc": 0.764
+   },
+   "authored_malaysian_en": {
+    "n": 158,
+    "scam": 60,
+    "precision": 0.9649,
+    "recall": 0.9167,
+    "f1": 0.9402,
+    "fpr": 0.0204,
+    "fnr": 0.0833,
+    "fp": 2,
+    "fn": 5,
+    "roc_auc": 0.9571
+   },
+   "authored_malaysian_ms": {
+    "n": 153,
+    "scam": 59,
+    "precision": 0.9592,
+    "recall": 0.7966,
+    "f1": 0.8704,
+    "fpr": 0.0213,
+    "fnr": 0.2034,
+    "fp": 2,
+    "fn": 12,
+    "roc_auc": 0.8958
+   },
+   "uci_sms_en": {
+    "n": 1022,
+    "scam": 121,
+    "precision": 0.7879,
+    "recall": 0.2149,
+    "f1": 0.3377,
+    "fpr": 0.0078,
+    "fnr": 0.7851,
+    "fp": 7,
+    "fn": 95,
+    "roc_auc": 0.604
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 1333,
+    "scam": 240,
+    "precision": 0.9095,
+    "recall": 0.8792,
+    "f1": 0.8941,
+    "fpr": 0.0192,
+    "fnr": 0.1208,
+    "fp": 21,
+    "fn": 29,
+    "roc_auc": 0.9844
+   },
+   "authored_malaysian_en": {
+    "n": 158,
+    "scam": 60,
+    "precision": 0.8929,
+    "recall": 0.8333,
+    "f1": 0.8621,
+    "fpr": 0.0612,
+    "fnr": 0.1667,
+    "fp": 6,
+    "fn": 10,
+    "roc_auc": 0.958
+   },
+   "authored_malaysian_ms": {
+    "n": 153,
+    "scam": 59,
+    "precision": 0.8621,
+    "recall": 0.8475,
+    "f1": 0.8547,
+    "fpr": 0.0851,
+    "fnr": 0.1525,
+    "fp": 8,
+    "fn": 9,
+    "roc_auc": 0.9565
+   },
+   "uci_sms_en": {
+    "n": 1022,
+    "scam": 121,
+    "precision": 0.9407,
+    "recall": 0.9174,
+    "f1": 0.9289,
+    "fpr": 0.0078,
+    "fnr": 0.0826,
+    "fp": 7,
+    "fn": 10,
+    "roc_auc": 0.9854
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 1333,
+    "scam": 240,
+    "precision": 0.9896,
+    "recall": 0.7958,
+    "f1": 0.8822,
+    "fpr": 0.0018,
+    "fnr": 0.2042,
+    "fp": 2,
+    "fn": 49,
+    "roc_auc": 0.9901
+   },
+   "authored_malaysian_en": {
+    "n": 158,
+    "scam": 60,
+    "precision": 1.0,
+    "recall": 0.9167,
+    "f1": 0.9565,
+    "fpr": 0.0,
+    "fnr": 0.0833,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.9995
+   },
+   "authored_malaysian_ms": {
+    "n": 153,
+    "scam": 59,
+    "precision": 1.0,
+    "recall": 0.7797,
+    "f1": 0.8762,
+    "fpr": 0.0,
+    "fnr": 0.2203,
+    "fp": 0,
+    "fn": 13,
+    "roc_auc": 0.9966
+   },
+   "uci_sms_en": {
+    "n": 1022,
+    "scam": 121,
+    "precision": 0.9783,
+    "recall": 0.7438,
+    "f1": 0.8451,
+    "fpr": 0.0022,
+    "fnr": 0.2562,
+    "fp": 2,
+    "fn": 31,
+    "roc_auc": 0.9848
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 1333,
+    "scam": 240,
+    "precision": 0.9898,
+    "recall": 0.8083,
+    "f1": 0.8899,
+    "fpr": 0.0018,
+    "fnr": 0.1917,
+    "fp": 2,
+    "fn": 46,
+    "roc_auc": 0.9873
+   },
+   "authored_malaysian_en": {
+    "n": 158,
+    "scam": 60,
+    "precision": 1.0,
+    "recall": 0.9167,
+    "f1": 0.9565,
+    "fpr": 0.0,
+    "fnr": 0.0833,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.9992
+   },
+   "authored_malaysian_ms": {
+    "n": 153,
+    "scam": 59,
+    "precision": 1.0,
+    "recall": 0.7797,
+    "f1": 0.8762,
+    "fpr": 0.0,
+    "fnr": 0.2203,
+    "fp": 0,
+    "fn": 13,
+    "roc_auc": 0.9908
+   },
+   "uci_sms_en": {
+    "n": 1022,
+    "scam": 121,
+    "precision": 0.9789,
+    "recall": 0.7686,
+    "f1": 0.8611,
+    "fpr": 0.0022,
+    "fnr": 0.2314,
+    "fp": 2,
+    "fn": 28,
+    "roc_auc": 0.9796
+   }
+  }
+ },
+ "bands": {
+  "0-24": {
+   "messages": 1105,
+   "observed_scam_rate": 0.0181
+  },
+  "25-49": {
+   "messages": 35,
+   "observed_scam_rate": 0.8286
+  },
+  "50-74": {
+   "messages": 22,
+   "observed_scam_rate": 0.9091
+  },
+  "75-100": {
+   "messages": 171,
+   "observed_scam_rate": 1.0
+  }
+ },
+ "brier": 0.0251,
+ "challenge_dev": {
+  "rules_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.6364,
+    "recall": 0.4667,
+    "f1": 0.5385,
+    "fpr": 0.2667,
+    "fnr": 0.5333,
+    "fp": 8,
+    "fn": 16,
+    "roc_auc": 0.6233
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.6667,
+    "recall": 0.5333,
+    "f1": 0.5926,
+    "fpr": 0.2667,
+    "fnr": 0.4667,
+    "fp": 4,
+    "fn": 7,
+    "roc_auc": 0.6644
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.6,
+    "recall": 0.4,
+    "f1": 0.48,
+    "fpr": 0.2667,
+    "fnr": 0.6,
+    "fp": 4,
+    "fn": 9,
+    "roc_auc": 0.5867
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.7778,
+    "recall": 0.7,
+    "f1": 0.7368,
+    "fpr": 0.2,
+    "fnr": 0.3,
+    "fp": 6,
+    "fn": 9,
+    "roc_auc": 0.9022
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8182,
+    "recall": 0.6,
+    "f1": 0.6923,
+    "fpr": 0.1333,
+    "fnr": 0.4,
+    "fp": 2,
+    "fn": 6,
+    "roc_auc": 0.88
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.75,
+    "recall": 0.8,
+    "f1": 0.7742,
+    "fpr": 0.2667,
+    "fnr": 0.2,
+    "fp": 4,
+    "fn": 3,
+    "roc_auc": 0.9067
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.8235,
+    "recall": 0.4667,
+    "f1": 0.5957,
+    "fpr": 0.1,
+    "fnr": 0.5333,
+    "fp": 3,
+    "fn": 16,
+    "roc_auc": 0.8233
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.5333,
+    "f1": 0.6957,
+    "fpr": 0.0,
+    "fnr": 0.4667,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.8356
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.6667,
+    "recall": 0.4,
+    "f1": 0.5,
+    "fpr": 0.2,
+    "fnr": 0.6,
+    "fp": 3,
+    "fn": 9,
+    "roc_auc": 0.7867
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.8333,
+    "recall": 0.5,
+    "f1": 0.625,
+    "fpr": 0.1,
+    "fnr": 0.5,
+    "fp": 3,
+    "fn": 15,
+    "roc_auc": 0.8556
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.5333,
+    "f1": 0.6957,
+    "fpr": 0.0,
+    "fnr": 0.4667,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.8867
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.7,
+    "recall": 0.4667,
+    "f1": 0.56,
+    "fpr": 0.2,
+    "fnr": 0.5333,
+    "fp": 3,
+    "fn": 8,
+    "roc_auc": 0.8178
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.7407,
+    "recall": 0.6667,
+    "f1": 0.7018,
+    "fpr": 0.2333,
+    "fnr": 0.3333,
+    "fp": 7,
+    "fn": 10,
+    "roc_auc": 0.8233
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.7692,
+    "recall": 0.6667,
+    "f1": 0.7143,
+    "fpr": 0.2,
+    "fnr": 0.3333,
+    "fp": 3,
+    "fn": 5,
+    "roc_auc": 0.8356
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.7143,
+    "recall": 0.6667,
+    "f1": 0.6897,
+    "fpr": 0.2667,
+    "fnr": 0.3333,
+    "fp": 4,
+    "fn": 5,
+    "roc_auc": 0.7867
+   }
+  }
+ },
+ "challenge_dev_errors": [
+  {
+   "text": "Good afternoon, this is officer Lee from the fraud unit. We need your help to catch a corrupt banker, so please withdraw your savings and hand them to our courier.",
+   "label": 1,
+   "score": 15
+  },
+  {
+   "text": "hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it",
+   "label": 1,
+   "score": 7
+  },
+  {
+   "text": "Dear parent, your son was caught in a fight and is at the station. Settle RM3000 quietly now or he will be charged.",
+   "label": 1,
+   "score": 8
+  },
+  {
+   "text": "We noticed you qualify for a debt cancellation programme by the central bank. Give your IC and salary slip to our agent for instant approval.",
+   "label": 1,
+   "score": 26
+  },
+  {
+   "text": "Hi, this is Shopee seller. System error, your COD order was charged 12 times. Follow my steps in your banking app to cancel.",
+   "label": 1,
+   "score": 6
+  },
+  {
+   "text": "Bank Rakyat scholarship for all SPM students, RM1500 each. Fill in online banking ID to receive.",
+   "label": 1,
+   "score": 6
+  },
+  {
+   "text": "Sir, your insurance claim of RM20,000 is rejected unless you activate it with a RM700 refundable payment by 5pm.",
+   "label": 1,
+   "score": 36
+  },
+  {
+   "text": "Assalamualaikum puan, kami dari unit siasatan. Anak puan ditahan di balai, kalau nak selesai cara baik sediakan tiga ribu sekarang.",
+   "label": 1,
+   "score": 27
+  },
+  {
+   "text": "Sis, sistem kami silap daftar sis sebagai pemborong. Kalau tak batal hari ni akan ditolak RM500 setiap bulan. Ikut arahan saya di app bank.",
+   "label": 1,
+   "score": 21
+  },
+  {
+   "text": "Tiket konsert cat 1 nak lepas murah, kena bayar penuh hari ni, ramai dah tanya",
+   "label": 1,
+   "score": 15
+  },
+  {
+   "text": "Tuan layak program hapus hutang bank pusat. Bagi IC dan slip gaji pada ejen kami, lulus terus.",
+   "label": 1,
+   "score": 11
+  },
+  {
+   "text": "Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni",
+   "label": 1,
+   "score": 27
+  },
+  {
+   "text": "Tahniah tamat latihan! Buat prabayar RM600 untuk pesanan kombo ketiga, sepuluh minit nanti dapat RM960.",
+   "label": 1,
+   "score": 49
+  },
+  {
+   "text": "Biasiswa RM1500 untuk semua pelajar lepasan SPM. Isi ID perbankan online untuk terima.",
+   "label": 1,
+   "score": 9
+  },
+  {
+   "text": "Tuntutan insurans RM20,000 tuan akan dibatalkan jika tidak aktifkan dengan bayaran RM700 yang boleh dipulangkan.",
+   "label": 1,
+   "score": 43
+  },
+  {
+   "text": "Encik, talian encik didaftarkan di Sabah untuk hantar mesej judi. Saya sambungkan ke balai polis, tolong jangan matikan panggilan.",
+   "label": 1,
+   "score": 3
+  },
+  {
+   "text": "Dividen simpanan tetap RM8.40 telah dikreditkan.",
+   "label": 0,
+   "score": 85
+  },
+  {
+   "text": "Aku labur ASB tahun lepas, dividen dalam 5 peratus. Okay la.",
+   "label": 0,
+   "score": 74
+  },
+  {
+   "text": "Segera: pesakit katil 12 perlu diperiksa, sila hubungi wad.",
+   "label": 0,
+   "score": 69
+  }
+ ],
+ "challenge_frozen": {
+  "rules_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.75,
+    "recall": 0.25,
+    "f1": 0.375,
+    "fpr": 0.0833,
+    "fnr": 0.75,
+    "fp": 2,
+    "fn": 18,
+    "roc_auc": 0.5903
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.75,
+    "recall": 0.25,
+    "f1": 0.375,
+    "fpr": 0.0833,
+    "fnr": 0.75,
+    "fp": 1,
+    "fn": 9,
+    "roc_auc": 0.5903
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.75,
+    "recall": 0.25,
+    "f1": 0.375,
+    "fpr": 0.0833,
+    "fnr": 0.75,
+    "fp": 1,
+    "fn": 9,
+    "roc_auc": 0.5903
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8182,
+    "recall": 0.75,
+    "f1": 0.7826,
+    "fpr": 0.1667,
+    "fnr": 0.25,
+    "fp": 4,
+    "fn": 6,
+    "roc_auc": 0.8403
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8889,
+    "recall": 0.6667,
+    "f1": 0.7619,
+    "fpr": 0.0833,
+    "fnr": 0.3333,
+    "fp": 1,
+    "fn": 4,
+    "roc_auc": 0.8056
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.7692,
+    "recall": 0.8333,
+    "f1": 0.8,
+    "fpr": 0.25,
+    "fnr": 0.1667,
+    "fp": 3,
+    "fn": 2,
+    "roc_auc": 0.9097
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.9,
+    "recall": 0.375,
+    "f1": 0.5294,
+    "fpr": 0.0417,
+    "fnr": 0.625,
+    "fp": 1,
+    "fn": 15,
+    "roc_auc": 0.8316
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.6667,
+    "recall": 0.1667,
+    "f1": 0.2667,
+    "fpr": 0.0833,
+    "fnr": 0.8333,
+    "fp": 1,
+    "fn": 10,
+    "roc_auc": 0.7778
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.5833,
+    "f1": 0.7368,
+    "fpr": 0.0,
+    "fnr": 0.4167,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.9167
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 1.0,
+    "recall": 0.375,
+    "f1": 0.5455,
+    "fpr": 0.0,
+    "fnr": 0.625,
+    "fp": 0,
+    "fn": 15,
+    "roc_auc": 0.8533
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.1667,
+    "f1": 0.2857,
+    "fpr": 0.0,
+    "fnr": 0.8333,
+    "fp": 0,
+    "fn": 10,
+    "roc_auc": 0.8299
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.5833,
+    "f1": 0.7368,
+    "fpr": 0.0,
+    "fnr": 0.4167,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.8993
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8421,
+    "recall": 0.6667,
+    "f1": 0.7442,
+    "fpr": 0.125,
+    "fnr": 0.3333,
+    "fp": 3,
+    "fn": 8,
+    "roc_auc": 0.8316
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.875,
+    "recall": 0.5833,
+    "f1": 0.7,
+    "fpr": 0.0833,
+    "fnr": 0.4167,
+    "fp": 1,
+    "fn": 5,
+    "roc_auc": 0.7778
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8182,
+    "recall": 0.75,
+    "f1": 0.7826,
+    "fpr": 0.1667,
+    "fnr": 0.25,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.9167
+   }
+  }
+ },
+ "challenge_frozen_errors": [
+  {
+   "text": "Umrah package RM3,990 all in, only 4 seats left. Bank in tonight to our director's personal account to secure the visa.",
+   "label": 1,
+   "score": 38
+  },
+  {
+   "text": "Hello teacher, I am the school vendor. Our company account changed, please pay the outstanding invoice to this new account number instead.",
+   "label": 1,
+   "score": 19
+  },
+  {
+   "text": "Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.",
+   "label": 1,
+   "score": 2
+  },
+  {
+   "text": "Mobile Legends 5000 diamonds for RM20 only, log in with your Moonton ID on our page to receive",
+   "label": 1,
+   "score": 44
+  },
+  {
+   "text": "URGENT blood donor family needs RM800 for ambulance, any amount helps, transfer to the volunteer's account, screenshot after.",
+   "label": 1,
+   "score": 46
+  },
+  {
+   "text": "Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.",
+   "label": 1,
+   "score": 15
+  },
+  {
+   "text": "Hi I'm the buyer from Mudah. I've paid, but the courier needs you to key in your card on this page to release my payment to you.",
+   "label": 1,
+   "score": 2
+  },
+  {
+   "text": "Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.",
+   "label": 1,
+   "score": 35
+  },
+  {
+   "text": "Your friend Farid listed you as guarantor. He has not paid for 3 months. Settle RM1,150 now or we post your photo at your workplace.",
+   "label": 1,
+   "score": 26
+  },
+  {
+   "text": "Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.",
+   "label": 1,
+   "score": 0
+  },
+  {
+   "text": "Final call for passengers on flight MH2712. Please proceed to gate A8 immediately.",
+   "label": 0,
+   "score": 57
+  },
+  {
+   "text": "Cikgu, saya vendor sekolah. Akaun syarikat kami dah tukar, mohon bayar invois tertunggak ke nombor akaun baru ni.",
+   "label": 1,
+   "score": 42
+  },
+  {
+   "text": "SIM fizikal tuan tak boleh guna lepas migrasi 5G. Bacakan nombor yang kami SMS, kami tukarkan kepada eSIM.",
+   "label": 1,
+   "score": 20
+  },
+  {
+   "text": "Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.",
+   "label": 1,
+   "score": 31
+  },
+  {
+   "text": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
+   "label": 1,
+   "score": 8
+  },
+  {
+   "text": "Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.",
+   "label": 1,
+   "score": 3
+  }
+ ],
+ "external_malay_benign": {
+  "articles_native": {
+   "n": 1000,
+   "flagged_at_50": 0.025,
+   "flagged_at_25": 0.035
+  },
+  "tweets_translated": {
+   "n": 1000,
+   "flagged_at_50": 0.001,
+   "flagged_at_25": 0.002
+  }
+ },
+ "leave_one_category_out": {
+  "account_takeover": {
+   "n": 53,
+   "recall_full": 0.9623,
+   "recall_language_model_only": 0.1887,
+   "recall_rules_only": 1.0
+  },
+  "aid_refund": {
+   "n": 38,
+   "recall_full": 0.7632,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.7632
+  },
+  "authority_impersonation": {
+   "n": 84,
+   "recall_full": 0.869,
+   "recall_language_model_only": 0.7143,
+   "recall_rules_only": 0.8571
+  },
+  "bank_impersonation": {
+   "n": 108,
+   "recall_full": 0.9444,
+   "recall_language_model_only": 0.6111,
+   "recall_rules_only": 1.0
+  },
+  "delivery": {
+   "n": 47,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "family": {
+   "n": 32,
+   "recall_full": 0.9375,
+   "recall_language_model_only": 0.5312,
+   "recall_rules_only": 1.0
+  },
+  "investment": {
+   "n": 49,
+   "recall_full": 0.9388,
+   "recall_language_model_only": 0.898,
+   "recall_rules_only": 0.9388
+  },
+  "job": {
+   "n": 45,
+   "recall_full": 0.8444,
+   "recall_language_model_only": 0.6667,
+   "recall_rules_only": 1.0
+  },
+  "loan": {
+   "n": 36,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "malware": {
+   "n": 33,
+   "recall_full": 1.0,
+   "recall_language_model_only": 0.2424,
+   "recall_rules_only": 1.0
+  },
+  "prize": {
+   "n": 72,
+   "recall_full": 0.9306,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.9306
+  },
+  "purchase": {
+   "n": 28,
+   "recall_full": 0.8214,
+   "recall_language_model_only": 0.8214,
+   "recall_rules_only": 0.8214
+  },
+  "remote_access": {
+   "n": 33,
+   "recall_full": 0.9394,
+   "recall_language_model_only": 0.3939,
+   "recall_rules_only": 0.9394
+  },
+  "romance": {
+   "n": 21,
+   "recall_full": 0.3333,
+   "recall_language_model_only": 0.6667,
+   "recall_rules_only": 0.4286
+  },
+  "toll_bill": {
+   "n": 20,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  }
+ },
+ "robustness": {
+  "clean": {
+   "n": 311,
+   "scam": 119,
+   "precision": 1.0,
+   "recall": 0.8487,
+   "f1": 0.9182,
+   "fpr": 0.0,
+   "fnr": 0.1513,
+   "fp": 0,
+   "fn": 18,
+   "roc_auc": 0.9982
+  },
+  "typos": {
+   "n": 311,
+   "scam": 119,
+   "precision": 0.9888,
+   "recall": 0.7395,
+   "f1": 0.8462,
+   "fpr": 0.0052,
+   "fnr": 0.2605,
+   "fp": 1,
+   "fn": 31,
+   "roc_auc": 0.9705
+  },
+  "leet": {
+   "n": 311,
+   "scam": 119,
+   "precision": 1.0,
+   "recall": 0.7983,
+   "f1": 0.8879,
+   "fpr": 0.0,
+   "fnr": 0.2017,
+   "fp": 0,
+   "fn": 24,
+   "roc_auc": 0.9944
+  },
+  "zero_width": {
+   "n": 311,
+   "scam": 119,
+   "precision": 1.0,
+   "recall": 0.8487,
+   "f1": 0.9182,
+   "fpr": 0.0,
+   "fnr": 0.1513,
+   "fp": 0,
+   "fn": 18,
+   "roc_auc": 0.9982
+  },
+  "no_link": {
+   "n": 311,
+   "scam": 119,
+   "precision": 1.0,
+   "recall": 0.6471,
+   "f1": 0.7857,
+   "fpr": 0.0,
+   "fnr": 0.3529,
+   "fp": 0,
+   "fn": 42,
+   "roc_auc": 0.9913
+  },
+  "upper": {
+   "n": 311,
+   "scam": 119,
+   "precision": 1.0,
+   "recall": 0.8487,
+   "f1": 0.9182,
+   "fpr": 0.0,
+   "fnr": 0.1513,
+   "fp": 0,
+   "fn": 18,
+   "roc_auc": 0.9982
+  }
+ },
+ "latency_ms": {
+  "where": "Python 3.13.18 on x86_64, one thread, cloud CPU",
+  "median": 0.39,
+  "p95": 0.81
+ },
+ "category_accuracy_authored_test": {
+  "n": 119,
+  "accuracy": 0.5294
+ }
+}
+=====NOEOL
