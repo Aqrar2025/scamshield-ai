@@ -1,0 +1,10 @@
+android/app/src/main/kotlin/com/scamshield/ai/ui/screens/Account.kt
+android/app/src/main/kotlin/com/scamshield/ai/ui/screens/AuthViewModel.kt
+android/tools/strings_login.py
+backend/app/api/auth.py
+backend/app/api/records.py
+backend/app/services/mail.py
+backend/tests/test_auth.py
+backend/tests/test_records.py
+edge/README.md
+edge/docker-compose.yml

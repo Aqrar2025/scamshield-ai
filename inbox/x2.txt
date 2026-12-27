@@ -1,0 +1,139 @@
+=====FILE backend/.env.example
+# Copy to backend/.env. Never commit the copy.
+ENVIRONMENT=production
+# python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+DATA_KEY=
+# A universal key from your own scam.ai dashboard (https://scam.ai). It stays on this server and is never sent to the app.
+# Checks cost credits. Leave it empty to run without scam.ai.
+SCAMAI_API_KEY=
+SCAMAI_DAILY_LIMIT=500
+# Behind your own HTTPS proxy
+TRUST_PROXY=true
+# Optional: plain-text phishing feeds you are licensed to use, comma-separated
+FEED_URLS=
+# Optional: none, ollama or openai (any compatible server)
+LLM_PROVIDER=none
+LLM_URL=http://localhost:11434
+LLM_MODEL=qwen2.5:3b
+=====FILE backend/tests/conftest.py
+import os
+from pathlib import Path
+
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://scamshield@localhost:5432/scamshield_test")
+os.environ.update(ENVIRONMENT="test", RDAP_ENABLED="false", RATE_ANALYZE_PER_MINUTE="100000", RATE_REPORT_PER_MINUTE="100000", SCAMAI_API_KEY="")
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from app.db import factory  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def schema():
+    """Tests run on PostgreSQL through the real migrations, not on a stand-in."""
+    with factory()() as db:
+        db.execute(text("DROP SCHEMA public CASCADE"))
+        db.execute(text("CREATE SCHEMA public"))
+        db.commit()
+    command.upgrade(Config(str(Path(__file__).parents[1] / "alembic.ini")), "head")
+
+
+@pytest.fixture(scope="session")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture
+def db():
+    with factory()() as s:
+        yield s
+=====FILE backend/alembic/versions/0002_no_accounts.py
+"""remove accounts and stored scans, make reports anonymous
+
+Everything tied to a person is deleted. Older reports are dropped too, because they were linked to accounts.
+
+Revision ID: 0002
+Revises: 0001
+"""
+import sqlalchemy as sa
+
+from alembic import op
+
+revision = "0002"
+down_revision = "0001"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.execute("DELETE FROM community_reports")
+    op.drop_constraint("uq_report_once", "community_reports", type_="unique")
+    op.drop_index("ix_community_reports_user_id", table_name="community_reports")
+    for c in ("user_id", "region", "demo"):
+        op.drop_column("community_reports", c)
+    op.add_column("community_reports", sa.Column("reporter_hash", sa.String(64), nullable=False))
+    op.create_index("ix_community_reports_reporter_hash", "community_reports", ["reporter_hash"])
+    op.create_unique_constraint("uq_report_once", "community_reports", ["reporter_hash", "kind", "value_hash"])
+    for t in ("scan_indicators", "scan_records", "user_preferences", "refresh_tokens", "one_time_codes", "research_records", "audit_logs", "users"):
+        op.drop_table(t)
+
+
+def downgrade() -> None:
+    raise RuntimeError("The account data was deleted and cannot be restored")
+=====FILE backend/app/config.py
+"""All configuration comes from environment variables (or a git-ignored .env)."""
+from functools import lru_cache
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    environment: str = "development"           # development | test | production
+    database_url: str = "postgresql+psycopg://scamshield@localhost/scamshield"
+    data_key: str = ""                         # Fernet key for reports; required in production
+    rate_analyze_per_minute: int = 40          # items, so a batch of 20 counts as 20
+    rate_report_per_minute: int = 8
+    batch_max: int = 20
+    report_min_devices: int = 3                # a reported item shows up only after this many different phones
+    report_retention_days: int = 365
+    trust_proxy: bool = False                  # read X-Forwarded-For only behind a proxy you control
+    max_body_bytes: int = 64_000
+    threshold_caution: int | None = None       # override the calibrated defaults in shared/detection.json
+    threshold_high: int | None = None
+    threshold_critical: int | None = None
+    scamai_api_key: str = ""                   # a universal key from your scam.ai dashboard; empty = not used
+    scamai_url: str = "https://api.scam.ai/v1/checks"
+    scamai_timeout: float = 60
+    scamai_daily_limit: int = 500              # checks cost credits, so spending is capped per day
+    rdap_enabled: bool = True                  # asks the public domain registry for a domain's age
+    lists_enabled: bool = True                 # Bank Negara and Securities Commission alert lists
+    bnm_url: str = "https://api.bnm.gov.my/public/consumer-alert"
+    feed_urls: str = ""                        # comma-separated plain-text phishing feeds you are licensed to use
+    llm_provider: str = "none"                 # none | ollama | openai (any OpenAI-compatible server)
+    llm_url: str = "http://localhost:11434"
+    llm_model: str = "qwen2.5:3b"
+    llm_api_key: str = ""
+    language_model: str = "portable"           # portable | transformer
+    transformer_dir: str = "ml/checkpoints/transformer"
+    cors_origins: str = Field(default="", description="comma-separated; empty = no browser access")
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.environment == "production" and not self.data_key:
+            raise ValueError("DATA_KEY is required in production")
+        return self
+
+    def thresholds(self) -> dict:
+        return {k: v for k, v in dict(caution=self.threshold_caution, high=self.threshold_high, critical=self.threshold_critical).items() if v is not None}
+
+
+@lru_cache
+def settings() -> Settings:
+    return Settings()
