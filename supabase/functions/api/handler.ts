@@ -18,10 +18,11 @@ const LANGUAGE: Rule = match(/^(?:en|ms)$/), REGION: Rule = match(/^[A-Z]{2}$/),
 const listOf = (item: Rule, max: number): Rule => (v) => Array.isArray(v) && v.length > 0 && v.length <= max ? v.map(item) : no();
 
 async function readBody(r: Request, fields: Record<string, [Rule, string?]>): Promise<Record<string, string>> {
-  if (Number(r.headers.get("content-length") ?? 0) > MAX_BODY) throw new Refused(413, "Request is too large");
   const parts: Uint8Array[] = [];
   let size = 0;
-  if (r.body) for await (const c of r.body) { size += c.length; if (size > MAX_BODY) throw new Refused(413, "Request is too large"); parts.push(c); }
+  // Supabase only delivers an answer once the request has been read, so the rest of a large one is read and dropped, up to 2 MB.
+  if (r.body) for await (const c of r.body) { size += c.length; if (size <= MAX_BODY) parts.push(c); else if (size > 2_000_000) break; }
+  if (size > MAX_BODY) throw new Refused(413, "Request is too large");
   let b: Record<string, unknown>;
   try { b = JSON.parse(await new Blob(parts as BlobPart[]).text()); } catch { throw new Refused(422, [{ field: "", problem: "json_invalid" }]); }
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new Refused(422, [{ field: "", problem: "object_expected" }]);
@@ -138,5 +139,6 @@ export const handle = guarded(async (r) => {
       return json({ message: `Deleted ${gone.count}` });
     }
   }
+  await r.body?.cancel();
   return json({ detail: "Not Found" }, 404);
 });
