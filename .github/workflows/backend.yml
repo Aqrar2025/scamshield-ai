@@ -1,6 +1,6 @@
 name: Backend
 on:
-  push: { paths: ["backend/**", "shared/**", "edge/**", "docker-compose.yml", ".github/workflows/backend.yml"] }
+  push: { paths: ["backend/**", "shared/**", "docker-compose.yml", ".github/workflows/backend.yml"] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -23,9 +23,12 @@ jobs:
       - run: cd backend && python -m pytest -q tests && alembic check
       - name: Known vulnerabilities in dependencies
         run: pip-audit -r backend/requirements.txt || echo "::warning::pip-audit reported something, see the log"
-      - name: Container builds and answers in edge mode
+      - name: Container builds and answers against a real database
         run: |
           docker build -q -f backend/Dockerfile -t scamshield-api .
-          docker run -d --name edge --read-only --tmpfs /tmp -e EDGE_MODE=true -e ENVIRONMENT=production -e RDAP_ENABLED=false -p 8000:8000 scamshield-api; sleep 5
+          psql -h localhost -U scamshield -d scamshield_test -c "create database container"
+          E="-e DATABASE_URL=postgresql+psycopg://scamshield@localhost:5432/container -e ENVIRONMENT=production -e DATA_KEY=$(python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())') -e RDAP_ENABLED=false"
+          docker run --rm --network host $E scamshield-api sh -c "alembic upgrade head && python -m app.cli register-model"
+          docker run -d --network host --read-only --tmpfs /tmp $E scamshield-api; sleep 5
           curl -sf localhost:8000/api/v1/system/status; echo
-          curl -sf localhost:8000/api/v1/analyze/message -H 'Content-Type: application/json' -d '{"content":"Tahniah! Anda menang RM5000, bayar RM50 duit proses"}' | python -c "import json,sys; r=json.load(sys.stdin)['result']; print(r['score'], r['category']); assert r['score']>=50"
+          curl -sf localhost:8000/api/v1/analyze/batch -H 'Content-Type: application/json' -d '{"kind":"url","items":["http://maybank2u-my.top/pay","https://www.maybank2u.com.my"]}' | python -c "import json,sys; r=[x['result']['score'] for x in json.load(sys.stdin)['items']]; print(r); assert r[0]>=50>r[1]"
