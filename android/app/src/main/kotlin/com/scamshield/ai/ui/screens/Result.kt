@@ -33,9 +33,11 @@ import com.scamshield.ai.work.WorkScheduler
 import com.scamshield.engine.Analyzer
 import com.scamshield.engine.Indicator
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
@@ -52,8 +54,8 @@ class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo:
         val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
         val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
         val sent = reports.submit(kind, value, category, note); done(sent)
-        // Send it now. The background job sends whatever is left, for example after leaving this screen or while offline.
-        if (sent) { work.uploadReports(); reports.upload() }
+        // Send it now, and finish even if this screen is closed meanwhile. The background job sends whatever is left, for example while offline.
+        if (sent) { work.uploadReports(); withContext(NonCancellable) { reports.upload() } }
     }
 }
 

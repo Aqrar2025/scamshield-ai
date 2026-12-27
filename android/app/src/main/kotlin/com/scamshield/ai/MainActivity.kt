@@ -8,7 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,11 +52,14 @@ class MainActivity : AppCompatActivity() {
             LaunchedEffect(dark) { val t = android.graphics.Color.TRANSPARENT; val st = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t); enableEdgeToEdge(st, st) }
             ScamShieldTheme(settings.theme) {
                 var unlocked by remember { mutableStateOf(!settings.appLock) }
-                when {
-                    // Nothing else in the app can be reached before the terms are accepted. Declining, or going back, closes it.
-                    !settings.accepted -> TermsGate(onDecline = { finishAndRemoveTask() })
-                    !unlocked -> LockScreen(this) { unlocked = true }
-                    else -> AppRoot(settings, shared)
+                // Sets the text colour for every screen. Without it, screens outside the main layout would use black text.
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+                    when {
+                        // Nothing else in the app can be reached before the terms are accepted. Declining, or going back, closes it.
+                        !settings.accepted -> TermsGate(onDecline = { finishAndRemoveTask() })
+                        !unlocked -> LockScreen(this@MainActivity) { unlocked = true }
+                        else -> AppRoot(settings, shared)
+                    }
                 }
             }
         }

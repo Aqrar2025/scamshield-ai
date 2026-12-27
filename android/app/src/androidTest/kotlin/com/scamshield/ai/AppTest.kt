@@ -3,8 +3,11 @@ package com.scamshield.ai
 import android.Manifest
 import android.app.ActivityManager
 import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,12 +39,18 @@ class AppTest {
         if (has("skip")) c.onNodeWithTag("skip").performClick()
         await(hasTestTag("scan_now"))
     }
+    /** The app starts in the dark theme, so its text has to be light. */
+    private fun assertReadable(text: String) {
+        val out = mutableListOf<TextLayoutResult>(); c.onAllNodesWithText(text).onFirst().fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        assertTrue("\"$text\" is too dark to read", out.first().layoutInput.style.color.luminance() > 0.5f)
+    }
     /** From the box on the home screen. */
     private fun quick(text: String, wait: String = "score") { c.onNodeWithTag("quick_input").performScrollTo().performTextInput(text); c.onNodeWithTag("scan_now").performScrollTo().performClick(); await(hasTestTag(wait)) }
     private fun scan(tool: String, text: String, wait: String = "score") { c.onNodeWithTag(tool).performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput(text); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag(wait)) }
 
     @Test fun a1_decliningTheTermsClosesTheApp() {
         await(hasTestTag("accept"), 30_000); assertFalse(has("scan_now")); shot("01_terms")
+        assertReadable(s(R.string.gate_title)); assertReadable(s(R.string.gate_1)); assertReadable(s(R.string.terms))
         c.onNodeWithTag("read_policy").performScrollTo().performClick(); await(hasText(s(R.string.back_to_terms))); shot("02_privacy")
         c.onNodeWithTag("decline").performClick()
         val end = System.currentTimeMillis() + 10_000; while (c.activityRule.scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < end) Thread.sleep(200)
