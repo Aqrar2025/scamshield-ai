@@ -21,10 +21,10 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "2.1.1"
+        versionName = "2.1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Optional default server, e.g. SCAMSHIELD_API_URL=https://api.example.my/ . Empty = on-device only.
-        buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: ""}\"")
+        // The ScamShield server on Neon (docs/NEON.md). Not a secret: it needs no key. SCAMSHIELD_API_URL builds the app for another one.
+        buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: "https://br-raspy-dream-bro1ttlu-api.compute.c-6.ap-southeast-1.aws.neon.tech/"}\"")
         // Shown in the terms and the privacy policy. Set it before any public release, e.g. SCAMSHIELD_CONTACT="Name, name@example.my".
         buildConfigField("String", "CONTACT", "\"${System.getenv("SCAMSHIELD_CONTACT")?.replace("\"", "'") ?: ""}\"")
         buildConfigField("boolean", "PUSH", "$firebase")

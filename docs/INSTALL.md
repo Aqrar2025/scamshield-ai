@@ -27,7 +27,7 @@ GitHub Actions builds every push. Open the latest *Android* run and download the
 
 Locally you need JDK 17 and the Android SDK (platform 36), on an x86-64 computer.
 
-Optional settings for a build: `SCAMSHIELD_API_URL` fills in your server address, and `SCAMSHIELD_CONTACT` puts your name and email in the terms and privacy policy. Set the contact before any public release.
+Optional settings for a build: `SCAMSHIELD_API_URL` builds the app for another server than the hosted one, and `SCAMSHIELD_CONTACT` puts your name and email in the terms and privacy policy. Set the contact before any public release.
 
 ```bash
 cd android
