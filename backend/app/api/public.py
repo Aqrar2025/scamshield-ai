@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from ..config import settings
 from ..db import Session, factory, get_db
 from ..engine import get_analyzer
 from ..engine.analyzer import ENGINE_VERSION
@@ -49,7 +50,8 @@ def status():
         pass
     a = get_analyzer()
     return {"status": "ok" if db_state == "ok" else "degraded", "database": db_state, "engine_version": ENGINE_VERSION, "model_version": a.M["version"] if a.M else "rules-only",
-            "rules_version": detection()["version"], "uptime_seconds": int(time.time() - STARTED), "median_latency_ms": median_latency(), "scamai": scamai.CLIENT.state(), "llm": "on" if llm.enabled() else "none", "adapters": adapters}
+            "rules_version": detection()["version"], "uptime_seconds": int(time.time() - STARTED), "median_latency_ms": median_latency(), "scamai": scamai.CLIENT.state(), "llm": "on" if llm.enabled() else "none", "adapters": adapters,
+            "latest_app_version": settings().latest_app_version, "release_url": settings().release_url}
 
 
 @system.get("/api/v1/guidance/emergency")

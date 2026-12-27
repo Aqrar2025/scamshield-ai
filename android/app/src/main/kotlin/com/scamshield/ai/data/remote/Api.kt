@@ -19,7 +19,8 @@ import retrofit2.http.Url
 @Serializable data class ForgetRequest(@SerialName("install_id") val installId: String)
 @Serializable data class Message(val message: String = "")
 @Serializable data class AdapterStatus(val id: String, val name: String, val access: String, val status: String, val records: Int = 0, val note: String = "")
-@Serializable data class SystemStatus(val status: String, val scamai: String = "not_set_up", @SerialName("model_version") val modelVersion: String = "", @SerialName("engine_version") val engineVersion: String = "", val adapters: List<AdapterStatus> = emptyList())
+@Serializable data class SystemStatus(val status: String, val scamai: String = "not_set_up", @SerialName("model_version") val modelVersion: String = "", @SerialName("engine_version") val engineVersion: String = "", val adapters: List<AdapterStatus> = emptyList(),
+    @SerialName("latest_app_version") val latestAppVersion: Int = 0, @SerialName("release_url") val releaseUrl: String = "")
 
 @Serializable data class BnmAlert(val name: String = "", @SerialName("added_date") val added: String = "", val websites: List<String>? = null)
 @Serializable data class BnmResponse(val data: List<BnmAlert> = emptyList())

@@ -98,3 +98,9 @@ def test_accounts_are_gone(client):
 def test_thresholds_are_configurable():
     a = get_analyzer(); t = "Hi can you transfer RM50 to me for lunch?"; s = a.message(t)["score"]
     assert a.message(t, thresholds={"caution": 1, "high": 2, "critical": 3})["level"] == "critical" and a.message(t, thresholds={"caution": s + 1, "high": 98, "critical": 99})["level"] == "low"
+
+
+def test_status_exposes_update_fields(client):
+    j = client.get("/api/v1/system/status").json()
+    assert "latest_app_version" in j and isinstance(j["latest_app_version"], int)
+    assert "release_url" in j and j["release_url"]
