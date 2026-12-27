@@ -20,6 +20,7 @@ class GuardTest {
     }
     @Test fun updateNoticesNeedANewerVersionAndConsent() {
         val ok = Settings(terms = TERMS_VERSION); assertTrue(UpdateRules.due(ok, 5, 4)); assertFalse(UpdateRules.due(ok, 4, 4)); assertFalse(UpdateRules.due(ok.copy(updateNotices = false), 5, 4)); assertFalse(UpdateRules.due(Settings(), 5, 4))
+        assertFalse(UpdateRules.due(ok.copy(toldVersion = 5), 5, 4)); assertTrue(UpdateRules.due(ok.copy(toldVersion = 5), 6, 4))
         assertEquals(24, UpdateRules.version(mapOf("version_code" to " 24 ", "url" to "http://evil.example"))); assertEquals(0, UpdateRules.version(mapOf("version_code" to "24; rm"))); assertEquals(0, UpdateRules.version(emptyMap()))
     }
     @Test fun oldUpdatesAreFlaggedAfterAYear() {

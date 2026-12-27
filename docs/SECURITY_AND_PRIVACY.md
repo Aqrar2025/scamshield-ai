@@ -37,7 +37,7 @@ The app asks for the camera only on the QR screen, for notifications once after 
 - No independent penetration test has been done.
 - The rate limiter is per process. Behind several workers, add a limit at the proxy.
 - The privacy policy and terms are drafts and need a lawyer, including a check against the Personal Data Protection Act.
-- There is no certificate pinning, because the server address is chosen by the user.
+- There is no certificate pinning, because the hosting company replaces the server's certificate regularly.
 - `DATA_KEY` rotation is manual. Changing it makes stored reports and report matching unreadable.
 - Reading notifications is powerful. Google Play reviews apps that ask for it, and may refuse or require changes.
 - scam.ai has only been tested through a stand-in. Read its terms and data policy before real users rely on it.
@@ -48,4 +48,4 @@ Everything sensitive comes from environment variables. The release signing key i
 
 ## Retention
 
-On the phone: unsaved scans one day, live protection warnings seven days, saved scans until deleted. On the server: reports 365 days, removed by `python -m app.cli purge`, which Docker Compose runs daily.
+On the phone: unsaved scans one day, live protection warnings seven days, saved scans until deleted. On the server: reports 365 days, removed by `python -m app.cli purge`, which Docker Compose runs daily, or by the nightly job on Neon.
