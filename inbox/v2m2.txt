@@ -1,0 +1,219 @@
+=====FILE backend/app/cli.py
+"""Maintenance commands: python -m app.cli sync | purge | register-model | reports | reject ID"""
+import hashlib
+import json
+import sys
+import uuid
+from datetime import timedelta
+
+from sqlalchemy import String, cast, delete, func, select
+
+from .config import settings
+from .db import factory
+from .engine import get_analyzer
+from .engine.data import shared_dir
+from .models import CommunityReport, ModelEvaluation, ModelVersion
+from .security import utcnow
+from .services import intel
+
+
+def sync():
+    """Refresh official lists. Schedule daily. One failing source never stops the others."""
+    failed = False
+    with factory()() as db:
+        for s in (*(intel.LISTS if settings().lists_enabled else ()), intel.FEEDS):
+            try:
+                print(f"{s.name}: {s.sync(db)} entries")
+            except Exception as e:  # noqa: BLE001
+                db.rollback()
+                failed = True
+                print(f"{s.name}: kept the previous copy ({type(e).__name__})")
+    return failed
+
+
+def purge():
+    """Apply retention. Schedule daily."""
+    with factory()() as db:
+        print("reports", db.execute(delete(CommunityReport).where(CommunityReport.created_at < utcnow() - timedelta(days=settings().report_retention_days))).rowcount)
+        db.commit()
+
+
+def register_model():
+    """Record the shipped model and its measured results."""
+    f = shared_dir() / "model.json"
+    ver = get_analyzer().M["version"]
+    rep = shared_dir().parent / "ml/reports/evaluation.json"
+    with factory()() as db:
+        db.merge(ModelVersion(version=ver, description="n-gram logistic regression with calibrated fusion", checksum=hashlib.sha256(f.read_bytes()).hexdigest()))
+        db.execute(delete(ModelEvaluation).where(ModelEvaluation.version == ver))
+        if rep.exists():
+            r = json.loads(rep.read_text())
+            for name, part in (("held-out test", "test"), ("frozen challenge", "challenge_frozen"), ("frozen challenge 2", "challenge_frozen_v2")):
+                db.add(ModelEvaluation(version=ver, dataset=name, metrics=r[part]["fusion_logistic (shipped)"]))
+        db.commit()
+    print("registered", ver)
+
+
+def reports():
+    """Items reported by enough phones to be shown, with an id for `reject`. Contents stay encrypted."""
+    with factory()() as db:
+        n = func.count()
+        for h, kind, c, first in db.execute(select(CommunityReport.value_hash, CommunityReport.kind, n, func.min(cast(CommunityReport.id, String))).where(CommunityReport.status != "rejected").group_by(CommunityReport.value_hash, CommunityReport.kind).having(n >= settings().report_min_devices).order_by(n.desc()).limit(100)):
+            print(c, kind, first, h[:12])
+
+
+def reject(report_id: str):
+    """Hide every report about the same item."""
+    with factory()() as db:
+        r = db.get(CommunityReport, uuid.UUID(report_id))
+        n = db.query(CommunityReport).filter_by(kind=r.kind, value_hash=r.value_hash).update({"status": "rejected"}) if r else 0
+        db.commit()
+    print("rejected", n)
+
+
+if __name__ == "__main__":
+    sys.exit({"sync": sync, "purge": purge, "register-model": register_model, "reports": reports, "reject": reject}[sys.argv[1]](*sys.argv[2:]) or 0)
+=====FILE backend/app/main.py
+"""ScamShield AI API. Run: uvicorn app.main:app  (docs at /docs)"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+
+from .config import settings
+from .engine import get_analyzer
+from .services import language_models
+
+log = logging.getLogger("scamshield")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    log.info("model %s", language_models.install(get_analyzer()))
+    yield
+
+
+class BodyLimit:
+    """Rejects oversized requests, including chunked ones that hide their size."""
+
+    def __init__(self, app, limit: int):
+        self.app, self.limit = app, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        size = dict(scope["headers"]).get(b"content-length", b"0")
+        if size.isdigit() and int(size) > self.limit:
+            return await JSONResponse({"detail": "Request is too large"}, 413)(scope, receive, send)
+        seen = 0
+
+        async def counted():
+            nonlocal seen
+            m = await receive()
+            seen += len(m.get("body", b""))
+            return {"type": "http.disconnect"} if seen > self.limit else m
+        await self.app(scope, counted, send)
+
+
+def create_app() -> FastAPI:
+    s = settings()
+    app = FastAPI(title="ScamShield AI", version="2.0.0", lifespan=lifespan,
+                  description="Explainable scam detection for Malaysia. Scores are estimates, never proof, and a low score does not mean safe.")
+    app.add_middleware(BodyLimit, limit=s.max_body_bytes)
+    if s.cors_origins:
+        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",")], allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        r = await call_next(request)
+        r.headers["X-Content-Type-Options"] = "nosniff"
+        r.headers["Referrer-Policy"] = "no-referrer"
+        r.headers["Cache-Control"] = "no-store"
+        if s.environment == "production":
+            r.headers["Strict-Transport-Security"] = "max-age=31536000"
+        return r
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(_: Request, e: RequestValidationError):
+        # Never echo the input back or into logs: it may hold a password or a private message.
+        return JSONResponse({"detail": [{"field": ".".join(str(x) for x in i["loc"][1:]), "problem": i["type"]} for i in e.errors()]}, 422)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database(_: Request, e: SQLAlchemyError):
+        log.error("database error: %s", type(e).__name__)
+        return JSONResponse({"detail": "The server had a problem"}, 503)
+
+    from .api import analyze, public, reports
+    for r in (public.system, analyze.router, public.official, reports.router):
+        app.include_router(r)
+    return app
+
+
+app = create_app()
+=====FILE backend/app/models.py
+"""Relational schema. There are no accounts and scans are never stored."""
+import uuid
+from datetime import datetime
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, LargeBinary, String, Text, UniqueConstraint, Uuid, func
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+def pk():
+    return mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+
+
+def now():
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ThreatIntelligence(Base):
+    """Verified entries only: imported from an official or licensed list, with its source."""
+    __tablename__ = "threat_intelligence"
+    __table_args__ = (UniqueConstraint("kind", "value", "source", name="uq_threat"), Index("ix_threat_lookup", "kind", "value"))
+    id: Mapped[uuid.UUID] = pk()
+    kind: Mapped[str] = mapped_column(String(10))  # url | phone | name
+    value: Mapped[str] = mapped_column(String(500))
+    name: Mapped[str] = mapped_column(String(500))
+    source: Mapped[str] = mapped_column(String(80), index=True)
+    added_on: Mapped[str] = mapped_column(String(20), default="")
+    fetched_at: Mapped[datetime] = now()
+
+
+class CommunityReport(Base):
+    """Anonymous and unverified. Both hashes are keyed, so neither the phone nor the item can be read from them."""
+    __tablename__ = "community_reports"
+    __table_args__ = (Index("ix_report_match", "kind", "value_hash"), UniqueConstraint("reporter_hash", "kind", "value_hash", name="uq_report_once"))
+    id: Mapped[uuid.UUID] = pk()
+    reporter_hash: Mapped[str] = mapped_column(String(64), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    value_hash: Mapped[str] = mapped_column(String(64))
+    payload: Mapped[bytes] = mapped_column(LargeBinary)
+    category: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(12), default="unverified", server_default="unverified")
+    created_at: Mapped[datetime] = now()
+
+
+class ModelVersion(Base):
+    __tablename__ = "model_versions"
+    version: Mapped[str] = mapped_column(String(60), primary_key=True)
+    description: Mapped[str] = mapped_column(Text, default="")
+    checksum: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = now()
+
+
+class ModelEvaluation(Base):
+    __tablename__ = "model_evaluations"
+    id: Mapped[uuid.UUID] = pk()
+    version: Mapped[str] = mapped_column(String(60), ForeignKey("model_versions.version", ondelete="CASCADE"), index=True)
+    dataset: Mapped[str] = mapped_column(String(80))
+    metrics: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = now()

@@ -1,0 +1,180 @@
+=====FILE backend/app/api/analyze.py
+"""Checks. Nothing sent here is stored or logged, and the address being checked is never opened by this server."""
+import statistics
+import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+
+from ..config import settings
+from ..db import Session, get_db
+from ..engine import Intel, get_analyzer
+from ..schemas import Analysis, AnalyzeIn, AnalyzeOut, BatchIn, BatchItem, BatchOut
+from ..security import limit_analyze
+from ..services import intel, llm, scamai
+
+router = APIRouter(prefix="/api/v1/analyze", tags=["analysis"])
+latency: deque[float] = deque(maxlen=500)
+pool = ThreadPoolExecutor(max_workers=16, thread_name_prefix="check")
+
+
+def median_latency() -> float | None:
+    return round(statistics.median(latency), 2) if latency else None
+
+
+def check(kind: str, content: str, evidence: Intel, language: str, home: str) -> dict:
+    """Engine, domain age and scam.ai for one item. The two network lookups run side by side."""
+    second = pool.submit(scamai.CLIENT.check, kind, content, language, home)
+    evidence.domain_age_days = intel.age(kind, content)
+    t = time.perf_counter()
+    th = settings().thresholds() or None
+    r = getattr(get_analyzer(), kind)(content, evidence, th, **({"home": home} if kind == "phone" else {}))
+    latency.append((time.perf_counter() - t) * 1000)
+    return scamai.fuse(r, second.result(), th)
+
+
+def endpoint(kind: str):
+    def analyze(body: AnalyzeIn, request: Request, db: Session = Depends(get_db)) -> AnalyzeOut:
+        limit_analyze(request)
+        evidence = intel.gather(db, kind, body.content, body.home)
+        db.close()   # hand the connection back before the slow part
+        return AnalyzeOut(result=Analysis(**check(kind, body.content, evidence, body.language, body.home)))
+    analyze.__name__ = f"analyze_{kind}"
+    return analyze
+
+
+SUMMARY = {"message": "Check a message", "url": "Check a web address", "qr": "Check decoded QR content", "phone": "Check a phone number from any country"}
+for k in SUMMARY:
+    router.post(f"/{k}", summary=SUMMARY[k], response_model=AnalyzeOut)(endpoint(k))
+
+
+@router.post("/batch", summary="Check up to 20 links or phone numbers", response_model=BatchOut)
+def batch(body: BatchIn, request: Request, db: Session = Depends(get_db)):
+    items = list(dict.fromkeys(body.items))
+    limit_analyze(request, len(items))
+    evidence = [intel.gather(db, body.kind, x, body.home) for x in items]
+    db.close()
+    with ThreadPoolExecutor(max_workers=5) as ex:
+        res = list(ex.map(lambda p: check(body.kind, p[0], p[1], body.language, body.home), zip(items, evidence, strict=True)))
+    return BatchOut(items=[BatchItem(content=x, result=Analysis(**r)) for x, r in zip(items, res, strict=True)])
+
+
+class ExplainIn(BaseModel):
+    result: Analysis
+    language: str = "en"
+
+
+class ExplainOut(BaseModel):
+    text: str
+    model: str
+    note: str = "Written by a language model from the findings. It does not affect the score."
+
+
+@router.post("/explain", summary="Rephrase the findings in plain words (optional LLM)", response_model=ExplainOut)
+def explain(body: ExplainIn, request: Request) -> ExplainOut:
+    limit_analyze(request)
+    if not llm.enabled():
+        raise HTTPException(404, "No language model is configured")
+    try:
+        return ExplainOut(text=llm.explain(body.result.model_dump(), body.language), model=settings().llm_model)
+    except (httpx.HTTPError, KeyError):
+        raise HTTPException(503, "The language model did not answer") from None
+=====FILE backend/app/api/public.py
+"""Official alert lists, service status and emergency guidance."""
+import time
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from ..db import Session, factory, get_db
+from ..engine import get_analyzer
+from ..engine.analyzer import ENGINE_VERSION
+from ..engine.data import detection
+from ..models import ThreatIntelligence
+from ..services import intel, llm, scamai
+from .analyze import median_latency
+
+STARTED = time.time()
+official = APIRouter(prefix="/api/v1/official", tags=["official lists"])
+system = APIRouter(tags=["system"])
+
+
+@official.get("")
+def lists(db: Session = Depends(get_db)):
+    """Only lists published by a Malaysian authority. User reports and model results are never mixed in."""
+    T = ThreatIntelligence
+    n = {s: (c, t) for s, c, t in db.execute(select(T.source, func.count(func.distinct(T.name)), func.max(T.fetched_at)).group_by(T.source))}
+    return [{"id": x.id, "source": x.name, "title": x.title, "page": x.page, "names": n.get(x.name, (0, None))[0], "last_sync": n[x.name][1].isoformat() if x.name in n else None, "licence": "CC BY-NC 4.0, copy by OpenSanctions"} for x in intel.LISTS]
+
+
+@official.get("/search")
+def search(q: str = Query(min_length=2, max_length=100), limit: int = Query(30, ge=1, le=100), db: Session = Depends(get_db)):
+    T, like = ThreatIntelligence, "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    rows = db.execute(select(T.name, T.source, func.min(T.added_on), func.array_agg(T.value), func.array_agg(T.kind)).where(T.source.in_([x.name for x in intel.LISTS]), T.name.ilike(like) | T.value.ilike(like)).group_by(T.name, T.source).order_by(T.name).limit(limit))
+    return [{"name": n, "source": s, "added_on": d, "sites": sorted(v for v, k in zip(vs, ks, strict=True) if k == "url")} for n, s, d, vs, ks in rows]
+
+
+@system.get("/health")
+def health():
+    return {"status": "ok"}
+
+
+@system.get("/api/v1/system/status")
+def status():
+    adapters, db_state = [], "unavailable"
+    try:
+        with factory()() as db:
+            db.execute(text("select 1"))
+            adapters, db_state = [a.status(db).__dict__ for a in intel.ADAPTERS], "ok"
+    except SQLAlchemyError:
+        pass
+    a = get_analyzer()
+    return {"status": "ok" if db_state == "ok" else "degraded", "database": db_state, "engine_version": ENGINE_VERSION, "model_version": a.M["version"] if a.M else "rules-only",
+            "rules_version": detection()["version"], "uptime_seconds": int(time.time() - STARTED), "median_latency_ms": median_latency(), "scamai": scamai.CLIENT.state(), "llm": "on" if llm.enabled() else "none", "adapters": adapters}
+
+
+@system.get("/api/v1/guidance/emergency")
+def emergency():
+    return detection()["emergency"]
+=====FILE backend/app/api/reports.py
+"""Anonymous reports. No account, no name, no address: only a keyed hash of a random value the app made."""
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
+
+from ..db import Session, get_db
+from ..engine.data import detection
+from ..models import CommunityReport
+from ..schemas import ForgetIn, Msg, ReportIn
+from ..security import keyed_hash, limit_report, seal
+from ..services.intel import match_values
+
+router = APIRouter(prefix="/api/v1/reports", tags=["reports"], dependencies=[Depends(limit_report)])
+
+
+@router.post("", status_code=201, response_model=Msg)
+def create(b: ReportIn, db: Session = Depends(get_db)):
+    """One report per phone per item. Others see it only after several different phones reported the same item."""
+    if b.category not in detection()["categories"]:
+        raise HTTPException(422, "Unknown category")
+    keys, number = match_values(b.kind, b.value)
+    subject = f"phone:{number}" if number else f"url:{keys[0]}" if keys else f"message:{b.value.strip().lower()}"
+    db.add(CommunityReport(reporter_hash=keyed_hash("install:" + b.install_id), kind=b.kind, value_hash=keyed_hash(subject), payload=seal({"value": b.value, "note": b.note}), category=b.category))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return Msg(message="You already reported this")
+    return Msg(message="Report saved as unverified")
+
+
+@router.post("/forget", response_model=Msg)
+def forget(b: ForgetIn, db: Session = Depends(get_db)):
+    """Deletes everything this phone ever reported."""
+    n = db.execute(delete(CommunityReport).where(CommunityReport.reporter_hash == keyed_hash("install:" + b.install_id))).rowcount
+    db.commit()
+    return Msg(message=f"Deleted {n}")
