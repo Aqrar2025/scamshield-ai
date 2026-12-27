@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
@@ -153,14 +155,15 @@ class ReportRepository @Inject constructor(private val dao: ReportDao, private v
         dao.put(ReportEntity(UUID.randomUUID().toString(), kind, crypto.seal(value), category, crypto.seal(note), "", System.currentTimeMillis(), if (upload) "QUEUED" else "LOCAL"))
         return upload
     }
-    /** Returns false if some reports should be retried later. */
-    suspend fun upload(): Boolean {
+    private val sending = Mutex()
+    /** Returns false if some reports should be retried later. One run at a time, so nothing is sent twice. */
+    suspend fun upload(): Boolean = sending.withLock {
         val s = store.settings.first(); if (!s.usesServer) return true
         var ok = true
         for (r in dao.queued()) try {
             api.plain(s.serverUrl).report(ReportRequest(store.installId(), r.kind, crypto.open(r.value), r.category, crypto.open(r.note))); dao.setState(r.id, "SENT")
         } catch (e: HttpException) { if (e.code() in 400..499 && e.code() != 429) dao.setState(r.id, "REJECTED") else ok = false } catch (_: IOException) { ok = false }
-        return ok
+        ok
     }
     /** Asks the server to erase every report this phone sent, then clears the list. False when the server did not answer. */
     suspend fun forget(): Boolean {

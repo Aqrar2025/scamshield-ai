@@ -51,7 +51,9 @@ class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo:
     fun report(category: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
         val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
         val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
-        val sent = reports.submit(kind, value, category, note); if (sent) work.uploadReports(); done(sent)
+        val sent = reports.submit(kind, value, category, note); done(sent)
+        // Send it now. The background job sends whatever is left, for example after leaving this screen or while offline.
+        if (sent) { work.uploadReports(); reports.upload() }
     }
 }
 
