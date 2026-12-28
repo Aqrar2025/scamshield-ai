@@ -41,8 +41,8 @@ Change the price in both Stripe and `web/lib/plans.ts`.
 
 ## Before real customers
 
-- A domain of your own. Clerk runs in production mode on the vercel.app address by passing its requests through `/__clerk` on this site, and live keys work on that one address only. Resend still needs a domain, and until then delivers only to the owner of the Resend account.
-- Google sign-in needs your own Google OAuth client in Clerk's production settings. It is off until then.
+- A domain of your own. Clerk's production mode and Resend both need one. Clerk refuses a vercel.app address for it (tried on 29 December 2026: `provider_domain_operation_not_allowed`), so the site uses the test-mode app "ScamShield AI website". The app "ScamShield AI" already has a production instance waiting for a real domain. Until then Resend delivers only to the owner of the Resend account.
+- Google sign-in needs your own Google OAuth client in Clerk's production settings. Clerk's shared one works in test mode only.
 - Vercel's free Hobby plan is for non-commercial use, so taking real payments needs a paid plan.
 - The privacy policy and terms are drafts that no lawyer has read.
 
