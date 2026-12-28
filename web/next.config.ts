@@ -7,11 +7,11 @@ const posthog = "https://eu.i.posthog.com https://eu-assets.i.posthog.com";
 const dev = process.env.NODE_ENV === "development";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://eu-assets.i.posthog.com`,
-  `connect-src 'self' ${clerk} ${posthog}${dev ? " ws:" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://*.protect.clerk.com https://eu-assets.i.posthog.com`,
+  `connect-src 'self' ${clerk} https://*.protect.clerk.com:* ${posthog}${dev ? " ws:" : ""}`,
   "img-src 'self' data: https://img.clerk.com",
   "style-src 'self' 'unsafe-inline'", "font-src 'self'", "worker-src 'self' blob:",
-  "frame-src https://challenges.cloudflare.com", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
+  "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
 ].join("; ");
 
 const config: NextConfig = {
