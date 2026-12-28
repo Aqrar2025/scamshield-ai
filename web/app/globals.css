@@ -84,7 +84,7 @@ code { overflow-wrap: anywhere; font-size: .92rem; } .words ol { padding-left: 1
 .facts dt { font-weight: 650; margin-top: .6rem; }
 .links { padding-left: 1.2rem; display: grid; gap: .6rem; } .notice a { color: inherit; }
 .stack label { display: block; font-weight: 650; margin-bottom: .4rem; }
-input, .stack textarea { width: 100%; min-height: 50px; padding: .6rem .9rem; border: 1.5px solid #8296BF; border-radius: 14px; background: #fff; } input:focus, .stack textarea:focus { outline: 3px solid var(--royal); outline-offset: 1px; }
+.stack input, .stack textarea { width: 100%; min-height: 50px; padding: .6rem .9rem; border: 1.5px solid #8296BF; border-radius: 14px; background: #fff; } .stack input:focus, .stack textarea:focus { outline: 3px solid var(--royal); outline-offset: 1px; }
 [aria-invalid=true] { border-color: var(--red); } .stack { display: grid; gap: .3rem; margin-top: 1rem; } .stack label { margin-top: .8rem; } .stack .button { margin-top: 1rem; justify-self: start; }
 .done { font-weight: 650; background: #E2F6FA; color: #00485A; padding: 1rem 1.2rem; border-radius: 14px; margin-top: 1.2rem; }
 .numbers { background: var(--mist); } .numbers h2 + p { margin: 1rem 0 1.8rem; max-width: 40rem; font-size: 1.15rem; } .numbers .fine { margin-top: 1.2rem; }
