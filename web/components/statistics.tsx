@@ -48,7 +48,7 @@ export function Statistics() {
   if (!ask) return null;
   return (
     <section className="ask" aria-label="Statistics">
-      <p><T en="May we count which pages and buttons people use? We never see what you paste." ms="Boleh kami kira halaman dan butang yang digunakan? Kami tidak nampak apa yang anda tampal." /> <a href="/privacy#statistics"><T en="Details" ms="Butiran" /></a></p>
+      <p><T en="May we count which pages and buttons people use? We never see what you paste." ms="Bolehkah kami mengira halaman dan butang yang digunakan orang? Kami tidak pernah melihat apa yang anda tampal." /> <a href="/privacy#statistics"><T en="Details" ms="Butiran" /></a></p>
       <div><button type="button" className="button small" onClick={() => choose(false)}><T en="No, thanks" ms="Tidak, terima kasih" /></button><button type="button" className="button small" onClick={() => choose(true)}><T en="Yes, that’s fine" ms="Ya, boleh" /></button></div>
     </section>
   );

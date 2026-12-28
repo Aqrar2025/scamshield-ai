@@ -990,7 +990,7 @@
  "levels": {
   "low": {
    "en": "Low apparent risk",
-   "ms": "Risiko ketara rendah"
+   "ms": "Risiko kelihatan rendah"
   },
   "caution": {
    "en": "Caution",
@@ -1089,7 +1089,7 @@
    },
    "why": {
     "en": "Rushing you is how scammers stop you from checking with someone you trust.",
-    "ms": "Mendesak anda ialah cara penipu menghalang anda daripada menyemak dengan orang yang dipercayai."
+    "ms": "Desakan ialah cara penipu menghalang anda daripada menyemak dengan orang yang anda percayai."
    }
   },
   {
@@ -1113,7 +1113,7 @@
    },
    "why": {
     "en": "A blocked-account scare is the most common opening for a fake bank page. Check in your bank's own app instead.",
-    "ms": "Ugutan akaun disekat ialah pembukaan paling biasa bagi laman bank palsu. Semak melalui aplikasi rasmi bank anda."
+    "ms": "Ugutan bahawa akaun disekat ialah helah paling biasa untuk membawa anda ke laman bank palsu. Semak melalui aplikasi rasmi bank anda."
    }
   },
   {
@@ -1263,7 +1263,7 @@
    },
    "why": {
     "en": "You cannot win a draw you never entered. Real contests do not ask winners for money or codes.",
-    "ms": "Anda tidak boleh menang cabutan yang tidak pernah disertai. Pertandingan sebenar tidak meminta wang atau kod."
+    "ms": "Anda tidak boleh memenangi cabutan yang tidak pernah anda sertai. Pertandingan sebenar tidak meminta wang atau kod daripada pemenang."
    }
   },
   {
@@ -1319,7 +1319,7 @@
    },
    "why": {
     "en": "Task scams pay small amounts first, then ask you to top up to unlock your earnings.",
-    "ms": "Penipuan tugasan membayar sedikit dahulu, kemudian meminta anda menambah wang untuk membuka pendapatan."
+    "ms": "Penipuan tugasan membayar sedikit dahulu, kemudian meminta anda menambah wang untuk mengeluarkan pendapatan anda."
    }
   },
   {
@@ -1384,7 +1384,7 @@
    "suppress": [],
    "title": {
     "en": "Poses as family or a friend in trouble",
-    "ms": "Menyamar sebagai keluarga atau rakan yang susah"
+    "ms": "Menyamar sebagai keluarga atau rakan yang dalam kesusahan"
    },
    "why": {
     "en": "Call the person on the number you already have before sending anything.",
@@ -1454,7 +1454,7 @@
    },
    "why": {
     "en": "Screen-sharing lets a stranger watch you log in to your bank.",
-    "ms": "Perkongsian skrin membolehkan orang asing melihat anda log masuk ke bank."
+    "ms": "Perkongsian skrin membolehkan orang yang tidak dikenali melihat anda log masuk ke akaun bank."
    }
   },
   {
@@ -1565,11 +1565,11 @@
    "suppress": [],
    "title": {
     "en": "Stranger steering friendship towards money",
-    "ms": "Orang asing mengaitkan persahabatan dengan wang"
+    "ms": "Orang tidak dikenali mengubah persahabatan menjadi soal wang"
    },
    "why": {
     "en": "Love and friendship scams start with a harmless chat and take weeks. Never send money to someone you have not met.",
-    "ms": "Penipuan cinta bermula dengan chat biasa dan mengambil masa berminggu. Jangan hantar wang kepada orang yang belum pernah ditemui."
+    "ms": "Penipuan cinta bermula dengan chat biasa dan mengambil masa berminggu-minggu. Jangan hantar wang kepada orang yang belum pernah ditemui."
    }
   },
   {
@@ -1857,7 +1857,7 @@
    },
    "why": {
     "en": "A faked transfer slip makes you refund real money for a payment that never arrived. Confirm the money is truly in your account first.",
-    "ms": "Slip pindahan palsu membuat anda memulangkan wang sebenar bagi bayaran yang tidak pernah masuk. Pastikan wang benar-benar ada dalam akaun dahulu."
+    "ms": "Slip pindahan palsu memperdaya anda supaya memulangkan wang sebenar bagi bayaran yang tidak pernah masuk. Pastikan wang benar-benar ada dalam akaun dahulu."
    }
   },
   {
@@ -1898,7 +1898,7 @@
    "suppress": [],
    "title": {
     "en": "Says to scan a QR code to receive money",
-    "ms": "Mengatakan imbas kod QR untuk menerima wang"
+    "ms": "Menyuruh anda mengimbas kod QR untuk menerima wang"
    },
    "why": {
     "en": "Scanning a DuitNow QR authorises a payment out of your account. You never scan a code to receive money, only to pay.",
@@ -1990,7 +1990,7 @@
   },
   "recovery": {
    "en": "Fake money recovery",
-   "ms": "Pemulihan wang palsu"
+   "ms": "Penipuan pemulihan wang"
   },
   "business_email": {
    "en": "Changed payment account",
@@ -2089,7 +2089,7 @@
    },
    "why": {
     "en": "Everything before the @ is a decoy. The page opens at {host}.",
-    "ms": "Semua sebelum @ ialah umpan. Laman dibuka di {host}."
+    "ms": "Semua yang tertulis sebelum @ hanyalah umpan. Laman dibuka di {host}."
    }
   },
   "shortener": {
@@ -2111,7 +2111,7 @@
    },
    "why": {
     "en": ".{tld} names are cheap and appear often in scam campaigns. Many honest sites use them too.",
-    "ms": "Nama .{tld} murah dan kerap muncul dalam kempen penipuan. Banyak laman jujur turut menggunakannya."
+    "ms": "Nama .{tld} murah dan kerap muncul dalam kempen penipuan. Banyak laman yang sah turut menggunakannya."
    }
   },
   "many_subdomains": {
@@ -2250,7 +2250,7 @@
    "weight": 0,
    "title": {
     "en": "Established domain",
-    "ms": "Domain yang mantap"
+    "ms": "Domain yang sudah lama wujud"
    },
    "why": {
     "en": "Registered {days} days ago. Old domains can still be hacked or misused.",
@@ -2333,7 +2333,7 @@
    },
    "why": {
     "en": "Not finding a number does not make it safe or unsafe. Malaysian numbers can be checked on Semak Mule.",
-    "ms": "Tidak menemui nombor tidak menjadikannya selamat atau tidak. Nombor Malaysia boleh disemak di Semak Mule."
+    "ms": "Ketiadaan rekod tidak bermakna nombor itu selamat atau tidak selamat. Nombor Malaysia boleh disemak di Semak Mule."
    }
   }
  },
@@ -2357,7 +2357,7 @@
    },
    "why": {
     "en": "The built-in checksum does not match its contents.",
-    "ms": "Semakan terbina dalam tidak sepadan dengan kandungannya."
+    "ms": "Nombor semakan dalam kod ini tidak sepadan dengan kandungannya."
    }
   },
   "qr_no_name": {
@@ -2956,7 +2956,7 @@
   },
   "keep_card": {
    "en": "Never lend your bank account, ATM card or login.",
-   "ms": "Jangan sesekali pinjamkan akaun bank, kad ATM atau log masuk."
+   "ms": "Jangan sesekali pinjamkan akaun bank, kad ATM atau butiran log masuk anda."
   },
   "block_report": {
    "en": "Block the sender, then report it.",
@@ -2964,11 +2964,11 @@
   },
   "ask_someone": {
    "en": "Show it to someone you trust before you decide.",
-   "ms": "Tunjukkan kepada orang yang dipercayai sebelum membuat keputusan."
+   "ms": "Tunjukkan kepada orang yang anda percayai sebelum membuat keputusan."
   },
   "stay_alert": {
    "en": "Nothing here stood out, but a low score is not proof of safety. If it asks for money or codes later, scan again.",
-   "ms": "Tiada yang menonjol, tetapi skor rendah bukan bukti selamat. Jika ia meminta wang atau kod nanti, imbas semula."
+   "ms": "Tiada apa-apa yang mencurigakan dikesan, tetapi skor rendah bukan bukti bahawa ia selamat. Jika ia meminta wang atau kod nanti, imbas semula."
   },
   "confirm_payee": {
    "en": "Read the recipient name on the payment screen before you approve.",

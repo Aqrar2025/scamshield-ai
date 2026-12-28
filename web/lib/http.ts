@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 /** A short answer in both languages. The page shows the one the visitor chose. */
 export const say = (status: number, message: string, ms: string) => NextResponse.json({ message, ms }, { status, headers: { "Cache-Control": "no-store" } });
-export const NOT_OURS = ["Please use the button on our page.", "Sila guna butang di laman kami."] as const;
+export const NOT_OURS = ["Please use the button on our page.", "Sila gunakan butang di laman kami."] as const;
 export const SIGN_IN = ["Sign in first.", "Log masuk dahulu."] as const;
 /** Reads a small JSON body sent by our own pages. Anything else gets null. */
 export async function body(r: Request, max = 45_000): Promise<Record<string, unknown> | null> {
