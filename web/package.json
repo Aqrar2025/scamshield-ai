@@ -2,7 +2,9 @@
   "name": "scamshield-web",
   "private": true,
   "type": "module",
-  "engines": { "node": "22.x" },
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "engine": "node scripts/engine.mjs",
     "dev": "npm run engine && next dev",
@@ -14,6 +16,7 @@
   "dependencies": {
     "@clerk/nextjs": "7.15.3",
     "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
+    "@fontsource-variable/figtree": "6.0.0",
     "@neondatabase/serverless": "1.2.2",
     "esbuild": "0.25.12",
     "google-libphonenumber": "3.2.49",

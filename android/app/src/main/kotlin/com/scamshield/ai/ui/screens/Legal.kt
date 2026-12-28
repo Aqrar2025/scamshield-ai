@@ -51,7 +51,7 @@ fun TermsGate(onDecline: () -> Unit, vm: TermsViewModel = hiltViewModel()) {
     var doc by remember { mutableIntStateOf(R.string.terms_text) }; val scroll = rememberScrollState()
     LaunchedEffect(doc) { scroll.scrollTo(0) }
     BackHandler { if (doc == R.string.policy_text) doc = R.string.terms_text else onDecline() }
-    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().backdrop().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.weight(1f).widthIn(max = 640.dp).verticalScroll(scroll).padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 ShieldMark(44.dp)
@@ -85,7 +85,7 @@ fun TermsGate(onDecline: () -> Unit, vm: TermsViewModel = hiltViewModel()) {
 fun LegalScreen(doc: String, onBack: () -> Unit) {
     val (t, b) = when (doc) { "terms" -> R.string.terms to R.string.terms_text; "privacy" -> R.string.policy to R.string.policy_text; else -> R.string.about_app to R.string.about_text }
     Page(stringResource(t), onBack) {
-        if (doc == "about") { ShieldMark(72.dp); Spacer(Modifier.height(12.dp)); Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.version, BuildConfig.VERSION_NAME, Analyzer.ENGINE_VERSION, DetectionAssets.model.version)); Spacer(Modifier.height(16.dp)) }
+        if (doc == "about") { Art(R.drawable.art_hero, Modifier.align(Alignment.CenterHorizontally).height(210.dp)); Spacer(Modifier.height(8.dp)); Brand(style = MaterialTheme.typography.headlineLarge); Soft(stringResource(R.string.version, BuildConfig.VERSION_NAME, Analyzer.ENGINE_VERSION, DetectionAssets.model.version)); Spacer(Modifier.height(16.dp)) }
         LegalText(b); if (doc != "about") Contact()
     }
 }

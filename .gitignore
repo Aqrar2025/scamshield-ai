@@ -19,3 +19,5 @@ google-services.json
 *firebase-adminsdk*.json
 node_modules/
 out/
+design/out/
+design/node_modules/

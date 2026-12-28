@@ -29,5 +29,6 @@ class ApiProvider @Inject constructor() {
     fun scans(url: String): ScamShieldApi = cache.getOrPut("s:$url") { build(url, patient).create(ScamShieldApi::class.java) }
     fun plain(url: String): ScamShieldApi = cache.getOrPut("p:$url") { build(url, quick).create(ScamShieldApi::class.java) }
     val bnm: BnmApi by lazy { build("https://api.bnm.gov.my/", quick.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()).create(BnmApi::class.java) }
+    fun site(url: String): SiteApi = build(url, quick).create(SiteApi::class.java)
     private fun build(url: String, c: OkHttpClient) = Retrofit.Builder().baseUrl(url).client(c).addConverterFactory(json).build()
 }

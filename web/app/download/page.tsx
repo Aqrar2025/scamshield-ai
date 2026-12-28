@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { T } from "@/components/lang";
 import { APP } from "@/lib/app";
@@ -8,6 +9,7 @@ export default function Download() {
   const from = new URL(APP.file).host;
   return (
     <section className="page"><div className="wrap narrow words">
+      <Image className="beside" src="/art/podium.webp" width={900} height={900} sizes="260px" alt="" preload />
       <h1><T en="Get the Android app" ms="Dapatkan aplikasi Android" /></h1>
       <p className="intro"><T en="Free, with no account. It checks messages on your phone, even without internet." ms="Percuma, tanpa akaun. Ia menyemak mesej di telefon anda, walaupun tanpa internet." /></p>
       <p className="get"><a className="button main" href={APP.file} data-track="download app"><T en={`Download ScamShield ${APP.version}`} ms={`Muat turun ScamShield ${APP.version}`} /></a><span><T en={`${APP.size}, ${APP.android}. Released ${APP.released}`} ms={`${APP.size}, ${APP.androidMs}. Dikeluarkan ${APP.releasedMs}`} /></span></p>

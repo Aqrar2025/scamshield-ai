@@ -1,5 +1,9 @@
 package com.scamshield.ai.ui.screens
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -48,15 +52,15 @@ class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsSt
 fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onServer: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); val q by quick.state.collectAsStateWithLifecycle()
     LaunchedEffect(q.done) { q.done?.let { quick.opened(); quick.text(""); onResults(it) } }
-    Body(Modifier.background(shield.ink).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(30.dp); Text(stringResource(R.string.app_name), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge) }
-        QuickCheck(q, quick, onServer)
+    Body(Modifier.backdrop().statusBarsPadding()) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.padding(start = 10.dp)) }
+        QuickCheck(q, quick, onServer, samples = s.recent.isEmpty())
         Spacer(Modifier.height(12.dp))
         val tools = listOf(R.string.t_message to { onScan("message") }, R.string.t_url to { onScan("url") }, R.string.t_qr to onQr, R.string.t_phone to { onScan("phone") })
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { tools.forEachIndexed { k, (l, go) -> Tool(toolIcons[k], stringResource(l), Modifier.weight(1f).testTag("tool_$k"), go) } }
         Spacer(Modifier.height(14.dp)); Protection(s, onProtection)
         Spacer(Modifier.height(12.dp))
-        Panel(color = shield.critical.copy(alpha = .12f), border = shield.critical.copy(alpha = .6f), padding = 14.dp, onClick = onHelp, modifier = Modifier.testTag("help")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Sos, null, Modifier.size(28.dp), shield.critical); Column(Modifier.padding(start = 14.dp)) { Text(stringResource(R.string.lost_money), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.lost_money_body)) } } }
+        Panel(color = shield.critical.copy(alpha = .12f), border = shield.critical.copy(alpha = .6f), padding = 14.dp, onClick = onHelp, modifier = Modifier.testTag("help")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Sos, null, Modifier.size(28.dp), shield.critical); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.lost_money), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.lost_money_body)) } } }
 
         if (s.recent.isNotEmpty()) {
             Heading(stringResource(R.string.recent))
@@ -69,20 +73,34 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
 
 /** The main job of the app, one paste away: any message, link or number goes in the same box. */
 @Composable
-private fun QuickCheck(q: ScanState, vm: ScanViewModel, onServer: () -> Unit) {
-    val clip = LocalClipboardManager.current; val focus = LocalFocusManager.current
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge).background(Brush.verticalGradient(listOf(shield.heroTop, shield.heroBottom))).padding(20.dp)) {
-        Text(stringResource(R.string.hero_title), color = Color.White, style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(14.dp))
-        TextField(q.text, vm::text, Modifier.fillMaxWidth().testTag("quick_input"), placeholder = { Text(stringResource(R.string.quick_hint), color = Color(0xFF475779)) }, minLines = 2, maxLines = 5, shape = MaterialTheme.shapes.medium, textStyle = MaterialTheme.typography.bodyLarge,
-            colors = TextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, focusedTextColor = Color(0xFF0A1838), unfocusedTextColor = Color(0xFF0A1838), cursorColor = Color(0xFF1F55E0), focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
-            trailingIcon = { IconButton({ if (q.text.isEmpty()) clip.getText()?.text?.let(vm::text) else vm.text("") }) { Icon(if (q.text.isEmpty()) Icons.Rounded.ContentPaste else Icons.Rounded.Close, stringResource(if (q.text.isEmpty()) R.string.paste else R.string.clear), tint = Color(0xFF1F55E0)) } })
-        q.error?.let { Text(stringResource(it), Modifier.padding(top = 10.dp).testTag("quick_error"), color = Color.White, style = MaterialTheme.typography.titleSmall) }
-        if (q.failed) TextButton({ vm.switchToLocal(ScanType.MESSAGE) }) { Text(stringResource(R.string.switch_local), color = Color.White, style = MaterialTheme.typography.labelLarge) }
-        if (q.failed) TextButton(onServer) { Text(stringResource(R.string.change_where), color = Color.White, style = MaterialTheme.typography.labelLarge) }
-        Spacer(Modifier.height(12.dp))
-        BigButton(stringResource(if (q.busy) R.string.checking else R.string.check), { focus.clearFocus(); vm.run(ScanType.MESSAGE) }, Modifier.testTag("scan_now"), Icons.Rounded.Search, busy = q.busy, color = Color(0xFF071330), onColor = Color.White)
-        Text(stringResource(if (q.server) R.string.goes_server else R.string.stays_here), Modifier.padding(top = 10.dp), color = Color(0xFFDCE7FF), style = MaterialTheme.typography.bodySmall)
+private fun QuickCheck(q: ScanState, vm: ScanViewModel, onServer: () -> Unit, samples: Boolean) {
+    val clip = LocalClipboardManager.current; val focus = LocalFocusManager.current; val shape = MaterialTheme.shapes.extraLarge; val white = Color(0xFFF4F7FF); val pale = Color(0xFFC6D3F8)
+    Box(Modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(shield.heroTop, shield.heroBottom))).border(1.dp, Color(0xFF3C62C4), shape)) {
+        Image(painterResource(R.drawable.art_city), null, Modifier.matchParentSize(), Alignment.BottomCenter, ContentScale.FillWidth, .42f)
+        Art(R.drawable.art_hero, Modifier.align(Alignment.TopEnd).width(196.dp).offset(x = 34.dp, y = (-6).dp))
+        Column(Modifier.padding(18.dp)) {
+            Box(Modifier.fillMaxWidth(.60f).heightIn(min = 124.dp), Alignment.CenterStart) { Text(stringResource(R.string.hero_title), color = white, style = MaterialTheme.typography.headlineMedium) }; Spacer(Modifier.height(8.dp))
+            TextField(q.text, vm::text, Modifier.fillMaxWidth().border(1.5.dp, Color(0xFF4A76DE), MaterialTheme.shapes.medium).testTag("quick_input"), placeholder = { Text(stringResource(R.string.quick_hint), color = pale) }, minLines = 2, maxLines = 5, shape = MaterialTheme.shapes.medium, textStyle = MaterialTheme.typography.bodyLarge,
+                colors = TextFieldDefaults.colors(focusedContainerColor = Color(0xFF071647), unfocusedContainerColor = Color(0xFF071647), focusedTextColor = white, unfocusedTextColor = white, cursorColor = Color(0xFF69BDFF), focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                trailingIcon = { IconButton({ if (q.text.isEmpty()) clip.getText()?.text?.let(vm::text) else vm.text("") }) { Icon(if (q.text.isEmpty()) Icons.Rounded.ContentPaste else Icons.Rounded.Close, stringResource(if (q.text.isEmpty()) R.string.paste else R.string.clear), tint = Color(0xFF69BDFF)) } })
+            q.error?.let { Text(stringResource(it), Modifier.padding(top = 10.dp).testTag("quick_error"), color = Color(0xFFFFC4CB), style = MaterialTheme.typography.titleSmall) }
+            if (q.failed) TextButton({ vm.switchToLocal(ScanType.MESSAGE) }) { Text(stringResource(R.string.switch_local), color = white, style = MaterialTheme.typography.labelLarge) }
+            if (q.failed) TextButton(onServer) { Text(stringResource(R.string.change_where), color = white, style = MaterialTheme.typography.labelLarge) }
+            Spacer(Modifier.height(12.dp))
+            BigButton(stringResource(if (q.busy) R.string.checking else R.string.check), { focus.clearFocus(); vm.run(ScanType.MESSAGE) }, Modifier.testTag("scan_now"), Icons.Rounded.Search, busy = q.busy, color = Color(0xFF0B5FFF), onColor = Color.White)
+            Text(stringResource(if (q.server) R.string.goes_server else R.string.stays_here), Modifier.padding(top = 10.dp), color = pale, style = MaterialTheme.typography.bodySmall)
+            if (samples) Samples(q.busy) { focus.clearFocus(); vm.text(it); vm.run(ScanType.MESSAGE) }
+        }
     }
+}
+
+/** For someone with nothing to check yet. Gone once there is a scan in the history. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Samples(busy: Boolean, onPick: (String) -> Unit) = Column(Modifier.padding(top = 8.dp)) {
+    Text(stringResource(R.string.or_try), color = Color(0xFFC6D3F8), style = MaterialTheme.typography.bodySmall)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf(R.string.try_bank to R.string.try_bank_text, R.string.try_family to R.string.try_family_text, R.string.try_plain to R.string.try_plain_text).forEachIndexed { i, (l, t) -> val text = stringResource(t)
+        TextButton({ onPick(text) }, Modifier.testTag("sample_$i"), !busy, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp)) { Text(stringResource(l), color = Color(0xFF7CCBFF), style = MaterialTheme.typography.labelMedium) } } }
 }
 
 /** States only what is true right now. */
@@ -101,7 +119,7 @@ private fun Protection(s: HomeState, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Tool(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) = Column(modifier.clip(MaterialTheme.shapes.large).background(shield.panel).clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 14.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+private fun Tool(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) = Column(modifier.clip(MaterialTheme.shapes.large).background(Brush.linearGradient(listOf(shield.glassTop, shield.glassBottom))).border(1.dp, shield.edge, MaterialTheme.shapes.large).clickable(role = Role.Button, onClick = onClick).heightIn(min = 84.dp).padding(horizontal = 4.dp, vertical = 14.dp), Arrangement.Center, Alignment.CenterHorizontally) {
     Icon(icon, null, Modifier.size(28.dp), shield.cyan); Spacer(Modifier.height(8.dp)); Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

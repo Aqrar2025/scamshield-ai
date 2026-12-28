@@ -71,7 +71,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), onServer: () -> Unit
     val st by vm.state.collectAsStateWithLifecycle(); val s = st.s; val act = LocalActivity.current as? AppCompatActivity; val ctx = LocalContext.current
     var dialog by remember { mutableStateOf<String?>(null) }
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> vm.set { it.copy(notifications = ok) } }
-    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+    Body(Modifier.backdrop().statusBarsPadding()) {
         Text(stringResource(R.string.tab_settings), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium)
         Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
             Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(if (s.usesServer) R.string.m_server else R.string.m_device), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }

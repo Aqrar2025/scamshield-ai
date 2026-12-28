@@ -17,6 +17,8 @@ import retrofit2.http.Url
 @Serializable data class BatchResponse(val items: List<BatchItem>)
 @Serializable data class ReportRequest(@SerialName("install_id") val installId: String, val kind: String, val value: String, val category: String, val note: String)
 @Serializable data class ForgetRequest(@SerialName("install_id") val installId: String)
+/** An answer to "Was this right?". There is no field for what was checked. */
+@Serializable data class FeedbackRequest(val kind: String, val level: String, val score: Int, val category: String, val model: String, val answer: String)
 @Serializable data class Message(val message: String = "")
 @Serializable data class AdapterStatus(val id: String, val name: String, val access: String, val status: String, val records: Int = 0, val note: String = "")
 @Serializable data class SystemStatus(val status: String, val scamai: String = "not_set_up", @SerialName("model_version") val modelVersion: String = "", @SerialName("engine_version") val engineVersion: String = "", val adapters: List<AdapterStatus> = emptyList(),
@@ -35,3 +37,6 @@ interface ScamShieldApi {
 
 /** Bank Negara Malaysia's public Open API. */
 interface BnmApi { @GET suspend fun alerts(@Url url: String, @Header("Accept") accept: String = "application/vnd.BNM.API.v1+json"): BnmResponse }
+
+/** The ScamShield website, which collects the answers to "Was this right?" from the app and the site together. */
+interface SiteApi { @POST("api/feedback") suspend fun feedback(@Header("X-ScamShield-App") version: String, @Body body: FeedbackRequest): Message }

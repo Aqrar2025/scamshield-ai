@@ -21,6 +21,12 @@ import org.junit.*
 import org.junit.Assert.*
 import java.io.IOException
 
+/** Answers to "Was this right?" must never touch the list of reports. */
+private object NoReports : ReportDao {
+    override suspend fun put(e: ReportEntity) = error("not a report"); override fun all() = kotlinx.coroutines.flow.flowOf(emptyList<ReportEntity>()); override suspend fun queued() = emptyList<ReportEntity>()
+    override suspend fun setState(id: String, state: String) = error("not a report"); override suspend fun deleteAll() = Unit
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class ViewModelTest {
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -31,6 +37,22 @@ class ViewModelTest {
     @Test fun inputTypeIsDetected() {
         for ((t, k) in mapOf("https://a.com/x" to ScanType.URL, "maybank2u-my.top" to ScanType.URL, "a.com, b.my" to ScanType.URL, "+60 12-345 6789" to ScanType.PHONE, "012-3456789" to ScanType.PHONE, "+65 6123 4567, +44 7911 123456" to ScanType.PHONE,
             "Hi mum" to ScanType.MESSAGE, "Klik https://a.com sekarang" to ScanType.MESSAGE, "482913" to ScanType.MESSAGE, "ok, thanks" to ScanType.MESSAGE)) assertEquals(t, k, ScanViewModel.detect(t))
+    }
+    @Test fun walletsAndEmailAddressesAreNotScored() {
+        for (t in listOf("0x52908400098527886E0F7030069857D2E4169EE7", "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa")) assertEquals(t, R.string.err_wallet, ScanViewModel.cannotCheck(t))
+        assertEquals(R.string.err_email, ScanViewModel.cannotCheck("aina@example.com"))
+        for (t in listOf("https://a.com/x", "maybank2u-my.top", "+60 12-345 6789", "Send it to 0x52908400098527886E0F7030069857D2E4169EE7 now", "Write to aina@example.com today", "https://user@evil.example")) assertNull(t, ScanViewModel.cannotCheck(t))
+    }
+    /** The answer to "Was this right?" carries the score and the answer, and has no place for what was checked. */
+    @Test fun answersLeaveOutWhatWasChecked() = runBlocking {
+        MockWebServer().use { w ->
+            w.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""{"message":"Thank you.","ms":"Terima kasih."}""")); w.enqueue(MockResponse().setResponseCode(429).setBody("{}")); val site = w.url("/").toString()
+            val scan = ScanRepository(FakeScanDao(), FakeAlertDao(), FakeCrypto(), FakeStore(Settings()), FakeRemote { _, _ -> throw IOException() }, engine).analyze(ScanType.MESSAGE, "secretword Tahniah! Anda memenangi RM8,888. Bayar RM250 di http://shopee-hadiah.top")
+            val reports = ReportRepository(NoReports, FakeCrypto(), ApiProvider(), FakeStore(Settings()))
+            assertTrue(reports.answer(scan, "right", site)); val r = w.takeRequest(); val sent = r.body.readUtf8(); assertEquals("/api/feedback", r.path); assertNotNull(r.getHeader("X-ScamShield-App"))
+            assertEquals("""{"kind":"message","level":"${scan.analysis.level}","score":${scan.analysis.score},"category":"${scan.analysis.category}","model":"${scan.analysis.modelVersion}","answer":"right"}""", sent); assertFalse(sent.contains("secretword"))
+            assertFalse(reports.answer(scan, "too_high", site))
+        }
     }
     @Test fun overlappingHighlightsMerge() = assertEquals(listOf(0 to 8, 10 to 12), merge(listOf(Highlight(3, 8, "b"), Highlight(0, 5, "a"), Highlight(10, 12, "c"))))
 

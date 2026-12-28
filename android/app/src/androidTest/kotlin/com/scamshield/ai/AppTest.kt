@@ -60,6 +60,11 @@ class AppTest {
         await(hasTestTag("accept"), 30_000); c.onNodeWithTag("accept").performClick(); await(hasTestTag("skip"), 30_000)
         shot("03_onboarding1"); c.onNodeWithTag("next").performClick(); shot("04_onboarding2"); c.onNodeWithTag("next").performClick(); shot("05_onboarding3"); c.onNodeWithTag("next").performClick()
         await(hasTestTag("scan_now")); shot("06_home_empty")
+        // With nothing saved yet, the home screen offers examples. The first one is a fake bank message.
+        c.onNodeWithTag("sample_0").performScrollTo().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("06b_example_result")
+        c.onNodeWithTag("copy").performScrollTo().performClick(); await(hasTestTag("copied"))
+        // This emulator has no internet, so the answer cannot be sent, and the app says so rather than thanking for nothing.
+        c.onNodeWithTag("right_yes").performScrollTo().performClick(); await(hasTestTag("right_failed"), 40_000); assertFalse(has("right_thanks")); shot("06c_was_right")
     }
     @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
         home(); quick("Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("07_result_message")
@@ -68,6 +73,10 @@ class AppTest {
         c.onNodeWithTag("history_search").performTextInput("zzzz"); await(hasText(s(R.string.no_match)))
     }
     @Test fun c_ordinaryMessageIsLowButNotCalledSafe() { home(); quick("Mum, I reached home. What are we having for dinner?"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithText(s(R.string.basis_low)).assertIsDisplayed(); shot("12_result_low") }
+    @Test fun c2_walletsAndEmailAddressesGetANoteAndNoScore() {
+        home(); quick("0x52908400098527886E0F7030069857D2E4169EE7", "quick_error"); c.onNodeWithText(s(R.string.err_wallet)).assertExists(); assertFalse(has("score")); shot("12b_wallet")
+        c.onNodeWithTag("quick_input").performTextClearance(); quick("aina@example.com", "quick_error"); c.onNodeWithText(s(R.string.err_email)).assertExists(); assertFalse(has("score"))
+    }
     @Test fun d1_phishingLink() { home(); scan("tool_1", "http://maybank2u.com.my.secure-login.top/verify"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("13_result_link"); c.onNodeWithTag("ind_brand_lookalike").performScrollTo().assertIsDisplayed() }
     @Test fun d2_severalLinksAtOnce() {
         home(); c.onNodeWithTag("tool_1").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithTag("input").performTextInput("https://www.maybank2u.com.my, example.com"); c.onNodeWithTag("add_another").performScrollTo().performClick()

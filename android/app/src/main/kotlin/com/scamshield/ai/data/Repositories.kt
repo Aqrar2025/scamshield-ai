@@ -1,5 +1,6 @@
 package com.scamshield.ai.data
 
+import com.scamshield.ai.BuildConfig
 import com.scamshield.ai.data.remote.*
 import com.scamshield.engine.*
 import kotlinx.coroutines.Dispatchers
@@ -172,4 +173,9 @@ class ReportRepository @Inject constructor(private val dao: ReportDao, private v
         dao.deleteAll(); return true
     }
     suspend fun deleteAll() = dao.deleteAll()
+
+    /** "Was this right?". True once the website has it. Nothing is stored on the phone, and the text that was checked is not in the request. */
+    suspend fun answer(s: Scan, answer: String, site: String = BuildConfig.SITE_URL): Boolean = try {
+        api.site(site).feedback(BuildConfig.VERSION_NAME.substringBefore('-'), FeedbackRequest(s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.analysis.modelVersion, answer)); true
+    } catch (_: IOException) { false } catch (_: HttpException) { false } catch (_: SerializationException) { false }
 }

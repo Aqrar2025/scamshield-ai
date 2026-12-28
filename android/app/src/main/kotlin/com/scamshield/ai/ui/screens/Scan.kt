@@ -75,6 +75,7 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
         val t = _s.value.text.trim()
         if (t.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
         if (_s.value.busy) return
+        cannotCheck(t)?.let { m -> _s.update { it.copy(error = m, failed = false) }; return }
         val real = if (type == ScanType.MESSAGE) detect(t) else type
         val items = when (real) { ScanType.URL -> Batch.links(t); ScanType.PHONE -> Batch.phones(t); else -> listOf(t) }
         if (items.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
@@ -95,6 +96,10 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
         const val MAX = 10_000
         private val link = Regex("(?:https?://|www\\.)\\S+|[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,}(/\\S*)?", RegexOption.IGNORE_CASE)
         private val number = Regex("\\+?[0-9][0-9 ()\\-]{6,18}")
+        private val wallet = Regex("(?:0x[0-9a-f]{40}|T[1-9A-HJ-NP-Za-km-z]{33}|bc1[02-9ac-hj-np-z]{25,87}|[13][1-9A-HJ-NP-Za-km-z]{25,34})", RegexOption.IGNORE_CASE)
+        private val address = Regex("[^\\s@/]+@[^\\s@/]+\\.[^\\s@/]{2,}")
+        /** A crypto wallet or an email address on its own. The engine knows nothing about them, and a low score would look like good news. */
+        fun cannotCheck(t: String): Int? = when { wallet.matches(t) -> R.string.err_wallet; address.matches(t) -> R.string.err_email; else -> null }
         /** If the box holds nothing but links or phone numbers, one or several, use the matching checker. */
         fun detect(t: String): ScanType = when {
             Batch.links(t).let { l -> l.isNotEmpty() && l.all { link.matches(it) } } -> ScanType.URL

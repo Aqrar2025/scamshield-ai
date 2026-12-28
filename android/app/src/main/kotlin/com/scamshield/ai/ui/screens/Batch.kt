@@ -42,7 +42,7 @@ fun BatchScreen(onBack: () -> Unit, onResult: (String) -> Unit, vm: BatchViewMod
     val list by vm.state.collectAsStateWithLifecycle(); val d = vm.engine.d
     Page(stringResource(R.string.results), onBack) {
         val l = list; if (l == null) { CircularProgressIndicator(Modifier.padding(32.dp), shield.cyan); return@Page }
-        if (l.isEmpty()) { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)); return@Page }
+        if (l.isEmpty()) { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body), R.drawable.art_robot); return@Page }
         val risky = l.count { it.analysis.level == "high" || it.analysis.level == "critical" }
         Text(if (risky == 0) stringResource(R.string.batch_none, l.size) else stringResource(R.string.batch_some, risky, l.size), Modifier.testTag("batch_title"), style = MaterialTheme.typography.headlineMedium)
         Soft(stringResource(if (risky == 0) R.string.basis_low else R.string.batch_hint), Modifier.padding(top = 6.dp, bottom = 14.dp))

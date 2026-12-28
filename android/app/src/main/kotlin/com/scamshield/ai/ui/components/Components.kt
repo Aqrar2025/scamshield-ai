@@ -1,5 +1,13 @@
 package com.scamshield.ai.ui.components
 
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Report
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -37,7 +45,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -65,16 +72,32 @@ import com.scamshield.engine.Thresholds
 val lang: String @Composable get() = if (LocalConfiguration.current.locales[0].language in setOf("ms", "in", "id")) "ms" else "en"
 @Composable fun LocalText.show() = get(lang)
 
+/** The deep blue behind every screen, with a soft light at the top. */
+@Composable
+fun Modifier.backdrop(): Modifier { val c = shield; return this.background(c.ink).drawBehind { drawRect(Brush.radialGradient(listOf(c.glow, Color.Transparent), Offset(size.width * .5f, -size.width * .12f), size.width * 1.1f)) } }
+
+/** The name, with "AI" in the accent colour. */
+@Composable
+fun Brand(modifier: Modifier = Modifier, style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleLarge) { val name = stringResource(R.string.app_name); val c = shield.cyan
+    Text(buildAnnotatedString { append(name.removeSuffix("AI")); withStyle(SpanStyle(color = c)) { append("AI") } }, modifier, style = style) }
+
+/** One of the drawn pictures. They only decorate, so screen readers skip them. */
+@Composable
+fun Art(id: Int, modifier: Modifier = Modifier, alpha: Float = 1f) = Image(painterResource(id), null, modifier, alpha = alpha)
+
+/** Each level has its own shape as well as its own colour. Low is an "i", never a tick, because low does not mean safe. */
+fun levelIcon(l: String): ImageVector = when (l) { "low" -> Icons.Rounded.Info; "caution" -> Icons.Rounded.WarningAmber; else -> Icons.Rounded.Report }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Page(title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, bottom: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Scaffold(
+    Scaffold(Modifier.backdrop(),
         topBar = {
             TopAppBar(title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                 navigationIcon = { if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) } },
-                actions = actions, colors = TopAppBarDefaults.topAppBarColors(containerColor = shield.ink, scrolledContainerColor = shield.panel))
+                actions = actions, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent))
         },
-        bottomBar = bottom, containerColor = shield.ink,
+        bottomBar = bottom, containerColor = Color.Transparent, contentColor = shield.text,
     ) { pad -> Body(Modifier.padding(pad), content) }
 }
 
@@ -90,14 +113,14 @@ fun Body(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
 @Composable fun Soft(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = shield.soft, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-fun Panel(modifier: Modifier = Modifier, color: Color = shield.panel, border: Color? = null, padding: Dp = 18.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val s = MaterialTheme.shapes.large
-    Column(modifier.fillMaxWidth().clip(s).background(color).then(if (border != null) Modifier.border(1.5.dp, border, s) else Modifier).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
+fun Panel(modifier: Modifier = Modifier, color: Color? = null, border: Color? = null, padding: Dp = 18.dp, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    val s = MaterialTheme.shapes.large; val fill = if (color != null) Brush.linearGradient(listOf(color, color)) else Brush.linearGradient(listOf(shield.glassTop, shield.glassBottom))
+    Column(modifier.fillMaxWidth().clip(s).background(fill).border(if (border != null) 1.5.dp else 1.dp, border ?: shield.edge, s).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(padding), content = content)
 }
 
 @Composable
 fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, busy: Boolean = false, color: Color = shield.electric, onColor: Color = shield.onElectric) {
-    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled && !busy, MaterialTheme.shapes.medium, ButtonDefaults.buttonColors(color, onColor, shield.raised, shield.soft)) {
+    Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled && !busy, CircleShape, ButtonDefaults.buttonColors(color, onColor, shield.raised, shield.soft)) {
         if (busy) CircularProgressIndicator(Modifier.size(22.dp), onColor, 2.5.dp) else if (icon != null) Icon(icon, null, Modifier.size(22.dp))
         if (busy || icon != null) Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.labelLarge)
@@ -106,7 +129,7 @@ fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
 
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    FilledTonalButton(onClick, modifier.heightIn(min = 50.dp), enabled, MaterialTheme.shapes.medium, ButtonDefaults.filledTonalButtonColors(shield.raised, shield.text), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+    FilledTonalButton(onClick, modifier.heightIn(min = 50.dp), enabled, CircleShape, ButtonDefaults.filledTonalButtonColors(shield.raised, shield.text), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, style = MaterialTheme.typography.labelMedium)
     }
@@ -139,12 +162,12 @@ fun Toggle(icon: ImageVector, title: String, body: String, on: Boolean, enabled:
 }
 
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit) = FilterChip(selected, onClick, { Text(text, style = MaterialTheme.typography.labelMedium) }, Modifier.heightIn(min = 44.dp), shape = MaterialTheme.shapes.small,
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit) = FilterChip(selected, onClick, { Text(text, style = MaterialTheme.typography.labelMedium) }, Modifier.heightIn(min = 44.dp), shape = CircleShape,
     colors = FilterChipDefaults.filterChipColors(containerColor = shield.panel, labelColor = shield.text, selectedContainerColor = shield.electric, selectedLabelColor = shield.onElectric), border = FilterChipDefaults.filterChipBorder(true, selected, borderColor = shield.line, selectedBorderColor = shield.electric))
 
 @Composable
-fun Empty(icon: ImageVector, title: String, body: String, action: @Composable (() -> Unit)? = null) = Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = Alignment.Start) {
-    Icon(icon, null, Modifier.size(34.dp), shield.cyan); Spacer(Modifier.height(10.dp))
+fun Empty(icon: ImageVector, title: String, body: String, art: Int? = null, action: @Composable (() -> Unit)? = null) = Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalAlignment = if (art != null) Alignment.CenterHorizontally else Alignment.Start) {
+    if (art != null) Art(art, Modifier.height(190.dp)) else Icon(icon, null, Modifier.size(34.dp), shield.cyan); Spacer(Modifier.height(if (art != null) 18.dp else 10.dp))
     Text(title, style = MaterialTheme.typography.titleMedium); Soft(body, Modifier.padding(top = 4.dp)); if (action != null) { Spacer(Modifier.height(14.dp)); action() }
 }
 
@@ -167,7 +190,7 @@ fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, desc
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
     Column(Modifier.clearAndSetSemantics { contentDescription = description }) {
         Canvas(Modifier.fillMaxWidth().height(34.dp)) {
-            val r = CornerRadius(10.dp.toPx()); val h = 26.dp.toPx()
+            val r = CornerRadius(13.dp.toPx()); val h = 26.dp.toPx()
             drawRoundRect(c.raised, size = Size(size.width, h), cornerRadius = r)
             val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, maxOf(size.width * score / 100f, 6.dp.toPx()) * grow.value, h, r)) }
             clipPath(clip) {
@@ -183,7 +206,7 @@ fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, desc
         }
     }
 }
-@Composable fun segmentTints() = listOf(shield.electric, shield.cyan, if (shield.isDark) Color(0xFFB9A7FF) else Color(0xFF6A4FD0), if (shield.isDark) Color(0xFFF7B0D6) else Color(0xFFA8326F))
+@Composable fun segmentTints() = listOf(Color(0xFF3E82FF), if (shield.isDark) Color(0xFF4FDCF5) else Color(0xFF0A93B5), if (shield.isDark) Color(0xFFA98BFF) else Color(0xFF6A4FD0), if (shield.isDark) Color(0xFFF7B0D6) else Color(0xFFA8326F))
 
 /** The user's own message in a bubble, with the phrases that raised the score marked in place. */
 @Composable
@@ -227,24 +250,8 @@ fun BarList(items: List<Pair<String, Int>>, color: Color) {
     }
 }
 
-const val SHIELD_PATH = "M54,29 L77,36 V54 C77,68 68,76 54,81 C40,76 31,68 31,54 V36 Z"
-/** The shield draws itself once, then fills. Used on the splash screen only. */
-@Composable
-fun ShieldMark(size: Dp, animate: Boolean = false) {
-    val p = remember { Animatable(if (animate) 0f else 1f) }; val c = shield
-    LaunchedEffect(Unit) { if (animate) p.animateTo(1f, tween(1000, easing = FastOutSlowInEasing)) }
-    val outline = remember { PathParser().parsePathString(SHIELD_PATH).toPath() }; val right = remember { PathParser().parsePathString("M54,29 L77,36 V54 C77,68 68,76 54,81 Z").toPath() }
-    Canvas(Modifier.size(size).clearAndSetSemantics {}) {
-        val k = this.size.width / 54f
-        drawContext.transform.scale(k, k, Offset.Zero); drawContext.transform.translate(-27f, -28f)
-        val fill = ((p.value - .55f) / .45f).coerceIn(0f, 1f)
-        drawPath(outline, Color(0xFF2F6BFF), fill); drawPath(right, Color(0xFF4FDCF5), fill)
-        val m = PathMeasure().apply { setPath(outline, true) }; val seg = Path(); m.getSegment(0f, m.length * (p.value / .6f).coerceAtMost(1f), seg, true)
-        if (fill < 1f) drawPath(seg, Color(0xFF4FDCF5), style = Stroke(1.6f, cap = StrokeCap.Round))
-        val bar = Color(0xFF071330).copy(alpha = fill)
-        drawRoundRect(bar, Offset(39.5f, 47f), Size(29f * fill, 5f), CornerRadius(2.5f)); drawRoundRect(bar, Offset(39.5f, 57f), Size(20f * fill, 5f), CornerRadius(2.5f))
-    }
-}
+/** The logo: a shield with a padlock. */
+@Composable fun ShieldMark(size: Dp) = Image(painterResource(R.drawable.ic_logo), null, Modifier.size(size))
 
 @Composable
 fun Confirm(title: String, body: String, yes: String, onYes: () -> Unit, onNo: () -> Unit, danger: Boolean = true) = AlertDialog(onNo, { TextButton({ onYes(); onNo() }) { Text(yes, color = if (danger) shield.critical else shield.cyan, style = MaterialTheme.typography.labelLarge) } }, dismissButton = { TextButton(onNo) { Text(stringResource(R.string.cancel), color = shield.text, style = MaterialTheme.typography.labelLarge) } },

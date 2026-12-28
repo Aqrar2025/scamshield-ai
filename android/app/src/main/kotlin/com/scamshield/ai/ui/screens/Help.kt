@@ -24,7 +24,7 @@ fun HelpScreen(onBack: () -> Unit) {
     val e = DetectionAssets.data.emergency; val ctx = LocalContext.current
     Page(stringResource(R.string.help_title), onBack) {
         Text(stringResource(R.string.help_lead), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(16.dp))
-        BigButton(stringResource(R.string.call_997), { dial(ctx, e.hotline.number) }, Modifier.heightIn(min = 72.dp).testTag("call_997"), Icons.Rounded.Phone, color = shield.critical, onColor = if (shield.isDark) shield.ink else shield.onElectric); Text("${e.hotline.name}, ${e.hotline.hours.show()}", Modifier.padding(top = 8.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium)
+        BigButton(stringResource(R.string.call_997), { dial(ctx, e.hotline.number) }, Modifier.heightIn(min = 72.dp).testTag("call_997"), Icons.Rounded.Phone, color = shield.danger, onColor = shield.onElectric); Text("${e.hotline.name}, ${e.hotline.hours.show()}", Modifier.padding(top = 8.dp), color = shield.soft, style = MaterialTheme.typography.bodyMedium)
         Heading(stringResource(R.string.help_order))
         e.steps.forEachIndexed { i, st -> Row(Modifier.padding(vertical = 10.dp)) { Box(Modifier.size(34.dp).clip(CircleShape).background(shield.raised), Alignment.Center) { Text("${i + 1}", style = MaterialTheme.typography.titleSmall) }; Column(Modifier.padding(start = 14.dp)) { Text(st.title.show(), style = MaterialTheme.typography.titleMedium); Soft(st.body.show()) } } }
         Spacer(Modifier.height(12.dp)); QuietButton(stringResource(R.string.call_999), { dial(ctx, e.police.number) }, Modifier.fillMaxWidth(), Icons.Rounded.LocalPolice)

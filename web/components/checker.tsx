@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, useLang } from "@/components/lang";
+import { Shield } from "@/components/frame";
 import type { View } from "@/lib/view";
 
 type Say = { en: string; ms: string };
@@ -16,7 +17,7 @@ const T = {
   broken: { en: "The checker did not load. Check your connection, then try again.", ms: "Penyemak tidak dapat dimuatkan. Periksa sambungan anda, kemudian cuba lagi." },
   wallet: { en: "ScamShield cannot check crypto wallet addresses. Paste the message that came with it instead. Be careful: crypto that you send cannot be called back.", ms: "ScamShield tidak dapat menyemak alamat dompet kripto. Tampal mesej yang disertakan bersamanya. Berhati-hati: kripto yang telah dihantar tidak boleh ditarik balik." },
   email: { en: "ScamShield cannot check an email address on its own. Paste the text of the email instead.", ms: "ScamShield tidak dapat menyemak alamat e-mel semata-mata. Tampal kandungan e-mel itu." },
-  yours: { en: "Your result", ms: "Keputusan anda" }, example: { en: "Example: a prize message in Malay", ms: "Contoh: mesej hadiah" }, of: { en: "out of 100", ms: "daripada 100" },
+  yours: { en: "Your result", ms: "Keputusan anda" }, of: { en: "out of 100", ms: "daripada 100" },
   estimate: { en: "An estimate from patterns, not proof of a scam.", ms: "Anggaran daripada corak, bukan bukti penipuan." }, safe: { en: "Nothing stood out. That is not a promise that it is safe.", ms: "Tiada apa-apa yang mencurigakan dikesan. Ini bukan jaminan bahawa ia selamat." },
   why: { en: "Why", ms: "Sebab" }, todo: { en: "What to do", ms: "Apa yang perlu dibuat" }, more: { en: "more signs", ms: "tanda lagi" }, one: { en: "more sign", ms: "tanda lagi" }, sent: { en: "Already paid or shared a code? Call your bank, then 997.", ms: "Sudah membayar atau berkongsi kod? Hubungi bank anda, kemudian 997." },
   right: { en: "Was this right?", ms: "Adakah ini betul?" }, yes: { en: "Yes", ms: "Ya" }, high: { en: "Too high, it’s genuine", ms: "Terlalu tinggi, ia tulen" }, low: { en: "Too low, it’s a scam", ms: "Terlalu rendah, ia penipuan" },
@@ -101,9 +102,21 @@ function After({ view, lang }: { view: View; lang: Lang }) {
   );
 }
 
-export function Checker({ example, children }: { example: View; children: React.ReactNode }) {
+/** The example, as it looks on a phone. */
+export function Phone({ view }: { view: View }) {
+  const { lang } = useLang(), r = view.result, parts = Object.entries(r.contributions).filter(([, v]) => v >= .5);
+  return (
+    <div className="device"><div className="screen">
+      <p className="brand"><Shield size={24} /><span>ScamShield<i> AI</i></span></p>
+      <div className="glass verdict-card critical"><LevelIcon level={r.level} /><p className="level">{view.level[lang]}</p><p>{view.category[lang]}</p></div>
+      <dl className="glass">{parts.map(([k, v]) => <div key={k}><dt><i className={k} />{PARTS[k]?.[lang] ?? k}</dt><dd>+{Math.round(v)}</dd></div>)}<div className="total"><dt>{lang === "ms" ? "Skor risiko" : "Risk score"}</dt><dd>{Math.round(r.score)}<small> / 100</small></dd></div></dl>
+    </div></div>
+  );
+}
+
+export function Checker({ blank, children, art }: { blank: View; children: React.ReactNode; art: React.ReactNode }) {
   const { isSignedIn } = useAuth(), { lang } = useLang();
-  const [text, setText] = useState(""), [view, setView] = useState<View>(example), [mine, setMine] = useState(0), [canPaste, setCanPaste] = useState(false);
+  const [text, setText] = useState(""), [view, setView] = useState<View>(blank), [mine, setMine] = useState(0), [canPaste, setCanPaste] = useState(false);
   const [busy, setBusy] = useState<"" | "check" | "opinion">(""), [note, setNote] = useState<Say | null>(null), [opinion, setOpinion] = useState<Say | null>(null);
   const worker = useRef<Worker | null>(null), turn = useRef(0), box = useRef<HTMLTextAreaElement>(null), out = useRef<HTMLDivElement>(null);
   useEffect(() => { setCanPaste(!!navigator.clipboard?.readText); return () => worker.current?.terminate(); }, []);
@@ -157,17 +170,17 @@ export function Checker({ example, children }: { example: View; children: React.
           <p id="paste-private" className="fine">{T.local[lang]}</p>
           <div className="samples"><span>{T.tryOne[lang]}</span>{SAMPLES.map(([name, s]) => <button key={name.en} type="button" data-track={`sample ${name.en.toLowerCase()}`} onClick={() => { setText(s); check(s); }}>{name[lang]}</button>)}</div>
         </form></div>
-      <div ref={out} className="sheet" aria-busy={busy === "check"}>
-        <p className="which" aria-live="polite">{mine ? <>{T.yours[lang]}<span className="hidden">: {view.level[lang]}, {Math.round(view.result.score)} {T.of[lang]}</span></> : T.example[lang]}</p>
+      <div ref={out} className="show">{!mine ? art : <div className="sheet" aria-busy={busy === "check"}>
+        <p className="which" aria-live="polite">{T.yours[lang]}<span className="hidden">: {view.level[lang]}, {Math.round(view.result.score)} {T.of[lang]}</span></p>
         <Result view={view} lang={lang}>
-          {mine > 0 && <After key={mine} view={view} lang={lang} />}
-          {mine > 0 && view.kind !== "qr" && !asked && <div className="second">
+          <After key={mine} view={view} lang={lang} />
+          {view.kind !== "qr" && !asked && <div className="second">
             <p><strong>{T.second[lang]}</strong> {T.sends[lang]}</p>
             {isSignedIn ? <button type="button" className="button" onClick={second} disabled={busy !== ""} data-track="second opinion">{busy === "opinion" ? T.asking[lang] : T.ask[lang]}</button> : <Link className="button" href="/sign-up" data-track="second opinion sign up">{T.free[lang]}</Link>}
           </div>}
           <p className="fine" aria-live="polite">{opinion?.[lang]}</p>
         </Result>
-      </div>
+      </div>}</div>
     </div>
   );
 }

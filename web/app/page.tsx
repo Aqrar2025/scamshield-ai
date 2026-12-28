@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Checker } from "@/components/checker";
+import { Checker, Phone } from "@/components/checker";
+import { Icon } from "@/components/icons";
 import { T } from "@/components/lang";
 import example from "@/generated/example.json";
 import { APP } from "@/lib/app";
@@ -13,14 +14,38 @@ const FAQ = [
   { q: "Which languages does it know?", qms: "Bahasa apa yang ia faham?", a: "English and Malay, including messages that mix the two.", ams: "Bahasa Inggeris dan Melayu, termasuk mesej yang mencampurkan kedua-duanya." },
 ];
 
+const HERE = [
+  ["message", "Messages", "Mesej", "SMS, WhatsApp, Telegram or email", "SMS, WhatsApp, Telegram atau e-mel"],
+  ["link", "Links", "Pautan", "Read, never opened", "Dibaca, tidak dibuka"],
+  ["phone", "Phone numbers", "Nombor telefon", "From any country", "Dari mana-mana negara"],
+] as const;
+const APP_TOO = [
+  ["qr", "QR codes", "Kod QR", "See who a code pays first", "Lihat dahulu siapa yang dibayar"],
+  ["app", "New apps", "Aplikasi baharu", "Where they came from", "Dari mana ia datang"],
+  ["wifi", "Open Wi-Fi", "Wi-Fi terbuka", "Networks with no password", "Rangkaian tanpa kata laluan"],
+] as const;
+const STEPS = [
+  ["search", 240, 260, "Reads the wording", "Membaca ayat", "A model trained on scam messages weighs every word.", "Model yang dilatih dengan mesej penipuan menimbang setiap perkataan."],
+  ["alert", 240, 214, "Looks for 39 signs", "Mencari 39 tanda", "Such as rushing you, asking for a code or hiding a link.", "Seperti mendesak anda, meminta kod atau menyembunyikan pautan."],
+  ["bars", 240, 298, "Adds up a score", "Mengira skor", "You see what each part added, out of 100.", "Anda nampak sumbangan setiap bahagian, daripada 100."],
+  ["shield", 420, 522, "Tells you what to do", "Memberitahu tindakan", "Clear next steps, and who to call if money has gone.", "Langkah yang jelas, dan siapa perlu dihubungi jika wang sudah hilang."],
+] as const;
+const card = ([icon, en, ms, den, dms]: (typeof HERE)[number] | (typeof APP_TOO)[number]) => <li key={en} className="glass"><Icon name={icon} size={30} /><div><strong><T en={en} ms={ms} /></strong><span><T en={den} ms={dms} /></span></div></li>;
+
 export default function Home() {
   return (
     <>
-      <section className="hero"><div className="wrap">
-        <Checker example={example as unknown as View}>
-          <h1><T en="Check it before you believe it." ms="Semak sebelum percaya." /></h1>
+      <section className="hero"><Image className="land" src="/art/map.webp" width={1500} height={542} alt="" preload sizes="(max-width: 900px) 100vw, 60vw" /><Image className="skyline" src="/art/city.webp" width={2200} height={762} alt="" preload sizes="(max-width: 900px) 200vw, 100vw" /><div className="wrap">
+        <Checker blank={example as unknown as View} art={<Image className="float" src="/art/hero.webp" width={1100} height={880} alt="" preload sizes="(max-width: 900px) 90vw, 620px" />}>
+          <h1>ScamShield <em>AI</em></h1>
+          <p className="tag"><T en="Detect. Prevent. Stay safe." ms="Kesan. Cegah. Kekal selamat." /></p>
           <p><T en="Paste a message, link or phone number. ScamShield shows which words gave it away, and what to do next." ms="Tampal mesej, pautan atau nombor telefon. ScamShield menunjukkan perkataan yang mencurigakan dan apa yang perlu dibuat seterusnya." /></p>
         </Checker>
+        <ul className="facts-row">
+          <li><Icon name="flag" size={30} /><div><strong><T en="39 warning signs" ms="39 tanda amaran" /></strong><span><T en="each one explained" ms="setiap satunya dijelaskan" /></span></div></li>
+          <li><Icon name="browser" size={30} /><div><strong><T en="In your browser" ms="Dalam pelayar anda" /></strong><span><T en="what you paste is not sent to us" ms="apa yang anda tampal tidak dihantar" /></span></div></li>
+          <li><Icon name="speech" size={30} /><div><strong><T en="English and Malay" ms="Melayu dan Inggeris" /></strong><span><T en="and messages that mix them" ms="dan mesej yang mencampurkannya" /></span></div></li>
+        </ul>
       </div></section>
 
       <section className="help"><div className="wrap">
@@ -29,9 +54,26 @@ export default function Home() {
         <a className="button danger" href="tel:997" data-track="call 997 section"><T en="Call 997" ms="Hubungi 997" /></a>
       </div></section>
 
+      <section className="around" id="features"><div className="wrap">
+        <h2><T en={<>Six things it can <em>check</em></>} ms={<>Enam perkara yang boleh <em>disemak</em></>} /></h2>
+        <div className="ring">
+          <div><h3><T en="Here on the website" ms="Di laman web ini" /></h3><ul>{HERE.map(card)}</ul></div>
+          <Image src="/art/podium.webp" width={900} height={900} sizes="(max-width: 900px) 80vw, 460px" alt="" />
+          <div><h3><T en="Also in the Android app" ms="Juga dalam aplikasi Android" /></h3><ul>{APP_TOO.map(card)}</ul></div>
+        </div>
+      </div></section>
+
+      <section className="why"><div className="wrap">
+        <Phone view={example as unknown as View} />
+        <div>
+          <h2><T en={<>See why, <em>not just a score</em></>} ms={<>Lihat sebabnya, <em>bukan sekadar skor</em></>} /></h2>
+          <ol className="steps">{STEPS.map(([art, w, h, en, ms, den, dms]) => <li key={art}><Image src={`/art/${art}.webp`} width={w} height={h} sizes="88px" alt="" /><div><h3><T en={en} ms={ms} /></h3><p><T en={den} ms={dms} /></p></div></li>)}</ol>
+        </div>
+      </div></section>
+
       <section className="phone" id="app"><div className="wrap">
         <div>
-          <h2><T en="On Android, it can watch for you" ms="Di Android, ia boleh berjaga untuk anda" /></h2>
+          <h2><T en={<>On Android, it can <em>watch for you</em></>} ms={<>Di Android, ia boleh <em>berjaga untuk anda</em></>} /></h2>
           <p><T en="The ScamShield app does the same check on your phone, even without internet. If you allow it, it also warns you as things happen." ms="Aplikasi ScamShield membuat semakan yang sama di telefon anda, walaupun tanpa internet. Jika anda membenarkannya, ia juga memberi amaran sebaik sahaja sesuatu berlaku." /></p>
           <dl>
             <dt><T en="New messages" ms="Mesej baharu" /></dt><dd><T en="Checks WhatsApp, Telegram, SMS and email notifications as they arrive." ms="Menyemak pemberitahuan WhatsApp, Telegram, SMS dan e-mel sebaik sahaja diterima." /></dd>
@@ -47,7 +89,9 @@ export default function Home() {
       </div></section>
 
       <section className="numbers"><div className="wrap">
-        <h2><T en="It misses some scams. Here is how many." ms="Ada penipuan yang terlepas. Inilah bilangannya." /></h2>
+        <Image className="brain" src="/art/brain.webp" width={820} height={680} sizes="(max-width: 900px) 60vw, 440px" alt="" />
+        <div>
+        <h2><T en={<>It misses some scams. <em>Here is how many.</em></>} ms={<>Ada penipuan yang terlepas. <em>Inilah bilangannya.</em></>} /></h2>
         <p><T en="We kept these messages away from the detector while building it, then counted what it caught." ms="Kami mengasingkan mesej-mesej ini semasa membina pengesan, kemudian mengira berapa banyak yang berjaya dikesan." /></p>
         <table>
           <thead><tr><th scope="col"><T en="Test" ms="Ujian" /></th><th scope="col"><T en="Scams caught" ms="Penipuan dikesan" /></th><th scope="col"><T en="False alarms" ms="Amaran palsu" /></th></tr></thead>
@@ -57,12 +101,19 @@ export default function Home() {
           </tbody>
         </table>
         <p className="fine"><T en="Version lr-ngram-2.1.0 with 39 written rules, without scam.ai. Real messages will differ." ms="Versi lr-ngram-2.1.0 dengan 39 peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza." /></p>
+        </div>
       </div></section>
 
-      <section className="faq"><div className="wrap">
+      <section className="faq" id="questions"><div className="wrap narrow">
         <h2><T en="Questions" ms="Soalan" /></h2>
-        <div>{FAQ.map((f) => <details key={f.q}><summary data-track={`question ${f.q}`}><T en={f.q} ms={f.qms} /></summary><p><T en={f.a} ms={f.ams} /></p></details>)}</div>
+        <div>{FAQ.map((f) => <details key={f.q} className="glass"><summary data-track={`question ${f.q}`}><T en={f.q} ms={f.qms} /></summary><p><T en={f.a} ms={f.ams} /></p></details>)}</div>
         <p><Link href="/plans" data-track="plans from questions"><T en="See what the free and Plus plans include" ms="Lihat apa yang ada dalam pelan percuma dan Plus" /></Link></p>
+      </div></section>
+
+      <section className="together"><Image className="skyline" src="/art/city.webp" width={2200} height={762} alt="" sizes="(max-width: 900px) 200vw, 100vw" /><div className="wrap">
+        <h2><T en={<>A safer Malaysia, <em>together</em></>} ms={<>Malaysia lebih selamat, <em>bersama-sama</em></>} /></h2>
+        <p><T en="Know someone who gets strange messages? Show them this page." ms="Kenal seseorang yang kerap menerima mesej pelik? Tunjukkan halaman ini kepadanya." /></p>
+        <div className="pair"><a className="button main" href="#paste" data-track="check from end"><T en="Check a message" ms="Semak mesej" /></a><Link className="button" href="/download" data-track="app from end"><T en="Get the Android app" ms="Dapatkan aplikasi Android" /></Link></div>
       </div></section>
     </>
   );

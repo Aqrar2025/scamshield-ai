@@ -45,7 +45,7 @@ class HistoryViewModel @Inject constructor(private val repo: ScanRepository, val
 @Composable
 fun HistoryScreen(onResult: (String) -> Unit, vm: HistoryViewModel = hiltViewModel(), onScan: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); var wipe by remember { mutableStateOf(false) }; var one by remember { mutableStateOf<Scan?>(null) }
-    Box(Modifier.fillMaxSize().background(shield.ink).statusBarsPadding(), Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().backdrop().statusBarsPadding(), Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = 640.dp).fillMaxSize(), contentPadding = PaddingValues(20.dp, 12.dp, 20.dp, 32.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(stringResource(R.string.tab_history), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium); if (s.total > 0) TextButton({ wipe = true }) { Text(stringResource(R.string.delete_all), color = shield.critical, style = MaterialTheme.typography.labelLarge) } }
@@ -57,7 +57,7 @@ fun HistoryScreen(onResult: (String) -> Unit, vm: HistoryViewModel = hiltViewMod
                     }
                 }
             }
-            if (s.loaded && s.total == 0) item { Empty(Icons.Rounded.BookmarkBorder, stringResource(R.string.hist_empty), stringResource(R.string.hist_empty_b)) { BigButton(stringResource(R.string.scan_now), onScan, icon = Icons.Rounded.Search) } }
+            if (s.loaded && s.total == 0) item { Empty(Icons.Rounded.BookmarkBorder, stringResource(R.string.hist_empty), stringResource(R.string.hist_empty_b), R.drawable.art_robot) { BigButton(stringResource(R.string.scan_now), onScan, icon = Icons.Rounded.Search) } }
             else if (s.loaded && s.items.isEmpty()) item { Empty(Icons.Rounded.SearchOff, stringResource(R.string.no_match), stringResource(R.string.no_match_b)) }
             items(s.items, { it.id }) { x -> Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { ScanRow(x, vm.engine) { onResult(x.id) } }; IconButton({ one = x }) { Icon(Icons.Rounded.DeleteOutline, stringResource(R.string.delete), tint = shield.soft) } } }
         }

@@ -24,11 +24,15 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Was this right?
 
-The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console.
+The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console. From version 3.0.0 the Android app sends the same answers to `/api/feedback`, with an `X-ScamShield-App` header.
 
 ## The Android download
 
 `/download` links to the file in a second Vercel project, `scamshield-download`, because it is too large for this repository. For a new version, deploy the new file there and change `web/lib/app.ts`: version, size, address and SHA-256, all from the GitHub release.
+
+## The artwork
+
+The shield, robot, skyline and other pictures are drawn by the code in `design/`. The Design workflow on GitHub draws them again and keeps them as the `art` file of its run. Copy them from there into `web/public/art` and the app's resources.
 
 ## Turning payments on
 
@@ -43,7 +47,7 @@ Change the price in both Stripe and `web/lib/plans.ts`.
 
 - Clerk's production mode. The app "ScamShield AI website" has a production instance on the vercel.app address, made in Clerk's dashboard (its API refuses that address). It works through `/__clerk` on this site, see `proxy.ts`. Going live takes its `CLERK_SECRET_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_CLERK_PROXY_URL` set to the site's address plus `/__clerk`, then a new deployment.
 - A domain of your own. Until Resend has one, it delivers only to the owner of the Resend account.
-- Google sign-in needs your own Google OAuth client in Clerk's production settings. Clerk's shared one works in test mode only. It is switched off in production until then.
+- Google sign-in is on, with the owner's own Google OAuth client in Clerk's production settings.
 - Vercel's free Hobby plan is for non-commercial use, so taking real payments needs a paid plan.
 - The privacy policy and terms are drafts that no lawyer has read.
 

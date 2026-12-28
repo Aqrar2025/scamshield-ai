@@ -1,5 +1,9 @@
 package com.scamshield.ai.ui.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -50,6 +54,8 @@ class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo:
     private val _s = MutableStateFlow<ResultState>(ResultState.Loading); val state = _s.asStateFlow()
     init { viewModelScope.launch { _s.value = repo.get(id)?.let { ResultState.Ready(it) } ?: ResultState.Gone } }
     fun toggleSave() = viewModelScope.launch { val r = _s.value as? ResultState.Ready ?: return@launch; repo.setSaved(id, !r.scan.saved); _s.value = ResultState.Ready(r.scan.copy(saved = !r.scan.saved)) }
+    /** Sends the score and the answer, never what was checked. Only ever called from the buttons that say so. */
+    fun answer(answer: String, done: (Boolean) -> Unit) = viewModelScope.launch { val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch; done(reports.answer(s, answer)) }
     fun report(category: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
         val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
         val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
@@ -82,19 +88,22 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
     val state by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d; val lg = lang
     var reporting by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf(false) }; var sent by remember { mutableStateOf<Boolean?>(null) }
     Page(stringResource(R.string.result), onBack) {
-        val r = when (val x = state) { ResultState.Loading -> { SkeletonResult(); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body)) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
+        val r = when (val x = state) { ResultState.Loading -> { SkeletonResult(); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body), R.drawable.art_robot) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
         val a = r.analysis; val color = shield.level(a.level); val levelName = d.levels.getValue(a.level).show(); val parts = a.contributions.toList()
 
-        Text(levelName, Modifier.testTag("level"), color = color, style = MaterialTheme.typography.displayMedium)
-        if (a.category != "none") Text(d.categories[a.category]?.show().orEmpty(), style = MaterialTheme.typography.titleLarge)
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) { Text("${a.score}", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 9.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
-        ScoreBar(a.score, parts, d.thresholds, stringResource(R.string.score_desc, a.score, levelName)); Spacer(Modifier.height(8.dp))
-        if (parts.size > 1) Legend(parts, a.score)
+        Panel(border = color.copy(alpha = .55f)) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(72.dp).clip(CircleShape).background(color.copy(alpha = .16f)), Alignment.Center) { Icon(levelIcon(a.level), null, Modifier.size(44.dp), color) }
+            Text(levelName, Modifier.padding(top = 10.dp).testTag("level"), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.displayMedium)
+            if (a.category != "none") Text(d.categories[a.category]?.show().orEmpty(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) { Text("${a.score}", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 11.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
+            ScoreBar(a.score, parts, d.thresholds, stringResource(R.string.score_desc, a.score, levelName))
+            if (parts.size > 1) { Spacer(Modifier.height(10.dp)); Legend(parts, a.score) }
+        } }
         Text(stringResource(if (a.basis == "confirmed") R.string.basis_confirmed else if (a.level == "low") R.string.basis_low else R.string.basis_model), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
         if (a.details["language"] == "unsupported") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Translate)
         scamAiNote(a.details["scamai"])?.let { Notice(stringResource(it), shield.cyan, Icons.Rounded.TravelExplore, Modifier.padding(top = 12.dp).testTag("scamai_note")) }
 
-        if (a.level == "high" || a.level == "critical") { Spacer(Modifier.height(18.dp)); Panel(color = shield.critical.copy(alpha = .13f), border = shield.critical.copy(alpha = .6f)) { Text(stringResource(R.string.paid_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.paid_body), Modifier.padding(top = 4.dp, bottom = 12.dp)); BigButton(stringResource(R.string.call_997), { dial(ctx, d.emergency.hotline.number) }, icon = Icons.Rounded.Phone, color = shield.critical, onColor = if (shield.isDark) shield.ink else shield.onElectric); TextButton(onHelp) { Text(stringResource(R.string.all_steps), color = shield.text, style = MaterialTheme.typography.labelLarge) } } }
+        if (a.level == "high" || a.level == "critical") { Spacer(Modifier.height(18.dp)); Panel(color = shield.critical.copy(alpha = .13f), border = shield.critical.copy(alpha = .6f)) { Text(stringResource(R.string.paid_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.paid_body), Modifier.padding(top = 4.dp, bottom = 12.dp)); BigButton(stringResource(R.string.call_997), { dial(ctx, d.emergency.hotline.number) }, icon = Icons.Rounded.Phone, color = shield.danger, onColor = shield.onElectric); TextButton(onHelp) { Text(stringResource(R.string.all_steps), color = shield.text, style = MaterialTheme.typography.labelLarge) } } }
 
         Heading(stringResource(when (r.type) { "message" -> R.string.sec_message; "phone" -> R.string.sec_phone; "qr" -> R.string.sec_qr; else -> R.string.sec_url }))
         Evidence(if (r.type == "phone") a.details["display"] ?: r.content else r.content, a.highlights, color, mono = r.type != "message")
@@ -110,14 +119,17 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         Heading(stringResource(R.string.what_to_do)); Panel(padding = 14.dp) { a.actions.filter { it != "already_paid" }.forEach { d.actions[it]?.let { t -> Row(Modifier.padding(vertical = 7.dp)) { Icon(Icons.Rounded.Check, null, Modifier.padding(top = 2.dp).size(20.dp), shield.cyan); Text(t.show(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge) } } } }
         Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { l -> when (r.type) { "phone" -> l.id == "semakmule" && a.details["region"] in setOf("MY", "", null); else -> l.id != "interpol" } }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
 
-        Spacer(Modifier.height(24.dp))
+        if (r.type != "qr") WasRight(a.level) { answer, done -> vm.answer(answer, done) }
+        Spacer(Modifier.height(24.dp)); val clip = LocalClipboardManager.current; var copied by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QuietButton(stringResource(if (r.saved) R.string.saved else R.string.save), { vm.toggleSave() }, Modifier.testTag("save"), if (r.saved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd)
             QuietButton(stringResource(R.string.share), { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText(ctx, r, vm.engine, lg)), null)) }, icon = Icons.Rounded.Share)
+            QuietButton(stringResource(R.string.copy_summary), { clip.setText(AnnotatedString(summaryText(ctx, r, vm.engine, lg))); copied = true }, Modifier.testTag("copy"), Icons.Rounded.ContentCopy)
             QuietButton(stringResource(R.string.report), { reporting = true }, Modifier.testTag("report"), Icons.Rounded.Campaign)
             if (r.type == "url" || a.details["qr"] == "url") QuietButton(stringResource(R.string.open_link), { opening = true }, icon = Icons.Rounded.OpenInNew)
         }
-        sent?.let { ok -> Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(MaterialTheme.shapes.medium).background(shield.cyan.copy(alpha = .13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { SuccessCheck(22.dp); Spacer(Modifier.width(10.dp)); Text(stringResource(if (ok) R.string.report_sent else R.string.report_local), style = MaterialTheme.typography.bodyMedium) } }
+        if (copied) Done(stringResource(R.string.copied), Modifier.testTag("copied"))
+        sent?.let { ok -> Done(stringResource(if (ok) R.string.report_sent else R.string.report_local)) }
         Text(stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
 
         if (opening) Confirm(stringResource(R.string.open_title), stringResource(if (a.level == "low") R.string.open_low else R.string.open_high, a.details["host"].orEmpty()), stringResource(R.string.open_anyway), { open(ctx, if ("://" in r.content) r.content.trim() else "https://${r.content.trim()}") }, { opening = false })
@@ -143,6 +155,34 @@ private fun Group(title: Int, sub: Int?, items: List<Indicator>, icon: androidx.
         Text(i.title.show(), style = MaterialTheme.typography.titleMedium)
         if (type == "message" && i.source in setOf("rule", "url") && i.evidence.isNotBlank()) Text("“${i.evidence}”", Modifier.padding(vertical = 3.dp), color = tint, style = MaterialTheme.typography.bodyMedium)
         Soft(i.why.show()) } } } }
+}
+
+@Composable
+private fun Done(text: String, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().padding(top = 14.dp).clip(MaterialTheme.shapes.medium).background(shield.cyan.copy(alpha = .13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { SuccessCheck(22.dp); Spacer(Modifier.width(10.dp)); Text(text, style = MaterialTheme.typography.bodyMedium) }
+
+/** The same question as on the website. Nothing leaves the phone until a button is pressed, and the text above it says what does. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WasRight(level: String, send: (String, (Boolean) -> Unit) -> Unit) {
+    var state by remember { mutableStateOf<Boolean?>(null) }; var busy by remember { mutableStateOf(false) }
+    val press: (String) -> Unit = { a -> if (!busy) { busy = true; send(a) { state = it; busy = false } } }
+    Heading(stringResource(R.string.was_right))
+    if (state == true) { Done(stringResource(R.string.right_thanks), Modifier.testTag("right_thanks")); return }
+    Soft(stringResource(R.string.was_right_b), Modifier.padding(bottom = 10.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        QuietButton(stringResource(R.string.right_yes), { press("right") }, Modifier.testTag("right_yes"), enabled = !busy)
+        if (level != "low") QuietButton(stringResource(R.string.right_high), { press("too_high") }, enabled = !busy)
+        if (level != "critical") QuietButton(stringResource(R.string.right_low), { press("too_low") }, enabled = !busy)
+    }
+    if (state == false) Notice(stringResource(R.string.right_failed), modifier = Modifier.padding(top = 10.dp).testTag("right_failed"), icon = Icons.Rounded.CloudOff)
+}
+
+/** What can be passed on without passing on the message itself. */
+fun summaryText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
+    val a = s.analysis
+    appendLine(ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty())
+    a.indicators.filter { it.status != "info" }.take(6).forEach { appendLine("- ${it.title.get(lg)}") }
+    append(ctx.getString(if (a.level == "low") R.string.basis_low else R.string.share_foot))
 }
 
 @OptIn(ExperimentalLayoutApi::class)

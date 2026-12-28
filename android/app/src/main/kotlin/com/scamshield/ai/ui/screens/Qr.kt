@@ -70,7 +70,7 @@ class QrViewModel @Inject constructor(private val repo: ScanRepository, @Applica
         if (v != null) found(v) else _s.update { it.copy(error = R.string.err_noqr) }
     }
     fun check() = viewModelScope.launch { val p = _s.value.payload ?: return@launch; if (_s.value.busy) return@launch; _s.update { it.copy(busy = true, error = null) }
-        try { val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } } catch (_: ServerException) { _s.update { it.copy(busy = false, error = R.string.srv_offline) } } }
+        try { val id = repo.analyze(ScanType.QR, p).id; _s.update { it.copy(done = id) } } catch (e: ServerException) { _s.update { it.copy(busy = false, error = when (e.kind) { ServerException.Kind.OFFLINE -> R.string.srv_offline; ServerException.Kind.BUSY -> R.string.srv_busy; ServerException.Kind.FAILED -> R.string.srv_failed }) } } }
     override fun onCleared() = scanner.close()
 }
 

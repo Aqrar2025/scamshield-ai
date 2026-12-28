@@ -21,15 +21,17 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "2.1.2"
+        versionName = "3.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The ScamShield server on Neon (docs/NEON.md). Not a secret: it needs no key. SCAMSHIELD_API_URL builds the app for another one.
         buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: "https://br-raspy-dream-bro1ttlu-api.compute.c-6.ap-southeast-1.aws.neon.tech/"}\"")
         // Shown in the terms and the privacy policy. Set it before any public release, e.g. SCAMSHIELD_CONTACT="Name, name@example.my".
         buildConfigField("String", "CONTACT", "\"${System.getenv("SCAMSHIELD_CONTACT")?.replace("\"", "'") ?: ""}\"")
         buildConfigField("boolean", "PUSH", "$firebase")
-        // The only page an update notice can open.
-        buildConfigField("String", "RELEASE_URL", "\"${System.getenv("SCAMSHIELD_RELEASE_URL") ?: "https://github.com/Aqrar2025/scamshield-ai/releases/latest"}\"")
+        // The website. It takes the answers to "Was this right?", and its download page is the only page an update notice can open.
+        val site = System.getenv("SCAMSHIELD_SITE_URL") ?: "https://scamshield-ai-seven-sable.vercel.app/"
+        buildConfigField("String", "SITE_URL", "\"$site\"")
+        buildConfigField("String", "RELEASE_URL", "\"${site}download\"")
     }
     signingConfigs {
         if (storePath != null) create("release") {

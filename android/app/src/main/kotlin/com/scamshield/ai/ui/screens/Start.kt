@@ -1,5 +1,10 @@
 package com.scamshield.ai.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -48,9 +53,10 @@ class StartViewModel @Inject constructor(private val store: SettingsStore, priva
 @Composable
 fun SplashScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
     LaunchedEffect(Unit) { val t = System.currentTimeMillis(); vm.warm(); delay((1150 - (System.currentTimeMillis() - t)).coerceAtLeast(0)); onDone() }
-    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
-        ShieldMark(132.dp, animate = true); Spacer(Modifier.height(24.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLarge); Spacer(Modifier.height(6.dp))
+    Column(Modifier.fillMaxSize().backdrop().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+        val p = remember { Animatable(0f) }; LaunchedEffect(Unit) { p.animateTo(1f, tween(800, easing = FastOutSlowInEasing)) }
+        Art(R.drawable.art_hero, Modifier.widthIn(max = 340.dp).fillMaxWidth().graphicsLayer { alpha = p.value; scaleX = .9f + .1f * p.value; scaleY = scaleX }); Spacer(Modifier.height(12.dp))
+        Brand(style = MaterialTheme.typography.displayMedium); Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.tagline), color = shield.cyan, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(36.dp))
         LinearProgressIndicator(Modifier.width(120.dp).clip(CircleShape), shield.electric, shield.raised); Spacer(Modifier.height(10.dp)); Soft(stringResource(R.string.loading_model))
     }
@@ -59,10 +65,11 @@ fun SplashScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
 @Composable
 fun OnboardingScreen(vm: StartViewModel = hiltViewModel(), onDone: () -> Unit) {
     val pager = rememberPagerState { 3 }; val scope = rememberCoroutineScope(); val finish = { vm.finishOnboarding(onDone); Unit }
-    Column(Modifier.fillMaxSize().background(shield.ink).safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().backdrop().safeDrawingPadding().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { ShieldMark(36.dp); TextButton(finish, Modifier.testTag("skip")) { Text(stringResource(R.string.skip), color = shield.soft, style = MaterialTheme.typography.labelLarge) } }
         HorizontalPager(pager, Modifier.weight(1f).widthIn(max = 560.dp)) { page ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), Arrangement.Center) {
+                Art(listOf(R.drawable.art_search, R.drawable.art_alert, R.drawable.art_bars)[page], Modifier.height(104.dp)); Spacer(Modifier.height(20.dp))
                 when (page) {
                     0 -> { val t = stringResource(R.string.onb_sample); val marks = listOf(R.string.onb_mark1, R.string.onb_mark2, R.string.onb_mark3).map { stringResource(it) }; Evidence(t, marks.mapNotNull { m -> t.indexOf(m).takeIf { it >= 0 }?.let { Highlight(it, it + m.length, "") } }, shield.high) }
                     1 -> Panel { listOf(R.string.tool_message to R.string.onb_message, R.string.tool_url to R.string.onb_url, R.string.tool_qr to R.string.onb_qr, R.string.tool_phone to R.string.onb_phone).forEachIndexed { i, (a, b) -> Row2(toolIcons[i], stringResource(a), stringResource(b)) } }
@@ -88,5 +95,5 @@ fun prompt(a: AppCompatActivity, ok: () -> Unit) {
 @Composable
 fun LockScreen(a: AppCompatActivity, onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { if (canLock(a)) prompt(a, onUnlock) else onUnlock() }
-    Column(Modifier.fillMaxSize().background(shield.ink).padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) { ShieldMark(96.dp); Spacer(Modifier.height(20.dp)); Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(24.dp)); BigButton(stringResource(R.string.unlock), { prompt(a, onUnlock) }) }
+    Column(Modifier.fillMaxSize().backdrop().padding(32.dp), Arrangement.Center, Alignment.CenterHorizontally) { ShieldMark(96.dp); Spacer(Modifier.height(20.dp)); Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineMedium); Spacer(Modifier.height(24.dp)); BigButton(stringResource(R.string.unlock), { prompt(a, onUnlock) }) }
 }

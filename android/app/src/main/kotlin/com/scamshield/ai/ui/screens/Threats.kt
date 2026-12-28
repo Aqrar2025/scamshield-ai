@@ -48,7 +48,7 @@ class ThreatsViewModel @Inject constructor(private val intel: IntelRepository, v
 @Composable
 fun ThreatsScreen(vm: ThreatsViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d
-    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+    Body(Modifier.backdrop().statusBarsPadding()) {
         Text(stringResource(R.string.threats_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.threats_sub), Modifier.padding(top = 4.dp, bottom = 16.dp))
         Panel(border = shield.cyan.copy(alpha = .5f)) {
             OfficialList.entries.forEach { l -> val i = s.lists[l]

@@ -15,7 +15,7 @@ ScamShield AI is an independent research prototype for the Global Innovation Hac
 
 # Credits
 
-Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the Securities Commission Malaysia, copies by OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next by the Braille Institute (SIL OFL 1.1). SMS Spam Collection by Almeida and Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber by Google (Apache 2.0).""", """ScamShield AI membantu anda mengesan mesej penipuan, laman web palsu, kod QR berisiko dan nombor telefon mencurigakan dari mana-mana negara, dalam bahasa Inggeris dan Melayu.
+Financial Consumer Alert by Bank Negara Malaysia and Investor Alert List by the Securities Commission Malaysia, copies by OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next by the Braille Institute and Figtree by Erik Kennedy (SIL OFL 1.1). SMS Spam Collection by Almeida and Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber by Google (Apache 2.0).""", """ScamShield AI membantu anda mengesan mesej penipuan, laman web palsu, kod QR berisiko dan nombor telefon mencurigakan dari mana-mana negara, dalam bahasa Inggeris dan Melayu.
 
 # Cara ia menilai
 
@@ -23,7 +23,7 @@ Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mese
 
 # Apa yang ia tidak boleh buat
 
-Ia terlepas jenis penipuan baharu dan kadangkala menandakan mesej jujur. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 6 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai kira-kira 1 daripada 10 mesej jujur. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
+Ia terlepas jenis penipuan baharu dan kadangkala memberi amaran tentang mesej yang tulen. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 6 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai kira-kira 1 daripada 10 mesej tulen dengan cara yang sama. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
 
 # Bukan perkhidmatan rasmi
 
@@ -31,8 +31,8 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 
 # Penghargaan
 
-Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 4, 28 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute dan Figtree oleh Erik Kennedy (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
+TERMS = ("""Version 5, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -84,7 +84,7 @@ If these terms change in a way that matters, the app shows the new version and a
 
 # 13. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 4, 28 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 5, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -100,7 +100,7 @@ Skor rendah tidak bermakna sesuatu itu selamat. Skor tinggi tidak membuktikan ba
 
 # 4. Kecemasan
 
-ScamShield tidak menghubungi bank, polis atau sesiapa bagi pihak anda. Jika anda kehilangan wang atau berkongsi kod, hubungi bank anda dan Pusat Respons Scam Kebangsaan di 997. Jika anda dalam bahaya, hubungi 999.
+ScamShield tidak menghubungi bank, polis atau sesiapa bagi pihak anda. Jika anda kehilangan wang atau berkongsi kod, hubungi bank anda dan Pusat Respons Penipuan Kebangsaan (NSRC) di talian 997. Jika anda dalam bahaya, hubungi 999.
 
 # 5. Penggunaan yang adil
 
@@ -137,11 +137,11 @@ Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi bahar
 # 13. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 4, 28 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 5, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
-There are no accounts, no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server. Live protection never uploads anything.
+There are no accounts, no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server. Live protection never uploads anything. If you answer "Was this right?", only the score and your answer are sent.
 
 # What stays on your phone
 
@@ -169,6 +169,10 @@ The public domain registry is asked how old a website's name is. It sees the nam
 
 A report holds the item, the scam type, your note and a random number made by the app, which lets the server count one phone once. The random number is stored only in scrambled form, and the item is encrypted. There is no name, phone number or email in it. Reports are kept for up to 12 months. You can delete all of yours in Settings. A deleted report can remain in the database's safety history for about six hours.
 
+# "Was this right?"
+
+Under a result you can say whether it was right. Only if you press one of those buttons, the app sends the ScamShield website your answer, the score, the risk level, the type of scam, whether it was a message, link or number, and the versions of the app and the model. It never sends what you checked, and the answer is not linked to you. The website runs on Vercel, in the United States, which sees your internet address as any host does. To stop abuse the website counts answers for each address in scrambled form, for about a day.
+
 # Official lists
 
 Once a day the app downloads the Bank Negara and Securities Commission lists. Bank Negara and OpenSanctions see your internet address, as any website does. Nothing about you or your scans is sent.
@@ -185,7 +189,7 @@ QR codes and text in pictures are read on the phone by Google ML Kit. Google say
 
 # Permissions
 
-Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists, the server and update notices. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists, the server, update notices and your answers to "Was this right?". The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
 
 # Your rights
 
@@ -197,11 +201,11 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 4, 28 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 5, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
-Tiada akaun, tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield. Perlindungan langsung tidak pernah memuat naik apa-apa.
+Tiada akaun, tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield. Perlindungan langsung tidak pernah memuat naik apa-apa. Jika anda menjawab "Adakah ini betul?", hanya skor dan jawapan anda dihantar.
 
 # Apa yang kekal di telefon anda
 
@@ -209,7 +213,7 @@ Imbasan yang anda simpan, laporan dan amaran, disulitkan dengan kunci yang dipeg
 
 # Perlindungan langsung
 
-Jika anda menghidupkannya, ScamShield melihat aplikasi yang anda pasang dan sumbernya, yang mana boleh membaca skrin atau mentadbir telefon, sama ada Wi-Fi terbuka, kunci skrin, penyahpepijatan USB dan tarikh kemas kini keselamatan terakhir. Jika anda turut membenarkan akses pemberitahuan, ia membaca teks pemberitahuan mesej masuk untuk mencari penipuan. Mesej biasa dilupakan serta-merta. Mesej yang kelihatan seperti penipuan disimpan dengan penyulitan supaya anda boleh melihat sebabnya. Tiada satu pun meninggalkan telefon, walau apa pun pilihan anda di bawah Di mana semakan dibuat.
+Jika anda menghidupkannya, ScamShield melihat aplikasi yang anda pasang dan sumbernya, yang mana boleh membaca skrin atau mentadbir telefon, sama ada Wi-Fi terbuka, kunci skrin, penyahpepijatan USB dan tarikh kemas kini keselamatan terakhir. Jika anda turut membenarkan akses pemberitahuan, ia membaca teks pemberitahuan mesej masuk untuk mencari penipuan. Mesej biasa dilupakan serta-merta. Mesej yang kelihatan seperti penipuan disimpan dengan penyulitan supaya anda boleh melihat sebabnya. Tiada satu pun daripadanya meninggalkan telefon, walau apa pun pilihan anda di bawah Di mana semakan dibuat.
 
 # Jika anda memilih pelayan ScamShield
 
@@ -221,13 +225,17 @@ Pelayan dan pangkalan datanya berjalan di Neon, sebuah syarikat pengehosan, di S
 
 Pelayan mungkin menyerahkan sebahagian semakan:
 
-Jika scam.ai dihidupkan, ia menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC, akaun dan kod sekali guna yang kami kenali dikosongkan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
+Jika scam.ai dihidupkan, ia menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC dan akaun serta kod sekali guna yang kami kenali disembunyikan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
 
 Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
 
 # Laporan
 
 Laporan mengandungi item, jenis penipuan, nota anda dan nombor rawak yang dibuat oleh aplikasi, yang membolehkan pelayan mengira satu telefon sekali sahaja. Nombor rawak itu disimpan dalam bentuk tersulit sahaja, dan item itu disulitkan. Tiada nama, nombor telefon atau e-mel di dalamnya. Laporan disimpan sehingga 12 bulan. Anda boleh memadam semua laporan anda dalam Tetapan. Laporan yang dipadam boleh kekal dalam sejarah keselamatan pangkalan data selama kira-kira enam jam.
+
+# "Adakah ini betul?"
+
+Di bawah keputusan, anda boleh menyatakan sama ada ia betul. Hanya jika anda menekan salah satu butang itu, aplikasi menghantar kepada laman web ScamShield jawapan anda, skor, tahap risiko, jenis penipuan, sama ada ia mesej, pautan atau nombor, serta versi aplikasi dan model. Ia tidak pernah menghantar apa yang anda semak, dan jawapan itu tidak dikaitkan dengan anda. Laman web itu berjalan di Vercel, di Amerika Syarikat, yang melihat alamat internet anda seperti mana-mana pengehos. Untuk menghalang penyalahgunaan, laman web mengira jawapan bagi setiap alamat dalam bentuk yang telah dikodkan, selama kira-kira sehari.
 
 # Senarai rasmi
 
@@ -245,7 +253,7 @@ Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyat
 
 # Kebenaran
 
-Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai, pelayan dan notis kemas kini. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai, pelayan, notis kemas kini dan jawapan anda kepada "Adakah ini betul?". Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
 
 # Hak anda
 

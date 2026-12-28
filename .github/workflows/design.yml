@@ -1,0 +1,17 @@
+name: Design
+on:
+  push: { paths: ["design/**", ".github/workflows/design.yml"] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q playwright pillow opencv-python-headless fonttools brotli
+      - run: cd design && npm install --silent && mkdir -p out && node malaysia.mjs && python build.py
+      # The finished pictures are kept in web/public/art and the app's resources. Copy them from here after changing a drawing.
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: "web/public/art/*.webp\nandroid/app/src/main/res/drawable-nodpi/art_*.webp\nandroid/app/src/main/res/font/figtree_*.ttf" }

@@ -76,11 +76,11 @@ fun ProtectionScreen(onResult: (String) -> Unit, vm: ProtectionViewModel = hiltV
     // Protection starts either way. Without the permission Android hides our warnings, and the screen says so.
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.on(true) }
     var muted by remember { mutableStateOf(false) }; LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { muted = !androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
-    Body(Modifier.background(shield.ink).statusBarsPadding()) {
+    Body(Modifier.backdrop().statusBarsPadding()) {
         Text(stringResource(R.string.guard_title), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium); Soft(stringResource(R.string.guard_sub), Modifier.padding(top = 4.dp, bottom = 16.dp))
         Panel(border = if (on) shield.cyan else shield.line) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ShieldMark(52.dp); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(if (on) R.string.guard_on else R.string.guard_off), Modifier.testTag("guard_state"), style = MaterialTheme.typography.titleLarge); Soft(stringResource(if (on) R.string.guard_on_b else R.string.guard_off_long)) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Art(R.drawable.art_podium, Modifier.height(if (on) 200.dp else 150.dp), if (on) 1f else .45f); Column(Modifier.fillMaxWidth().padding(top = 6.dp)) { Text(stringResource(if (on) R.string.guard_on else R.string.guard_off), Modifier.testTag("guard_state"), style = MaterialTheme.typography.titleLarge); Soft(stringResource(if (on) R.string.guard_on_b else R.string.guard_off_long)) }
             }
             Spacer(Modifier.height(14.dp))
             if (on) QuietButton(stringResource(R.string.guard_stop), { vm.on(false) }, Modifier.fillMaxWidth().testTag("guard_stop")) else BigButton(stringResource(R.string.guard_start), { ask = true }, Modifier.testTag("guard_start"), Icons.Rounded.Shield)
