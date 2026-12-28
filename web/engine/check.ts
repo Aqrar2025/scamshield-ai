@@ -1,0 +1,19 @@
+// What the website shows for a result: the engine's analysis plus the words for its level, type and advice.
+import { analyze, D, type Kind } from "../../neon/functions/_shared/engine";
+
+import type { View } from "../lib/view";
+
+/** A number on its own is a phone number, an address on its own is a link, and anything else is a message. */
+export function kindOf(content: string): Kind {
+  const t = content.trim();
+  if (/^\+?[\d\s().-]{3,24}$/.test(t)) return "phone";
+  if (/^(?:https?:\/\/)?[^\s/@]+\.[^\s/@]{2,}(?:[/?#]\S*)?$/i.test(t)) return "url";
+  return "message";
+}
+export function dress(kind: Kind, content: string, result: View["result"]): View {
+  return { kind, content, result, level: D.levels[result.level], category: D.categories[result.category] ?? { en: "", ms: "" }, actions: result.actions.filter((a) => a !== "already_paid").map((a) => D.actions[a]).filter(Boolean) };
+}
+export function check(raw: string): View {
+  const content = raw.trim().slice(0, 10_000), kind = kindOf(content);
+  return dress(kind, content, analyze(kind, content));
+}

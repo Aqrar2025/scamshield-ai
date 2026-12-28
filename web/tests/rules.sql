@@ -1,0 +1,41 @@
+-- Run as the owner on a fresh database with both migrations applied. Any broken rule stops the script.
+\set ON_ERROR_STOP on
+create function pg_temp.refused(q text) returns void language plpgsql as $$ begin
+  begin execute q; exception when insufficient_privilege or check_violation then return; end;
+  raise exception 'This should have been refused: %', q; end $$;
+create function pg_temp.is(what text, got bigint, want bigint) returns void language plpgsql as $$ begin
+  if got is distinct from want then raise exception '%: got %, wanted %', what, got, want; end if; end $$;
+grant scamshield_web to current_user;
+set role scamshield_web;
+
+select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
+insert into scamshield_web.members (user_id) values ('user_aaaaaaaaaaaa');
+insert into scamshield_web.monthly_use values ('user_aaaaaaaaaaaa', '2026-12-01', 1);
+insert into scamshield_web.opinions (user_id, kind, level, score, category) values ('user_aaaaaaaaaaaa', 'url', 'high', 60, 'phishing');
+select pg_temp.refused($q$insert into scamshield_web.members (user_id, plan) values ('user_bbbbbbbbbbbb', 'plus')$q$);
+select pg_temp.refused($q$insert into scamshield_web.opinions (user_id, kind, level, score, category) values ('user_bbbbbbbbbbbb', 'url', 'high', 60, 'phishing')$q$);
+select pg_temp.refused($q$update scamshield_web.members set plan = 'gold'$q$);
+select pg_temp.refused($q$select * from scamshield_web.interest$q$);
+select pg_temp.refused($q$select * from scamshield_web.rate$q$);
+select pg_temp.refused($q$delete from scamshield_web.opinions$q$);
+select pg_temp.refused($q$select * from scamshield.reports$q$);
+select pg_temp.refused($q$select * from scamshield.official_entries$q$);
+select pg_temp.refused($q$create table scamshield_web.mine (a int)$q$);
+
+select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
+insert into scamshield_web.members (user_id) values ('user_bbbbbbbbbbbb');
+select pg_temp.is('members seen', (select count(*) from scamshield_web.members), 1);
+select pg_temp.is('opinions seen', (select count(*) from scamshield_web.opinions), 0);
+with x as (update scamshield_web.members set plan = 'plus' where user_id = 'user_aaaaaaaaaaaa' returning 1) select pg_temp.is('others changed', (select count(*) from x), 0);
+with x as (delete from scamshield_web.members where user_id = 'user_aaaaaaaaaaaa' returning 1) select pg_temp.is('others deleted', (select count(*) from x), 0);
+select set_config('scamshield.user', '', false);
+select pg_temp.is('seen by nobody', (select count(*) from scamshield_web.members), 0);
+
+insert into scamshield_web.interest (email_hash, email) values (repeat('a', 64), repeat('x', 40));
+select pg_temp.is('takes allowed', (select count(*) from (select scamshield_web.take('o:' || repeat('b', 64), 3, 86400) ok from generate_series(1, 5)) t where ok), 3);
+
+select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
+delete from scamshield_web.members;
+reset role;
+select pg_temp.is('left after deleting', (select count(*) from scamshield_web.opinions) + (select count(*) from scamshield_web.monthly_use), 0);
+select 'All database rules hold' as result;

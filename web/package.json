@@ -1,0 +1,32 @@
+{
+  "name": "scamshield-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "engine": "node scripts/engine.mjs",
+    "dev": "npm run engine && next dev",
+    "build": "npm run engine && next build",
+    "start": "next start",
+    "check": "npm run engine && tsc --noEmit",
+    "test": "npm run engine && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@clerk/nextjs": "7.15.3",
+    "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
+    "@neondatabase/serverless": "1.2.2",
+    "esbuild": "0.25.12",
+    "google-libphonenumber": "3.2.49",
+    "next": "16.5.3",
+    "posthog-js": "1.467.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "stripe": "23.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "5.9.3"
+  }
+}

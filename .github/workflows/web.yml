@@ -1,0 +1,29 @@
+name: Website
+on:
+  push: { branches: [main], paths: ["web/**", "shared/**", "neon/functions/_shared/engine.ts", "neon/migrations/**", ".github/workflows/web.yml"] }
+  pull_request: { paths: ["web/**", "shared/**", "neon/migrations/**"] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres: { image: "postgres:17", env: { POSTGRES_HOST_AUTH_METHOD: trust }, ports: ["5432:5432"], options: "--health-cmd pg_isready --health-interval 5s --health-retries 10" }
+    env:
+      SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_ZXhhbXBsZS5jbGVyay5hY2NvdW50cy5kZXYk
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+        working-directory: web
+      - run: npm run check && npm run build && npm test
+        working-directory: web
+      - name: Database rules
+        run: |
+          URL=postgres://postgres@localhost:5432
+          psql -q $URL/postgres -c "create database site"
+          for f in neon/migrations/*.sql; do psql -q $URL/site -v ON_ERROR_STOP=1 -f "$f"; done
+          psql -q $URL/site -f web/tests/rules.sql
