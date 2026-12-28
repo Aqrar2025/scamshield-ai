@@ -2,7 +2,7 @@
   "name": "scamshield-web",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": "22.x" },
   "scripts": {
     "engine": "node scripts/engine.mjs",
     "dev": "npm run engine && next dev",
