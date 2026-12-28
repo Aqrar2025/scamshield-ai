@@ -1,6 +1,6 @@
 import "server-only";
 import { neon, type NeonQueryFunctionInTransaction, type NeonQueryInTransaction } from "@neondatabase/serverless";
-import { createCipheriv, createHmac, hkdfSync, randomBytes } from "node:crypto";
+import { createHmac, hkdfSync } from "node:crypto";
 
 const need = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`${k} is not set`); return v; };
 const sql = () => neon(need("DATABASE_URL"));
@@ -16,11 +16,6 @@ export async function asMember(userId: string, queries: (q: Q) => NeonQueryInTra
 
 const key = (use: string) => Buffer.from(hkdfSync("sha256", Buffer.from(need("WEB_DATA_KEY"), "base64"), "", use, 32));
 export const keyedHash = (v: string) => createHmac("sha256", key("hash")).update(v).digest("hex");
-function seal(v: string): string {
-  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key("seal"), iv);
-  return Buffer.concat([iv, c.update(v, "utf8"), c.final(), c.getAuthTag()]).toString("base64");
-}
-
 /** True while this sender still has room. `who` is hashed first, so no address is stored. */
 export async function take(what: string, who: string, limit: number, seconds: number): Promise<boolean> {
   const [r] = await sql()`select scamshield_web.take(${what + ":" + keyedHash(what + who)}, ${limit}, ${seconds}) ok`;
@@ -61,9 +56,6 @@ export async function setPlan(userId: string, s: { plan: "free" | "plus"; status
   return before[0]?.plan ?? "free";
 }
 export const forget = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.members where user_id = ${userId}`]);
-export async function addInterest(email: string): Promise<void> {
-  await sql()`insert into scamshield_web.interest (email_hash, email) values (${keyedHash("email:" + email.toLowerCase())}, ${seal(email)})`.catch((e) => { if (e?.code !== "23505") throw e; });
-}
 /** False when this Stripe event was already handled. */
 export async function firstTime(id: string): Promise<boolean> {
   return (await sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing returning id`).length > 0;

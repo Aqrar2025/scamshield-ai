@@ -10,17 +10,6 @@ async function call(path: string, body: object, method = "POST"): Promise<{ ok: 
 }
 const Trap = () => <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />;
 
-export function Interest() {
-  const [s, set] = useState<{ ok: boolean; message: string } | null>(null), [busy, setBusy] = useState(false);
-  if (s?.ok) return <p className="done" role="status">{s.message}</p>;
-  return (
-    <form className="line" noValidate onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); set(await call("/api/interest", { email: f.get("email"), website: f.get("website") })); setBusy(false); }}>
-      <label htmlFor="interest">Your email</label>
-      <div><input id="interest" name="email" type="email" autoComplete="email" inputMode="email" aria-describedby="interest-note" /><Trap /><button className="button main" disabled={busy} data-track="tell me when ready">Tell me when it’s ready</button></div>
-      <p id="interest-note" className="problem" aria-live="polite">{s?.message}</p>
-    </form>
-  );
-}
 export function Contact() {
   const [s, set] = useState<{ ok: boolean; message: string } | null>(null), [busy, setBusy] = useState(false);
   if (s?.ok) return <p className="done" role="status">{s.message}</p>;

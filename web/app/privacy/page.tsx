@@ -14,7 +14,7 @@ export default function Page() {
       <h2>Payments</h2>
       <p>Stripe takes payments on its own page. We never see your card number. We keep Stripe’s reference numbers and the date your plan renews.</p>
       <h2>Email</h2>
-      <p>Resend delivers our emails: a welcome, changes to your plan, and replies. If you ask to hear about the app, we store your address encrypted and use it once, for that message. Ask us on the <Link href="/contact">contact page</Link> to remove it.</p>
+      <p>Resend delivers our emails: a welcome, changes to your plan, and replies. If you asked to hear when the app was ready, we store your address encrypted and use it once, for that message. Ask us on the <Link href="/contact">contact page</Link> to remove it.</p>
       <h2 id="statistics">Statistics</h2>
       <p>Only if you say yes, PostHog counts which pages you open and the names of the buttons you press, such as “check”. PostHog stores this in the EU. We do not record your screen, what you type or paste, or your result, and we do not connect it to your account. You can change your mind with “Statistics choice” at the bottom of any page.</p>
       <h2>Where it is kept</h2>

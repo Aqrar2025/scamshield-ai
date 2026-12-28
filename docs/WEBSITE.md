@@ -16,7 +16,11 @@ A Next.js site in `web/`, hosted on Vercel. Code is versioned here, the database
 
 Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment Variables. Never in the repository or a chat.
 
-`WEB_DATA_KEY` encrypts the addresses of people waiting for the app. Changing it makes them unreadable.
+`WEB_DATA_KEY` keys the hashes used to count requests. It also encrypted the addresses in `scamshield_web.interest`, left by people who asked to hear when the app was out (removed from the site once the download was added), so do not change it until they have been written to.
+
+## The Android download
+
+`/download` links to the file in a second Vercel project, `scamshield-download`, because it is too large for this repository. For a new version, deploy the new file there and change `web/lib/app.ts`: version, size, address and SHA-256, all from the GitHub release.
 
 ## Turning payments on
 

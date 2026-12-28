@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Checker } from "@/components/checker";
-import { Interest } from "@/components/forms";
+import { APP } from "@/lib/app";
 import type { View } from "@/lib/view";
 import example from "@/generated/example.json";
 
@@ -37,8 +37,7 @@ export default function Home() {
             <dt>New apps</dt><dd>Points out apps that came from outside an app store and ask for risky access.</dd>
             <dt>Wi-Fi</dt><dd>Warns you when a network has no password.</dd>
           </dl>
-          <p>The app is still being tested. Leave your email and we will write once, when it is ready.</p>
-          <Interest />
+          <p className="get"><Link className="button main" href="/download" data-track="get the app">Get the Android app</Link><span>Free, {APP.size}, {APP.android}</span></p>
         </div>
         <div className="screens">
           <Image src="/app/result.webp" width={600} height={1333} sizes="(max-width: 700px) 45vw, 280px" alt="The app’s result screen: critical risk, prize scam, 100 out of 100, with a button to call 997" />

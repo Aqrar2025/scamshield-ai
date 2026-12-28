@@ -73,8 +73,10 @@ section:not(.hero):not(.page):not(.ask) { padding: clamp(3.2rem, 7vw, 6rem) 0; }
 .phone .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 2.5rem 4rem; align-items: center; } .phone h2 + p { margin: 1.1rem 0 1.6rem; font-size: 1.15rem; }
 .phone dl { display: grid; gap: .3rem; margin-bottom: 1.8rem; } .phone dt { font-weight: 700; } .phone dd { color: var(--soft); margin-bottom: .8rem; }
 .screens { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } .screens img { width: 100%; height: auto; border-radius: 26px; border: 6px solid var(--navy); } .screens img + img { margin-top: 3.5rem; }
-.line { margin-top: 1.1rem; } .line label, .stack label { display: block; font-weight: 650; margin-bottom: .4rem; } .line > div { display: flex; gap: .7rem; flex-wrap: wrap; }
-input, .stack textarea { width: 100%; min-height: 50px; padding: .6rem .9rem; border: 1.5px solid #8296BF; border-radius: 14px; background: #fff; } .line input { flex: 1 1 15rem; width: auto; } input:focus, .stack textarea:focus { outline: 3px solid var(--royal); outline-offset: 1px; }
+.get { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.1rem; } .get span { color: var(--soft); } .words .get { margin-top: 1.6rem; }
+code { overflow-wrap: anywhere; font-size: .92rem; } .words ol { padding-left: 1.3rem; display: grid; gap: .5rem; } .words details { margin-top: 1rem; } .words summary { cursor: pointer; color: var(--blue); font-weight: 650; padding: .5rem 0; }
+.stack label { display: block; font-weight: 650; margin-bottom: .4rem; }
+input, .stack textarea { width: 100%; min-height: 50px; padding: .6rem .9rem; border: 1.5px solid #8296BF; border-radius: 14px; background: #fff; } input:focus, .stack textarea:focus { outline: 3px solid var(--royal); outline-offset: 1px; }
 .stack { display: grid; gap: .3rem; margin-top: 2rem; } .stack label { margin-top: .8rem; } .stack .button { margin-top: 1rem; justify-self: start; }
 .done { font-weight: 650; background: #E2F6FA; color: #00485A; padding: 1rem 1.2rem; border-radius: 14px; margin-top: 1.2rem; }
 .numbers { background: var(--mist); } .numbers h2 + p { margin: 1rem 0 1.8rem; max-width: 40rem; font-size: 1.15rem; } .numbers .fine { margin-top: 1.2rem; }

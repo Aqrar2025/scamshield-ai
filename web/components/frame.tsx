@@ -11,7 +11,7 @@ export function Header() {
     <header className="top"><div className="wrap">
       <Link href="/" className="brand" data-track="logo"><Shield /><span>ScamShield AI</span></Link>
       <nav aria-label="Main">
-        <Link href="/#app" className="wide" data-track="nav app">The app</Link>
+        <Link href="/download" className="wide" data-track="nav app">Get the app</Link>
         <Link href="/plans" data-track="nav plans">Plans</Link>
         <Link href={isSignedIn ? "/account" : "/sign-in"} className="button quiet" data-track={isSignedIn ? "nav account" : "nav sign in"}>{isSignedIn ? "Account" : "Sign in"}</Link>
       </nav>
@@ -23,7 +23,7 @@ export function Footer() {
     <footer className="foot"><div className="wrap">
       <p><strong>ScamShield AI</strong><br />A prototype for the Global Innovation Hackathon Malaysia 2027. It is not run by the police, a bank or the government.</p>
       <nav aria-label="Footer">
-        <Link href="/contact" data-track="footer contact">Contact</Link><Link href="/privacy" data-track="footer privacy">Privacy</Link><Link href="/terms" data-track="footer terms">Terms</Link>
+        <Link href="/download" data-track="footer app">Android app</Link><Link href="/contact" data-track="footer contact">Contact</Link><Link href="/privacy" data-track="footer privacy">Privacy</Link><Link href="/terms" data-track="footer terms">Terms</Link>
         <button type="button" onClick={() => window.dispatchEvent(new Event("ask-statistics"))}>Statistics choice</button>
       </nav>
     </div></footer>
