@@ -18,6 +18,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: resolve(import.meta.dirname, ".."),
   turbopack: { root: resolve(import.meta.dirname, "..") },
+  /** Live sign-in works on one address only, so the project's other Vercel address leads there. */
+  async redirects() {
+    const site = process.env.SITE_URL;
+    return site?.startsWith("https://") ? [{ source: "/:path*", has: [{ type: "host", value: "scamshield-ai-ap-0936.vercel.app" }], destination: `${site}/:path*`, permanent: false }] : [];
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: [

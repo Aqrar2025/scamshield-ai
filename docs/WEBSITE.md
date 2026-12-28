@@ -20,7 +20,7 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Languages
 
-`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in English only and say so. Sign-in forms come from Clerk, in English.
+`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. Sign-in forms come from Clerk, in English.
 
 ## Was this right?
 
@@ -41,7 +41,8 @@ Change the price in both Stripe and `web/lib/plans.ts`.
 
 ## Before real customers
 
-- A domain of your own. Clerk's production mode and Resend both need one. Until then Clerk runs in development mode, and Resend delivers only to the owner of the Resend account.
+- A domain of your own. Clerk runs in production mode on the vercel.app address by passing its requests through `/__clerk` on this site, and live keys work on that one address only. Resend still needs a domain, and until then delivers only to the owner of the Resend account.
+- Google sign-in needs your own Google OAuth client in Clerk's production settings. It is off until then.
 - Vercel's free Hobby plan is for non-commercial use, so taking real payments needs a paid plan.
 - The privacy policy and terms are drafts that no lawyer has read.
 

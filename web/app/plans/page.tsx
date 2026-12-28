@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { T } from "@/components/lang";
 import { PlanButton } from "@/components/plan-button";
 import { OPINIONS, PRICE } from "@/lib/plans";
@@ -26,7 +27,7 @@ export default function Plans() {
           <PlanButton plan="plus" open={open} />
         </div>
       </div>
-      <p className="fine"><T en="There is no yearly plan and no sign-up fee. Stripe shows the full amount before you pay." ms="Tiada pelan tahunan dan tiada yuran pendaftaran. Stripe menunjukkan jumlah penuh sebelum anda membayar." /></p>
+      <p className="fine"><T en="There is no yearly plan and no sign-up fee. Stripe shows the full amount before you pay." ms="Tiada pelan tahunan dan tiada yuran pendaftaran. Stripe menunjukkan jumlah penuh sebelum anda membayar." /> <Link href="/terms#refunds"><T en="Refunds" ms="Bayaran balik" /></Link></p>
       <h2><T en="What is a second opinion?" ms="Apakah pendapat kedua?" /></h2>
       <p><T en="scam.ai is a separate company with its own scam detector. When you ask, our server sends it the text and adds its answer to ours. It can raise a score, but never lower one. A check it cannot answer does not count against your month." ms="scam.ai ialah syarikat lain dengan pengesan penipuannya sendiri. Apabila anda meminta, pelayan kami menghantar teks itu kepadanya dan menambah jawapannya kepada jawapan kami. Ia boleh menaikkan skor, tetapi tidak menurunkannya. Semakan yang tidak dapat dijawab tidak ditolak daripada jumlah bulanan anda." /></p>
       <p><T en="All ScamShield users share a daily limit for scam.ai, so on a busy day you may have to wait until tomorrow." ms="Semua pengguna ScamShield berkongsi had harian scam.ai, jadi pada hari yang sibuk anda mungkin perlu menunggu hingga esok." /></p>
