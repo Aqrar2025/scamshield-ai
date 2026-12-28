@@ -18,6 +18,14 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 `WEB_DATA_KEY` keys the hashes used to count requests. It also encrypted the addresses in `scamshield_web.interest`, left by people who asked to hear when the app was out (removed from the site once the download was added), so do not change it until they have been written to.
 
+## Languages
+
+`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in English only and say so. Sign-in forms come from Clerk, in English.
+
+## Was this right?
+
+The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console.
+
 ## The Android download
 
 `/download` links to the file in a second Vercel project, `scamshield-download`, because it is too large for this repository. For a new version, deploy the new file there and change `web/lib/app.ts`: version, size, address and SHA-256, all from the GitHub release.

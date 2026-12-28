@@ -56,6 +56,9 @@ export async function setPlan(userId: string, s: { plan: "free" | "plus"; status
   return before[0]?.plan ?? "free";
 }
 export const forget = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.members where user_id = ${userId}`]);
+export async function addFeedback(f: { kind: string; level: string; score: number; category: string; answer: string; model: string }): Promise<void> {
+  await sql()`insert into scamshield_web.feedback (kind, level, score, category, answer, model) values (${f.kind}, ${f.level}, ${f.score}, ${f.category}, ${f.answer}, ${f.model})`;
+}
 /** False when this Stripe event was already handled. */
 export async function firstTime(id: string): Promise<boolean> {
   return (await sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing returning id`).length > 0;

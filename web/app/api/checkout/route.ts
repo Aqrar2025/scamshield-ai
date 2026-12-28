@@ -1,19 +1,19 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { member, setCustomer, take } from "@/lib/db";
-import { body, say } from "@/lib/http";
+import { body, NOT_OURS, say, SIGN_IN } from "@/lib/http";
 import { paymentsOn, priceId, stripe } from "@/lib/stripe";
 
 /** Opens Stripe's own payment page. Card details never reach this site. */
 export async function POST(r: Request) {
   const { userId } = await auth();
-  if (!userId) return say(401, "Sign in first.");
-  if (!(await body(r))) return say(400, "Please use the button on our page.");
-  if (!paymentsOn()) return say(503, "Payments are not open yet.");
-  if (!(await take("c", userId, 10, 3600))) return say(429, "Too many tries. Please wait an hour.");
+  if (!userId) return say(401, ...SIGN_IN);
+  if (!(await body(r))) return say(400, ...NOT_OURS);
+  if (!paymentsOn()) return say(503, "Payments are not open yet.", "Pembayaran belum dibuka.");
+  if (!(await take("c", userId, 10, 3600))) return say(429, "Too many tries. Please wait an hour.", "Terlalu banyak cubaan. Sila tunggu sejam.");
   try {
     const m = await member(userId), site = process.env.SITE_URL!;
-    if (m.plan === "plus") return say(409, "You already have Plus.");
+    if (m.plan === "plus") return say(409, "You already have Plus.", "Anda sudah ada Plus.");
     let customer = m.customer;
     if (!customer) {
       const email = (await (await clerkClient()).users.getUser(userId)).primaryEmailAddress?.emailAddress;
@@ -24,6 +24,6 @@ export async function POST(r: Request) {
     return NextResponse.json({ url: s.url });
   } catch (e) {
     console.error("Checkout failed:", (e as Error).name);
-    return say(502, "Stripe did not answer. You have not been charged.");
+    return say(502, "Stripe did not answer. You have not been charged.", "Stripe tidak menjawab. Anda tidak dicaj.");
   }
 }

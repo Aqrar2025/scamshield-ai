@@ -1,27 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { T } from "@/components/lang";
 import { APP } from "@/lib/app";
 export const metadata: Metadata = { title: "Get the Android app", description: `ScamShield AI ${APP.version} for ${APP.android}.` };
 
 export default function Download() {
+  const from = new URL(APP.file).host;
   return (
     <section className="page"><div className="wrap narrow words">
-      <h1>Get the Android app</h1>
-      <p className="intro">Free, with no account. It checks messages on your phone, even without internet.</p>
-      <p className="get"><a className="button main" href={APP.file} data-track="download app">Download ScamShield {APP.version}</a><span>{APP.size}, {APP.android}</span></p>
-      <p className="notice">This is a hackathon prototype. We have tested it on an Android emulator, but not yet on real phones.</p>
-      <h2>How to install it</h2>
+      <h1><T en="Get the Android app" ms="Dapatkan aplikasi Android" /></h1>
+      <p className="intro"><T en="Free, with no account. It checks messages on your phone, even without internet." ms="Percuma, tanpa akaun. Ia menyemak mesej di telefon anda, walaupun tanpa internet." /></p>
+      <p className="get"><a className="button main" href={APP.file} data-track="download app"><T en={`Download ScamShield ${APP.version}`} ms={`Muat turun ScamShield ${APP.version}`} /></a><span><T en={`${APP.size}, ${APP.android}. Released ${APP.released}`} ms={`${APP.size}, ${APP.androidMs}. Dikeluarkan ${APP.releasedMs}`} /></span></p>
+      <p className="notice"><T en="This is a hackathon prototype. We have tested it on an Android emulator, but not yet on real phones." ms="Ini prototaip hackathon. Kami telah mengujinya pada emulator Android, tetapi belum pada telefon sebenar." /></p>
+      <h2><T en="How to install it" ms="Cara memasangnya" /></h2>
       <ol>
-        <li>Open this page on your Android phone and tap the download button.</li>
-        <li>Open the downloaded file. Android asks whether this browser may install apps. Allow it, then tap Install.</li>
-        <li>Afterwards, turn that permission off again in Android’s settings.</li>
+        <li><T en="Open this page on your Android phone and tap the download button." ms="Buka halaman ini di telefon Android anda dan tekan butang muat turun." /></li>
+        <li><T en="Open the downloaded file. Android asks whether this browser may install apps. Allow it, then tap Install." ms="Buka fail yang dimuat turun. Android akan bertanya sama ada pelayar ini boleh memasang aplikasi. Benarkan, kemudian tekan Pasang." /></li>
+        <li><T en="Afterwards, turn that permission off again in Android’s settings." ms="Selepas itu, matikan semula kebenaran tersebut dalam tetapan Android." /></li>
       </ol>
-      <h2>Is it safe to install an app from a website?</h2>
-      <p>Usually not, and our own app will tell you so. Scammers often send fake apps this way. ScamShield is not on Google Play yet, so only download it from this page, and never from a link someone sends you.</p>
-      <p>If Google Play Protect blocks it, please leave Play Protect on. The <Link href="/" data-track="checker from download">checker on this site</Link> gives the same kind of result without installing anything.</p>
-      <details><summary data-track="file fingerprint">Check that the file is ours</summary><p>Its SHA-256 fingerprint should be:</p><p><code>{APP.sha256}</code></p></details>
-      <h2>On an iPhone or computer?</h2>
-      <p>There is no app for those. Use the <Link href="/" data-track="checker from download iphone">checker on this site</Link> instead.</p>
+      <h2><T en="Is it safe to install an app from a website?" ms="Selamatkah memasang aplikasi dari laman web?" /></h2>
+      <p><T en="Usually not, and our own app will tell you so. Scammers often send fake apps this way. ScamShield is not on Google Play yet, so only download it from this page, and never from a link someone sends you." ms="Biasanya tidak, dan aplikasi kami sendiri akan berkata begitu. Penipu sering menghantar aplikasi palsu dengan cara ini. ScamShield belum ada di Google Play, jadi muat turun dari halaman ini sahaja, dan jangan sekali-kali dari pautan yang dihantar orang." /></p>
+      <p><T en={<>If Google Play Protect blocks it, please leave Play Protect on. The <Link href="/" data-track="checker from download">checker on this site</Link> gives the same kind of result without installing anything.</>} ms={<>Jika Google Play Protect menyekatnya, biarkan Play Protect terus hidup. <Link href="/" data-track="checker from download">Penyemak di laman ini</Link> memberi keputusan yang serupa tanpa memasang apa-apa.</>} /></p>
+      <details><summary data-track="file fingerprint"><T en="Check that the file is ours" ms="Pastikan fail itu milik kami" /></summary><dl className="facts">
+        <dt><T en="Comes from" ms="Datang dari" /></dt><dd><code>{from}</code></dd><dt><T en="App ID" ms="ID aplikasi" /></dt><dd><code>{APP.id}</code></dd><dt><T en="SHA-256 fingerprint" ms="Cap jari SHA-256" /></dt><dd><code>{APP.sha256}</code></dd></dl></details>
+      <h2><T en="On an iPhone or computer?" ms="Guna iPhone atau komputer?" /></h2>
+      <p><T en={<>There is no app for those. Use the <Link href="/" data-track="checker from download iphone">checker on this site</Link> instead.</>} ms={<>Tiada aplikasi untuk peranti itu. Gunakan <Link href="/" data-track="checker from download iphone">penyemak di laman ini</Link>.</>} /></p>
     </div></section>
   );
 }

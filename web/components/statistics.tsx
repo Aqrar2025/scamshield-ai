@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import type { PostHog } from "posthog-js";
 import { useEffect, useRef, useState } from "react";
+import { T } from "./lang";
 
 const KEY = "scamshield-statistics", TOKEN = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
@@ -47,8 +48,8 @@ export function Statistics() {
   if (!ask) return null;
   return (
     <section className="ask" aria-label="Statistics">
-      <p>May we count which pages and buttons people use? We never see what you paste. <a href="/privacy#statistics">Details</a></p>
-      <div><button type="button" className="button small" onClick={() => choose(false)}>No, thanks</button><button type="button" className="button small" onClick={() => choose(true)}>Yes, that’s fine</button></div>
+      <p><T en="May we count which pages and buttons people use? We never see what you paste." ms="Boleh kami kira halaman dan butang yang digunakan? Kami tidak nampak apa yang anda tampal." /> <a href="/privacy#statistics"><T en="Details" ms="Butiran" /></a></p>
+      <div><button type="button" className="button small" onClick={() => choose(false)}><T en="No, thanks" ms="Tidak, terima kasih" /></button><button type="button" className="button small" onClick={() => choose(true)}><T en="Yes, that’s fine" ms="Ya, boleh" /></button></div>
     </section>
   );
 }

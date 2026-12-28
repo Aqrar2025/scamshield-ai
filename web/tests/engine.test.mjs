@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { check, kindOf } from "../generated/check.mjs";
+import { cannotCheck, check, kindOf } from "../generated/check.mjs";
 
 test("recognises what was pasted", () => {
   for (const [t, k] of [["0123456789", "phone"], ["+60 12-345 6789", "phone"], ["shopee-hadiah.top/tuntut", "url"], ["https://a.com/?q=1", "url"], ["hi@a.com", "message"], ["Hello there", "message"], ["Pay at http://a.top", "message"]]) assert.equal(kindOf(t), k, t);
+});
+test("says so when it cannot check something, instead of giving a low score", () => {
+  for (const [t, k] of [["0x52908400098527886E0F7030069857D2E4169EE7", "wallet"], ["TJRabPrwbZy45sbavfcjinPJC18kjpRTv8", "wallet"], ["bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq", "wallet"], ["aina@example.com", "email"], ["0123456789", null], ["shopee-hadiah.top/tuntut", null], ["Hello there", null], ["https://a.com/x@b.com", null]]) assert.equal(cannotCheck(t), k, t);
 });
 test("scores the shared cases the same", () => {
   const cases = JSON.parse(readFileSync(new URL("../../shared/parity.json", import.meta.url), "utf8"));

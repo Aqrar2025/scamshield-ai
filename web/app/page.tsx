@@ -1,15 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Checker } from "@/components/checker";
+import { T } from "@/components/lang";
+import example from "@/generated/example.json";
 import { APP } from "@/lib/app";
 import type { View } from "@/lib/view";
-import example from "@/generated/example.json";
 
-const FAQ: [string, string][] = [
-  ["Does a low score mean it’s safe?", "No. It means nothing stood out. New scams can look ordinary, so check with someone you trust before you pay or share a code."],
-  ["Where does my message go?", "Nowhere, unless you ask. The checker is downloaded to your browser and runs there. Only a second opinion sends the text to our server and to scam.ai, and we do not store it."],
-  ["Does it open the link I paste?", "No. It reads the address without visiting it."],
-  ["Which languages does it know?", "English and Malay, including messages that mix the two."],
+const FAQ = [
+  { q: "Does a low score mean it’s safe?", qms: "Adakah skor rendah bermaksud ia selamat?", a: "No. It means nothing stood out. New scams can look ordinary, so check with someone you trust before you pay or share a code.", ams: "Tidak. Ia bermaksud tiada yang ketara. Penipuan baharu boleh kelihatan biasa, jadi semak dengan orang yang anda percaya sebelum membayar atau berkongsi kod." },
+  { q: "Where does my message go?", qms: "Ke mana mesej saya dihantar?", a: "Nowhere, unless you ask. The checker is downloaded to your browser and runs there. Only a second opinion sends the text to our server and to scam.ai, and we do not store it.", ams: "Tidak ke mana-mana, melainkan anda meminta. Penyemak dimuat turun ke pelayar anda dan berjalan di situ. Hanya pendapat kedua menghantar teks ke pelayan kami dan ke scam.ai, dan kami tidak menyimpannya." },
+  { q: "Does it open the link I paste?", qms: "Adakah ia membuka pautan yang saya tampal?", a: "No. It reads the address without visiting it. If you ask scam.ai, it may look at the page in its own closed browser.", ams: "Tidak. Ia membaca alamat tanpa melawatnya. Jika anda bertanya scam.ai, ia mungkin melihat laman itu dalam pelayar tertutupnya sendiri." },
+  { q: "Which languages does it know?", qms: "Bahasa apa yang ia faham?", a: "English and Malay, including messages that mix the two.", ams: "Bahasa Inggeris dan Melayu, termasuk mesej yang mencampurkan kedua-duanya." },
 ];
 
 export default function Home() {
@@ -17,27 +18,27 @@ export default function Home() {
     <>
       <section className="hero"><div className="wrap">
         <Checker example={example as unknown as View}>
-          <h1>Check it before you believe it.</h1>
-          <p>Paste a message, link or phone number. ScamShield shows which words gave it away, and what to do next.</p>
+          <h1><T en="Check it before you believe it." ms="Semak sebelum percaya." /></h1>
+          <p><T en="Paste a message, link or phone number. ScamShield shows which words gave it away, and what to do next." ms="Tampal mesej, pautan atau nombor telefon. ScamShield menunjukkan ayat yang mencurigakan dan apa yang perlu dibuat." /></p>
         </Checker>
       </div></section>
 
       <section className="help"><div className="wrap">
-        <h2>Already sent money or shared a code?</h2>
-        <ol><li>Call your bank on the number behind your card. Ask them to freeze the account.</li><li>Call the National Scam Response Centre on 997. It is open 24 hours.</li><li>Keep the chat, number and receipt, then make a police report.</li></ol>
-        <a className="button danger" href="tel:997" data-track="call 997 section">Call 997</a>
+        <h2><T en="Already sent money or shared a code?" ms="Sudah hantar wang atau kongsi kod?" /></h2>
+        <ol><li><T en="Call your bank on the number behind your card. Ask them to freeze the account." ms="Hubungi bank anda di nombor belakang kad. Minta mereka bekukan akaun." /></li><li><T en="Call the National Scam Response Centre on 997. It is open 24 hours." ms="Hubungi Pusat Respons Scam Kebangsaan di 997. Ia dibuka 24 jam." /></li><li><T en="Keep the chat, number and receipt, then make a police report." ms="Simpan perbualan, nombor dan resit, kemudian buat laporan polis." /></li></ol>
+        <a className="button danger" href="tel:997" data-track="call 997 section"><T en="Call 997" ms="Hubungi 997" /></a>
       </div></section>
 
       <section className="phone" id="app"><div className="wrap">
         <div>
-          <h2>On Android, it can watch for you</h2>
-          <p>The ScamShield app does the same check on your phone, even without internet. If you allow it, it also warns you as things happen.</p>
+          <h2><T en="On Android, it can watch for you" ms="Di Android, ia boleh berjaga untuk anda" /></h2>
+          <p><T en="The ScamShield app does the same check on your phone, even without internet. If you allow it, it also warns you as things happen." ms="Aplikasi ScamShield membuat semakan yang sama di telefon anda, walaupun tanpa internet. Jika anda benarkan, ia juga memberi amaran apabila sesuatu berlaku." /></p>
           <dl>
-            <dt>New messages</dt><dd>Checks WhatsApp, Telegram, SMS and email notifications as they arrive.</dd>
-            <dt>New apps</dt><dd>Points out apps that came from outside an app store and ask for risky access.</dd>
-            <dt>Wi-Fi</dt><dd>Warns you when a network has no password.</dd>
+            <dt><T en="New messages" ms="Mesej baharu" /></dt><dd><T en="Checks WhatsApp, Telegram, SMS and email notifications as they arrive." ms="Menyemak pemberitahuan WhatsApp, Telegram, SMS dan e-mel sebaik tiba." /></dd>
+            <dt><T en="New apps" ms="Aplikasi baharu" /></dt><dd><T en="Points out apps that came from outside an app store and ask for risky access." ms="Menunjukkan aplikasi dari luar gedung aplikasi yang meminta akses berisiko." /></dd>
+            <dt>Wi-Fi</dt><dd><T en="Warns you when a network has no password." ms="Memberi amaran apabila rangkaian tiada kata laluan." /></dd>
           </dl>
-          <p className="get"><Link className="button main" href="/download" data-track="get the app">Get the Android app</Link><span>Free, {APP.size}, {APP.android}</span></p>
+          <p className="get"><Link className="button main" href="/download" data-track="get the app"><T en="Get the Android app" ms="Dapatkan aplikasi Android" /></Link><span><T en={`Free, ${APP.size}, ${APP.android}`} ms={`Percuma, ${APP.size}, ${APP.androidMs}`} /></span></p>
         </div>
         <div className="screens">
           <Image src="/app/result.webp" width={600} height={1333} sizes="(max-width: 700px) 45vw, 280px" alt="The app’s result screen: critical risk, prize scam, 100 out of 100, with a button to call 997" />
@@ -46,22 +47,22 @@ export default function Home() {
       </div></section>
 
       <section className="numbers"><div className="wrap">
-        <h2>It misses some scams. Here is how many.</h2>
-        <p>We kept these messages away from the detector while building it, then counted what it caught.</p>
+        <h2><T en="It misses some scams. Here is how many." ms="Ia terlepas sebahagian penipuan. Inilah jumlahnya." /></h2>
+        <p><T en="We kept these messages away from the detector while building it, then counted what it caught." ms="Kami asingkan mesej ini semasa membina pengesan, kemudian mengira berapa yang dikesan." /></p>
         <table>
-          <thead><tr><th scope="col">Test</th><th scope="col">Scams caught</th><th scope="col">False alarms</th></tr></thead>
+          <thead><tr><th scope="col"><T en="Test" ms="Ujian" /></th><th scope="col"><T en="Scams caught" ms="Penipuan dikesan" /></th><th scope="col"><T en="False alarms" ms="Amaran palsu" /></th></tr></thead>
           <tbody>
-            <tr><th scope="row">Hard test<span>48 messages we wrote about scams in Malaysia</span></th><td><b>15 of 24</b></td><td><b>2 of 24</b></td></tr>
-            <tr><th scope="row">Familiar messages<span>1,527 messages like the ones it learned from</span></th><td><b>84.0%</b></td><td><b>1.2%</b></td></tr>
+            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="15 of 24" ms="15 / 24" /></b></td><td><b><T en="2 of 24" ms="2 / 24" /></b></td></tr>
+            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>84.0%</b></td><td><b>1.2%</b></td></tr>
           </tbody>
         </table>
-        <p className="fine">Version lr-ngram-2.1.0 with 39 written rules, without scam.ai. Real messages will differ.</p>
+        <p className="fine"><T en="Version lr-ngram-2.1.0 with 39 written rules, without scam.ai. Real messages will differ." ms="Versi lr-ngram-2.1.0 dengan 39 peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza." /></p>
       </div></section>
 
       <section className="faq"><div className="wrap">
-        <h2>Questions</h2>
-        <div>{FAQ.map(([q, a]) => <details key={q}><summary data-track={`question ${q}`}>{q}</summary><p>{a}</p></details>)}</div>
-        <p><Link href="/plans" data-track="plans from questions">See what the free and Plus plans include</Link></p>
+        <h2><T en="Questions" ms="Soalan" /></h2>
+        <div>{FAQ.map((f) => <details key={f.q}><summary data-track={`question ${f.q}`}><T en={f.q} ms={f.qms} /></summary><p><T en={f.a} ms={f.ams} /></p></details>)}</div>
+        <p><Link href="/plans" data-track="plans from questions"><T en="See what the free and Plus plans include" ms="Lihat apa yang ada dalam pelan percuma dan Plus" /></Link></p>
       </div></section>
     </>
   );

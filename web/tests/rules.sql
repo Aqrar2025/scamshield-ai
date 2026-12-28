@@ -17,6 +17,9 @@ select pg_temp.refused($q$insert into scamshield_web.opinions (user_id, kind, le
 select pg_temp.refused($q$update scamshield_web.members set plan = 'gold'$q$);
 select pg_temp.refused($q$select * from scamshield_web.interest$q$);
 select pg_temp.refused($q$select * from scamshield_web.rate$q$);
+insert into scamshield_web.feedback (kind, level, score, category, answer, model) values ('url', 'high', 60, 'phishing', 'too_high', 'm');
+select pg_temp.refused($q$select * from scamshield_web.feedback$q$);
+select pg_temp.refused($q$insert into scamshield_web.feedback (kind, level, score, category, answer, model) values ('url', 'high', 60, 'phishing', 'hello', 'm')$q$);
 select pg_temp.refused($q$delete from scamshield_web.opinions$q$);
 select pg_temp.refused($q$select * from scamshield.reports$q$);
 select pg_temp.refused($q$select * from scamshield.official_entries$q$);
