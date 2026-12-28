@@ -17,7 +17,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .wrap { width: min(1180px, 100% - max(2.5rem, env(safe-area-inset-left) + env(safe-area-inset-right) + 1.5rem)); margin-inline: auto; }
 .wrap.narrow { width: min(720px, 100% - 2.5rem); }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; z-index: 9; background: #fff; padding: .6rem 1rem; }
-main { flex: 1; } main > .page { min-height: 0; }
+main { flex: 1; } main > .page { min-height: 0; } main:has(> .page.centre) { background: var(--mist); }
 body:has(> .ask) { padding-bottom: 11rem; }
 .fine { font-size: .92rem; color: var(--soft); }
 .problem { color: var(--red); font-weight: 600; } .problem:empty { display: none; }
