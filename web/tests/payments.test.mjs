@@ -23,7 +23,7 @@ const FAKE = {
       charges = { retrieve: get("charges") }; invoices = { retrieve: get("invoices") }; invoicePayments = { list: list(({ payment }) => W().paid[payment.payment_intent] ?? []) };
       webhooks = { constructEvent: (t, sig) => { if (sig !== "good") throw new Error("bad"); return JSON.parse(t); } }; }`,
 };
-const out = (await build({ stdin: { contents: `export { POST as buy } from "./app/api/checkout/route"; export { POST as portal } from "./app/api/portal/route"; export { POST as hook } from "./app/api/stripe/webhook/route"; export { DELETE as remove } from "./app/api/account/route";`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false,
+const out = (await build({ stdin: { contents: `export { POST as buy, GET as canBuy } from "./app/api/checkout/route"; export { POST as portal } from "./app/api/portal/route"; export { POST as hook } from "./app/api/stripe/webhook/route"; export { DELETE as remove } from "./app/api/account/route";`, resolveDir: process.cwd(), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false,
   plugins: [{ name: "fakes", setup(b) { b.onResolve({ filter: /.*/ }, (a) => { const p = a.path === "./db" ? "@/lib/db" : a.path; return p in FAKE ? { path: p, namespace: "fake" } : p.startsWith("@/") ? b.resolve("./" + p.slice(2), { resolveDir: process.cwd(), kind: a.kind }) : undefined; }); b.onLoad({ filter: /.*/, namespace: "fake" }, (a) => ({ contents: FAKE[a.path] })); } }] })).outputFiles[0].text;
 const site = await import("data:text/javascript;base64," + Buffer.from(out).toString("base64"));
 
@@ -37,8 +37,9 @@ const paying = (plan = "pro") => { W.members[ME] = { plan, customer: "cus_me" };
 beforeEach(() => { globalThis.W = { me: ME, take: () => true, members: {}, customers: {}, subs: {}, pages: [], charges: {}, invoices: {}, paid: {}, mails: [], owner: [], gone: [], seen: new Set() }; Object.assign(process.env, { STRIPE_SECRET_KEY: "rk_test_x", STRIPE_WEBHOOK_SECRET: "x", STRIPE_TESTERS: "user_zzzzzzzzzzzz, " + ME, SITE_URL: "https://s.test" }); });
 
 test("test keys only sell to the testers, live keys to everyone", async () => {
+  const may = async () => (await (await site.canBuy()).json()).open; assert.equal(await may(), true);
   assert.equal((await buy("pro"))[0], 200);
-  W.me = "user_bbbbbbbbbbbb"; assert.equal((await buy("pro"))[0], 503);
+  W.me = "user_bbbbbbbbbbbb"; assert.equal(await may(), false); assert.equal((await buy("pro"))[0], 503);
   process.env.STRIPE_TESTERS = ""; W.me = ME; assert.equal((await buy("pro"))[0], 503);
   process.env.STRIPE_SECRET_KEY = "rk_live_x"; assert.equal((await buy("pro"))[0], 200);
   process.env.STRIPE_WEBHOOK_SECRET = ""; assert.equal((await buy("pro"))[0], 503); assert.equal(await event("invoice.paid", { customer: "cus_me" }), 503);

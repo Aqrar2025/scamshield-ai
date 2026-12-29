@@ -5,6 +5,11 @@ import { body, NOT_OURS, say, SIGN_IN } from "@/lib/http";
 import { isPaid, NAME } from "@/lib/plans";
 import { closeOpen, paymentsOn, priceId, stripe, sync } from "@/lib/stripe";
 
+/** Whether the person who is signed in can buy now. */
+export async function GET() {
+  const { userId } = await auth();
+  return NextResponse.json({ open: !!userId && paymentsOn(userId) }, { headers: { "Cache-Control": "no-store" } });
+}
 /** Opens Stripe's own payment page. Card details never reach this site. */
 export async function POST(r: Request) {
   const { userId } = await auth();
