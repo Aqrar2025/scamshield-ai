@@ -24,7 +24,7 @@ enum class ThemeMode { DARK, LIGHT, SYSTEM }
 /** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
 enum class ScanMode { DEVICE, SERVER }
 /** Raise this when the terms or the privacy policy change in a way people must agree to again. */
-const val TERMS_VERSION = 8
+const val TERMS_VERSION = 9
 
 data class Settings(
     val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
@@ -35,6 +35,8 @@ data class Settings(
     val updateNotices: Boolean = true, val askedNotify: Boolean = false,
     /** Newest version this phone was already told about, so nobody is told twice. */
     val toldVersion: Int = 0,
+    /** The last notice from the owner that the person closed. */
+    val closedNotice: String = "",
     /** How many things were checked in one week, and how many looked risky. Only these numbers are kept, and only on the phone. */
     val week: Long = 0, val weekChecked: Int = 0, val weekRisky: Int = 0,
     /** Country assumed for numbers without a country code. */
@@ -62,7 +64,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
     private object K {
         val terms = intPreferencesKey("terms"); val onboarded = booleanPreferencesKey("onboarded"); val theme = stringPreferencesKey("theme"); val mode = stringPreferencesKey("mode")
         val server = stringPreferencesKey("cloud_url"); val consent = booleanPreferencesKey("upload_consent_neon")   // consent given for an earlier server does not carry over
-        val told = intPreferencesKey("told_version"); val auto = booleanPreferencesKey("auto_save")
+        val notice = stringPreferencesKey("closed_notice"); val told = intPreferencesKey("told_version"); val auto = booleanPreferencesKey("auto_save")
         val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
         val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
         val updates = booleanPreferencesKey("update_notices"); val asked = booleanPreferencesKey("asked_notify"); val home = stringPreferencesKey("home_region"); val week = longPreferencesKey("week"); val weekChecked = intPreferencesKey("week_checked"); val weekRisky = intPreferencesKey("week_risky"); val install = stringPreferencesKey("install_id")
@@ -77,7 +79,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
         terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
         mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = server(p), uploadConsent = p[K.consent] ?: false,
         autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
-        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, toldVersion = p[K.told] ?: 0, week = p[K.week] ?: 0, weekChecked = p[K.weekChecked] ?: 0, weekRisky = p[K.weekRisky] ?: 0, homeRegion = p[K.home] ?: simRegion,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, toldVersion = p[K.told] ?: 0, closedNotice = p[K.notice] ?: "", week = p[K.week] ?: 0, weekChecked = p[K.weekChecked] ?: 0, weekRisky = p[K.weekRisky] ?: 0, homeRegion = p[K.home] ?: simRegion,
     )
     private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
     override val settings = ctx.store.data.map(::read).distinctUntilChanged()
@@ -87,7 +89,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
             val n = f(read(p))
             p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
             p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
-            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify; p[K.told] = n.toldVersion; p[K.week] = n.week; p[K.weekChecked] = n.weekChecked; p[K.weekRisky] = n.weekRisky
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify; p[K.told] = n.toldVersion; p[K.notice] = n.closedNotice; p[K.week] = n.week; p[K.weekChecked] = n.weekChecked; p[K.weekRisky] = n.weekRisky
             K.old.forEach { p.remove(it) }
         }
     }

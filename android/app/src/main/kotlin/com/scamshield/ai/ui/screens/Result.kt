@@ -242,7 +242,7 @@ fun shareText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildStr
 @Composable
 private fun SecondOpinion(r: Scan, vm: ResultViewModel, onAccount: () -> Unit, me: AccountViewModel = hiltViewModel()) {
     val o by vm.opinion.collectAsStateWithLifecycle(); val st by me.state.collectAsStateWithLifecycle(); val lg = lang
-    val left = o.left; if (left != null) { Done(stringResource(R.string.op_done, left), Modifier.testTag("opinion_done")); return }
+    val left = o.left; if (left != null) { Done(if (st?.member?.admin == true) stringResource(R.string.op_done_admin) else stringResource(R.string.op_done, left), Modifier.testTag("opinion_done")); return }
     if (r.origin != Origin.DEVICE || r.type !in setOf("message", "url", "phone")) return
     val known = st ?: return; val m = known.member
     Heading(stringResource(R.string.op_title))

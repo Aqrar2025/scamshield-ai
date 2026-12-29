@@ -57,6 +57,14 @@ sealed interface OpinionResult {
     enum class Failed : OpinionResult { SIGNED_OUT, USED_UP, WAIT, NO_ANSWER, OFFLINE }
 }
 
+/** What came back when the person changed something. [No] carries the website's own words, in both languages. */
+sealed interface Reply<out T> {
+    data class Ok<T>(val value: T) : Reply<T>
+    data class No(val why: Message) : Reply<Nothing>
+    data object Offline : Reply<Nothing>
+    data object SignedOut : Reply<Nothing>
+}
+
 /**
  * The optional account, the same one as on the website. People sign in on the app's own screens (InAppSignIn), and [adopt] then gets this
  * phone a key of its own. The website is the way out for accounts those screens cannot handle: the app opens /connect there with the hash of a
@@ -64,7 +72,7 @@ sealed interface OpinionResult {
  * code for a key (PKCE, RFC 7636 and 8252). Nothing here runs unless asked for.
  */
 @Singleton
-class AccountRepository @Inject constructor(internal val store: AccountStore, private val api: ApiProvider) {
+class AccountRepository @Inject constructor(internal val store: AccountStore, internal val api: ApiProvider) {
     private val busy = MutableStateFlow(false); private val error = MutableStateFlow<AccountError?>(null); private val stale = MutableStateFlow(false)
     val state: Flow<AccountState> = combine(store.account, busy, error, stale) { a, b, e, o -> AccountState(a.member.takeIf { a.key.isNotEmpty() }, b, e, a.updatedAt, o) }
     private val version = BuildConfig.VERSION_NAME.substringBefore('-')
@@ -116,6 +124,23 @@ class AccountRepository @Inject constructor(internal val store: AccountStore, pr
         val key = store.account.first().key; store.update { SavedAccount() }; error.value = null
         if (key.isNotEmpty()) try { api.site(site).signOut(version, "Bearer $key") } catch (_: IOException) { } catch (_: HttpException) { } catch (_: SerializationException) { }
     }
+    /** The page for managing the account. Nothing of it is stored on the phone. */
+    suspend fun mine(site: String = BuildConfig.SITE_URL): Reply<MyAccount> = ask { api.slowSite(site).mine(version, it) }
+    suspend fun plan(b: PlanRequest, site: String = BuildConfig.SITE_URL): Reply<PlanAnswer> = ask { api.slowSite(site).plan(version, it, b) }
+    /** A new username or password, signing out other phones, or deleting the account. After deleting, this phone is signed out as well. */
+    suspend fun manage(b: AccountChange, site: String = BuildConfig.SITE_URL): Reply<Message> {
+        val r = ask { api.slowSite(site).change(version, it, b) }
+        if (r is Reply.Ok && b.what == "delete") { store.update { SavedAccount() }; error.value = null }
+        return r
+    }
+    private suspend fun <T> ask(f: suspend (String) -> T): Reply<T> {
+        val key = store.account.first().key.ifEmpty { return Reply.SignedOut }
+        return try { Reply.Ok(f("Bearer $key")) }
+            catch (e: HttpException) { if (e.code() == 401) { expired(key); Reply.SignedOut } else Reply.No(words(e)) }
+            catch (_: IOException) { Reply.Offline } catch (_: SerializationException) { Reply.Offline }
+    }
+    private fun words(e: HttpException) = try { EngineJson.decodeFromString(Message.serializer(), e.response()?.errorBody()?.string().orEmpty()) } catch (_: SerializationException) { Message() } catch (_: IOException) { Message() }
+
     private suspend fun expired(key: String) { store.update { if (it.key == key) SavedAccount() else it }; error.value = AccountError.SIGNED_OUT }
 
     /** Sends one item to scam.ai through the website. Only ever called from the button that says so. */

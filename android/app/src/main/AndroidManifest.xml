@@ -92,6 +92,8 @@
         <service android:name=".guard.UpdateMessages" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
+        <!-- Lets Stripe's card form offer Google Pay. Nothing is asked of Google before that form is open. -->
+        <meta-data android:name="com.google.android.gms.wallet.api.enabled" android:value="true" />
         <service android:name="androidx.appcompat.app.AppLocalesMetadataHolderService" android:enabled="false" android:exported="false">
             <meta-data android:name="autoStoreLocales" android:value="true" />
         </service>

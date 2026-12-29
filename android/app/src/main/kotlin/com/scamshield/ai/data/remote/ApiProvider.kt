@@ -1,5 +1,6 @@
 package com.scamshield.ai.data.remote
 
+import com.scamshield.ai.BuildConfig
 import com.scamshield.engine.EngineJson
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,8 +32,11 @@ class ApiProvider @Inject constructor() {
     fun scans(url: String): ScamShieldApi = cache.getOrPut("s:$url") { build(url, patient).create(ScamShieldApi::class.java) }
     fun plain(url: String): ScamShieldApi = cache.getOrPut("p:$url") { build(url, quick).create(ScamShieldApi::class.java) }
     val bnm: BnmApi by lazy { build("https://api.bnm.gov.my/", quick.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()).create(BnmApi::class.java) }
-    fun site(url: String): SiteApi = build(url, quick).create(SiteApi::class.java)
+    /** Only the emulator tests set this, to put a stand-in where the website would be. The app that people install ignores it. */
+    internal var standIn: String? = null
+    private fun at(url: String) = if (BuildConfig.DEBUG) standIn ?: url else url
+    fun site(url: String): SiteApi = build(at(url), quick).create(SiteApi::class.java)
     /** A second opinion waits for scam.ai, which may open a page first. The website gives up after a minute. */
-    fun slowSite(url: String): SiteApi = build(url, quick.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()).create(SiteApi::class.java)
+    fun slowSite(url: String): SiteApi = build(at(url), quick.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()).create(SiteApi::class.java)
     private fun build(url: String, c: OkHttpClient) = Retrofit.Builder().baseUrl(url).client(c).addConverterFactory(json).build()
 }
