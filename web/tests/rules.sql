@@ -33,6 +33,9 @@ update scamshield_web.members set plan = 'pro';
 select pg_temp.refused($q$update scamshield_web.members set plan = 'gold'$q$);
 select pg_temp.is('asked today', scamshield_web.asked_today(), 0);
 select pg_temp.refused($q$select scamshield.paid_today()$q$);
+update scamshield_web.members set customer = 'cus_aaaaa';
+select pg_temp.is('found by customer', (select count(*) from scamshield_web.member_of('cus_aaaaa') w where w = 'user_aaaaaaaaaaaa'), 1);
+select pg_temp.is('unknown customer', (select count(*) from scamshield_web.member_of('cus_zzzzz') w where w is not null), 0);
 
 select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
 insert into scamshield_web.members (user_id) values ('user_bbbbbbbbbbbb');

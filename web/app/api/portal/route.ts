@@ -10,7 +10,7 @@ export async function POST(r: Request) {
   if (!userId) return say(401, ...SIGN_IN);
   if (!(await body(r))) return say(400, ...NOT_OURS);
   const m = await member(userId);
-  if (!m.customer || !paymentsOn()) return say(404, "There is no subscription to manage.", "Tiada langganan untuk diurus.");
+  if (!m.customer || !paymentsOn(userId)) return say(404, "There is no subscription to manage.", "Tiada langganan untuk diurus.");
   try {
     return NextResponse.json({ url: (await stripe().billingPortal.sessions.create({ customer: m.customer, return_url: `${process.env.SITE_URL}/account` })).url });
   } catch (e) {

@@ -83,22 +83,21 @@ export async function activity(userId: string, show: number): Promise<Activity> 
 }
 export const setCustomer = (userId: string, customer: string) => asMember(userId, (q) => [
   q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`update scamshield_web.members set customer = ${customer} where user_id = ${userId}`]);
-export async function setPlan(userId: string, s: { plan: Plan; status: string; customer: string; subscription: string; paidUntil: Date | null; endsAtPeriod: boolean }): Promise<Member["plan"]> {
-  const [, before] = await asMember(userId, (q) => [
-    q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`,
-    q`select plan from scamshield_web.members where user_id = ${userId}`,
+/** Saves what Stripe says and returns the plan there was before. The row is locked first, so that two events at once cannot both think they made the change. */
+export async function setPlan(userId: string, s: { plan: Plan; status: string; customer: string | null; subscription: string | null; paidUntil: Date | null; endsAtPeriod: boolean }): Promise<Member["plan"]> {
+  const [before] = await asMember(userId, (q) => [
+    q`select plan from scamshield_web.members where user_id = ${userId} for update`,
     q`update scamshield_web.members set plan = ${s.plan}, status = ${s.status}, customer = ${s.customer}, subscription = ${s.subscription}, paid_until = ${s.paidUntil?.toISOString() ?? null}, ends_at_period = ${s.endsAtPeriod} where user_id = ${userId}`]);
   return before[0]?.plan ?? "free";
 }
+export async function memberOf(customer: string): Promise<string | null> { return (await sql()`select scamshield_web.member_of(${customer}) who`)[0].who; }
 export const forget = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.members where user_id = ${userId}`]);
 export async function addFeedback(f: { kind: string; level: string; score: number; category: string; answer: string; model: string }): Promise<void> {
   await sql()`insert into scamshield_web.feedback (kind, level, score, category, answer, model) values (${f.kind}, ${f.level}, ${f.score}, ${f.category}, ${f.answer}, ${f.model})`;
 }
-/** False when this Stripe event was already handled. */
-export async function firstTime(id: string): Promise<boolean> {
-  return (await sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing returning id`).length > 0;
-}
-export const undoEvent = (id: string) => sql()`delete from scamshield_web.stripe_events where id = ${id}`;
+/** Stripe events that are already dealt with. */
+export const seenEvent = async (id: string) => (await sql()`select 1 from scamshield_web.stripe_events where id = ${id}`).length > 0;
+export const markEvent = (id: string) => sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing`;
 /** Everything in one Malaysian month, for the report. [month] is the first day, such as 2026-12-01. */
 export async function monthOf(userId: string, month: string): Promise<{ checks: Omit<Recent, "what">[]; before: { n: number; risky: number }; opinions: { asked: number; answered: number }; months: string[] }> {
   const [checks, [before], [op], months] = await asMember(userId, (q) => [

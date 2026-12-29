@@ -3,7 +3,7 @@ import Link from "next/link";
 import { T } from "@/components/lang";
 import { PlanButton } from "@/components/plan-button";
 import { DAYS, NAME, OPINIONS, type Plan, PRICE } from "@/lib/plans";
-import { isTest, paymentsOn } from "@/lib/stripe";
+import { paymentsOn } from "@/lib/on";
 
 export const metadata: Metadata = { title: "Plans", description: "Checking is free. Plus and Pro add second opinions, priority, history and reports." };
 export const revalidate = 300;
@@ -20,8 +20,7 @@ export default function Plans() {
     <section className="page"><div className="wrap">
       <h1><T en="Checking is free. It always will be." ms="Semakan adalah percuma, sekarang dan selamanya." /></h1>
       <p className="intro"><T en="You never have to pay to find out whether a message looks like a scam. Plus and Pro pay for more second opinions, which cost us money each time." ms="Anda tidak perlu membayar untuk mengetahui sama ada sesuatu mesej kelihatan seperti penipuan. Bayaran Plus dan Pro menampung lebih banyak pendapat kedua, kerana kami perlu membayar bagi setiap satu." /></p>
-      {open ? isTest() && <p className="notice"><T en="Payments are in test mode. No real card is charged." ms="Pembayaran kini dalam mod ujian. Tiada kad sebenar akan dicaj." /></p>
-        : <p className="notice"><T en="Plus and Pro are not on sale yet. Until they are, everyone with a free account can try the full history, the detailed analysis and the reports. Second opinions stay at 3 a month." ms="Plus dan Pro belum dijual. Sehingga dijual, semua orang yang mempunyai akaun percuma boleh mencuba sejarah penuh, analisis terperinci dan laporan. Pendapat kedua kekal 3 sebulan." /></p>}
+      {!open && <p className="notice"><T en="Plus and Pro are not on sale yet. Until they are, everyone with a free account can try the full history, the detailed analysis and the reports. Second opinions stay at 3 a month." ms="Plus dan Pro belum dijual. Sehingga dijual, semua orang yang mempunyai akaun percuma boleh mencuba sejarah penuh, analisis terperinci dan laporan. Pendapat kedua kekal 3 sebulan." /></p>}
       <div className="plans">
         {(["free", "plus", "pro"] as const).map((p) => <div key={p} className={p}>
           <h2>{p === "free" ? <T en="Free" ms="Percuma" /> : NAME[p]}</h2><p className="price"><b>{PRICE[p]}</b> {p !== "free" && <T en="a month" ms="sebulan" />}</p>

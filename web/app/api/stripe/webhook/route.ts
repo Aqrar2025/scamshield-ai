@@ -1,30 +1,48 @@
-import { firstTime, undoEvent } from "@/lib/db";
-import { mailMember } from "@/lib/mail";
-import { paymentsOn, stripe, sync } from "@/lib/stripe";
+import type Stripe from "stripe";
+import { markEvent, seenEvent } from "@/lib/db";
+import { mailMember, mailOwner } from "@/lib/mail";
+import { endPlanPaidBy, idOf, stripe, stripeReady, sync } from "@/lib/stripe";
 
-/** Stripe tells us here when a plan starts, changes or ends. Only messages signed by Stripe are believed. */
+/** Handles one event. Doing it twice changes nothing: the plan is read from Stripe again, and each email carries the event's number so that it is sent once. */
+async function handle(e: Stripe.Event) {
+  let customer: string | null = null;
+  switch (e.type) {
+    case "customer.subscription.created": case "customer.subscription.updated": case "customer.subscription.deleted":
+    case "checkout.session.completed": case "checkout.session.async_payment_succeeded":
+    case "invoice.paid": case "invoice.payment_failed":
+      customer = idOf(e.data.object.customer); break;
+    case "charge.refunded":
+      if (e.data.object.refunded) customer = await endPlanPaidBy(e.data.object, true);   // part of a payment given back leaves the plan on
+      break;
+    case "charge.dispute.created": case "radar.early_fraud_warning.created":
+      customer = await endPlanPaidBy(e.data.object, false);
+      await mailOwner(e.type === "charge.dispute.created" ? "dispute" : "fraud", e.id);
+  }
+  const s = customer ? await sync(customer) : null;
+  if (!s) return;
+  if (s.before !== s.now) return void await mailMember(s.userId, s.now === "free" ? "ended" : "started", e.id, null, s.now === "free" ? s.before : s.now);
+  if (s.now === "free") return;
+  if (e.type === "invoice.payment_failed") await mailMember(s.userId, "failed", e.id, null, s.now);
+  const was = e.type === "customer.subscription.updated" ? e.data.previous_attributes ?? {} : {};
+  if (s.ending && ("cancel_at_period_end" in was || "cancel_at" in was)) await mailMember(s.userId, "ending", e.id, null, s.now);
+}
+
+/** Stripe tells us here when a plan starts, changes or ends, and when a payment is refunded or disputed. Only messages signed by Stripe are believed. */
 export async function POST(r: Request) {
-  if (!paymentsOn()) return new Response("Payments are off", { status: 503 });
-  let e;
+  if (!stripeReady()) return new Response("Payments are off", { status: 503 });
+  let e: Stripe.Event;
   try {
     e = stripe().webhooks.constructEvent(await r.text(), r.headers.get("stripe-signature") ?? "", process.env.STRIPE_WEBHOOK_SECRET!);
   } catch {
     return new Response("Bad signature", { status: 400 });
   }
-  if (!(await firstTime(e.id))) return new Response("Seen before");
   try {
-    if (e.type === "customer.subscription.created" || e.type === "customer.subscription.updated" || e.type === "customer.subscription.deleted") {
-      const s = await sync(e.data.object.id);
-      if (s && s.before !== s.now) await mailMember(s.userId, s.now === "free" ? "ended" : "started", e.id, null, s.now === "free" ? s.before : s.now);
-      else if (s && s.now !== "free" && s.ending && e.type === "customer.subscription.updated" && ("cancel_at_period_end" in (e.data.previous_attributes ?? {}) || "cancel_at" in (e.data.previous_attributes ?? {}))) await mailMember(s.userId, "ending", e.id, null, s.now);
-    } else if (e.type === "invoice.payment_failed") {
-      const of = e.data.object.parent?.subscription_details?.subscription, s = of ? await sync(typeof of === "string" ? of : of.id) : null;
-      if (s && s.now !== "free") await mailMember(s.userId, "failed", e.id, null, s.now);
-    }
+    if (await seenEvent(e.id)) return new Response("Seen before");
+    await handle(e);
+    await markEvent(e.id);   // only once it is done, so that a try that broke off is tried again
     return new Response("OK");
   } catch (x) {
     console.error("Webhook failed:", e.type, (x as Error).name);
-    await undoEvent(e.id).catch(() => {});   // so that Stripe's next try is not ignored
     return new Response("Try again", { status: 500 });
   }
 }

@@ -12,7 +12,7 @@ export async function GET(r: Request) {
   if (!userId) return say(401, ...SIGN_IN);
   if (!MONTH.test(month)) return say(400, "Choose a month.", "Pilih bulan.");
   try {
-    if (!can((await member(userId)).plan, paymentsOn()).reports) return say(402, "Reports are part of Pro.", "Laporan adalah sebahagian daripada Pro.");
+    if (!can((await member(userId)).plan, paymentsOn(userId)).reports) return say(402, "Reports are part of Pro.", "Laporan adalah sebahagian daripada Pro.");
     return new Response(csv((await monthOf(userId, `${month}-01`)).checks, names), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="scamshield-${month}.csv"`, "Cache-Control": "no-store" } });
   } catch { return say(503, "That did not work. Please try again.", "Tidak berjaya. Sila cuba lagi."); }
 }

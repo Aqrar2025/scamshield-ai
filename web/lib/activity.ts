@@ -7,7 +7,7 @@ import { paymentsOn } from "./on";
 
 /** Everything the dashboard shows, straight from the database. The website and the app both ask for this, so they can never disagree. */
 export async function dashboard(userId: string) {
-  const m = await member(userId), limit = OPINIONS[m.plan], may = can(m.plan, paymentsOn()), a = await read(userId, may.days);
+  const m = await member(userId), limit = OPINIONS[m.plan], may = can(m.plan, paymentsOn(userId)), a = await read(userId, may.days);
   // [plus] is what older versions of the app know: any paid plan.
   return { plan: m.plan, plus: m.plan !== "free", may, left: Math.max(limit - m.used, 0), limit, ...a };
 }
@@ -34,6 +34,6 @@ export async function change(userId: string, source: Source, b: Record<string, u
     // Nothing is kept for someone who has not said yes, whatever was sent.
     const add = sync && Array.isArray(b.add) ? [...new Map(b.add.slice(0, 50).map(clean).filter((c) => c !== null).map((c) => [c.id, c])).values()] : [];
     if (add.length) await addChecks(userId, source, add);
-    return NextResponse.json({ sync, added: add.length, detailed: can(m.plan, paymentsOn()).detailed }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ sync, added: add.length, detailed: can(m.plan, paymentsOn(userId)).detailed }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) { console.error("Activity not saved:", (e as { code?: string }).code ?? (e as Error).name); return say(503, "That was not saved. Please try again.", "Tidak dapat disimpan. Sila cuba lagi."); }
 }

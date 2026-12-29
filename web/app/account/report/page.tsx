@@ -10,5 +10,5 @@ export const metadata: Metadata = { title: "Monthly report", robots: { index: fa
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { userId } = await auth.protect(), asked = (await searchParams).month ?? "", month = MONTH.test(asked) ? asked : thisMonth(), m = await member(userId);
-  return <ReportView r={can(m.plan, paymentsOn()).reports ? summarise(month, await monthOf(userId, `${month}-01`)) : null} trial={m.plan !== "pro"} made={new Date().toISOString()} />;
+  return <ReportView r={can(m.plan, paymentsOn(userId)).reports ? summarise(month, await monthOf(userId, `${month}-01`)) : null} trial={m.plan !== "pro"} made={new Date().toISOString()} />;
 }

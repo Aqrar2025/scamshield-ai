@@ -78,14 +78,35 @@ The buttons under a result write to `scamshield_web.feedback`: kind, score, leve
 
 The shield, robot, skyline and other pictures are drawn by the code in `design/`. The Design workflow on GitHub draws them again and keeps them as the `art` file of its run. Copy them from there into `web/public/art` and the app's resources.
 
-## Turning payments on
+## Payments
 
-1. In Stripe, create two products with a monthly price each: **ScamShield Plus**, RM14.90, lookup key `scamshield_plus_monthly`, and **ScamShield Pro**, RM29.90, lookup key `scamshield_pro_monthly`.
-2. Add a webhook to `https://<the site>/api/stripe/webhook` for `customer.subscription.created`, `.updated`, `.deleted` and `invoice.payment_failed`.
-3. Turn on the customer portal, with cancelling at the end of the period and switching between those two prices. Members change plans there, so that nobody ends up with two subscriptions.
-4. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel, then redeploy. The plans page says so while the keys are test keys.
+Stripe hosts the payment page and the page for changing a plan, so card numbers never reach this site. `lib/stripe.ts` reads the plan from Stripe each time something happens and copies it to Neon, instead of trusting what an event says.
 
-Change the price in both Stripe and `web/lib/plans.ts`. Turning payments on also ends the trial described below.
+The products, prices and customer portal exist in the Stripe sandbox, made in December 2026:
+
+| | Product | Price | Lookup key |
+|---|---|---|---|
+| Plus | `scamshield_plus` | RM14.90 a month | `scamshield_plus_monthly` |
+| Pro | `scamshield_pro` | RM29.90 a month | `scamshield_pro_monthly` |
+
+The portal lets members see receipts, change their card, cancel at the end of the month, and switch between the two prices. Moving up is charged for the difference at once. Moving down happens at the end of the month.
+
+What ends a plan early: a full refund of the newest payment, a dispute, or a fraud warning from the bank. The last two also email `CONTACT_EMAIL`. A partial refund, or one for an old month, leaves the plan on. Nothing is ever refunded by the site itself.
+
+### Testing with the sandbox
+
+1. Apply `neon/migrations/006_payments.sql`.
+2. In the sandbox, add a webhook to `https://<the site>/api/stripe/webhook` for these ten events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
+3. Create a key that can only do what the site needs. Write: Customers, Checkout Sessions, Subscriptions, Customer portal. Read: Prices, Invoices, Charges.
+4. In Vercel set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, both as sensitive, and `STRIPE_TESTERS` to the Clerk user IDs that may buy. Redeploy.
+
+With test keys, only the testers can buy, from buttons on their account page. Everyone else still sees that the plans are not on sale, because a test card costs nothing.
+
+### Going live
+
+Do the same in the live account: both products and prices with the same lookup keys, the portal, the webhook and a new key. Put the live key and live webhook secret in Vercel and redeploy. That opens the plans to everyone and ends the trial described above. Plans bought in the sandbox end by themselves the next time that member buys, but cancel them first to be tidy.
+
+Change a price in both Stripe and `web/lib/plans.ts`.
 
 ## Before real customers
 
