@@ -26,6 +26,7 @@ export async function POST(r: Request) {
     if (has === plan) return say(409, `You already have ${NAME[plan]}.`, `Anda sudah ada ${NAME[plan]}.`);
     // A second subscription would charge twice. Stripe's own page switches the one there is.
     if (has !== "free" || s?.open) return say(409, "Change your plan on your account page.", "Tukar pelan anda di halaman akaun.");
+    const price = await priceId(plan);   // before a customer is made, so that keys from the wrong Stripe account leave nothing behind
     let customer = s?.customer ?? null;
     if (customer) await closeOpen(customer);
     else {
@@ -33,10 +34,10 @@ export async function POST(r: Request) {
       customer = (await stripe().customers.create({ email, metadata: { user_id: userId } }, { idempotencyKey: `customer-${userId}-${m.customer ?? "first"}` })).id;
       await setCustomer(userId, customer);
     }
-    const page = await stripe().checkout.sessions.create({ mode: "subscription", ui_mode: "hosted_page", origin_context: "web", integration_identifier: "hosted_web_0001", customer, line_items: [{ price: await priceId(plan), quantity: 1 }], client_reference_id: userId, subscription_data: { billing_mode: { type: "flexible" }, metadata: { user_id: userId } }, success_url: `${site}/account?paid=1`, cancel_url: `${site}/plans` });
+    const page = await stripe().checkout.sessions.create({ mode: "subscription", ui_mode: "hosted_page", origin_context: "web", integration_identifier: "hosted_web_0001", customer, line_items: [{ price, quantity: 1 }], client_reference_id: userId, subscription_data: { billing_mode: { type: "flexible" }, metadata: { user_id: userId } }, success_url: `${site}/account?paid=1`, cancel_url: `${site}/plans` });
     return NextResponse.json({ url: page.url });
   } catch (e) {
-    console.error("Checkout failed:", (e as Error).name);
+    console.error("Checkout failed:", (e as Error).name, (e as { code?: string }).code ?? "");
     return say(502, "Stripe did not answer. You have not been charged.", "Stripe tidak menjawab. Anda tidak dicaj.");
   }
 }
