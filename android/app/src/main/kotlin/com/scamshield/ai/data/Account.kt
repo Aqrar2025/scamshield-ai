@@ -58,9 +58,10 @@ sealed interface OpinionResult {
 }
 
 /**
- * The optional account, the same one as on the website. The password is only ever typed on the website, in the person's own browser.
- * The app opens /connect there with the hash of a fresh secret. After a "yes", the website sends a one-time code to the app's own link,
- * and only the app that still has the secret can swap the code for a key (PKCE, RFC 7636 and 8252). Nothing here runs unless asked for.
+ * The optional account, the same one as on the website. People sign in on the app's own screens (InAppSignIn), and [adopt] then gets this
+ * phone a key of its own. The website is the way out for accounts those screens cannot handle: the app opens /connect there with the hash of a
+ * fresh secret. After a "yes", the website sends a one-time code to the app's own link, and only the app that still has the secret can swap the
+ * code for a key (PKCE, RFC 7636 and 8252). Nothing here runs unless asked for.
  */
 @Singleton
 class AccountRepository @Inject constructor(internal val store: AccountStore, private val api: ApiProvider) {
@@ -84,6 +85,13 @@ class AccountRepository @Inject constructor(internal val store: AccountStore, pr
         try { api.site(site).token(version, TokenRequest(code, a.verifier)).let { t -> store.update { it.copy(key = t.key, member = t.member) }; error.value = null } }
         catch (_: IOException) { error.value = AccountError.OFFLINE } catch (e: HttpException) { error.value = if (e.code() >= 500) AccountError.OFFLINE else AccountError.EXPIRED } catch (_: SerializationException) { error.value = AccountError.OFFLINE }
         finally { busy.value = false }
+    }
+
+    /** Swaps a sign-in that Clerk has just accepted for this phone's own key, in the same two steps as through the browser. Failures go to the caller. */
+    suspend fun adopt(session: String, site: String = BuildConfig.SITE_URL) {
+        val v = secret(); val s = api.site(site)
+        val t = s.token(version, TokenRequest(s.connect(version, "Bearer $session", ConnectRequest(challenge(v))).code, v))
+        store.update { SavedAccount(t.key, t.member) }; error.value = null
     }
 
     /** Fetches the plan and what is left this month. Without internet the last known values stay. */

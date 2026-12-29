@@ -32,4 +32,15 @@ class HostedServerTest {
             try { f(); fail("a stranger got in") } catch (e: retrofit2.HttpException) { assertEquals(401, e.code()) }
         assertEquals("Signed out.", site.signOut(v, "Bearer $no").message)
     }
+    /** The app's own sign-in requests against the real Clerk, up to where an account would be needed. Nothing is created. */
+    @Test fun clerkAnswersTheAppsOwnSignIn() = runBlocking {
+        assumeTrue(System.getenv("HOSTED_TEST") == "1")
+        val api = ApiProvider(); val s = com.scamshield.ai.data.InAppSignIn(api, com.scamshield.ai.data.AccountRepository(FakeAccounts(), api)); val nobody = "nobody-${UUID.randomUUID()}@example.com"
+        assertTrue(s.googleClient()!!.endsWith(".apps.googleusercontent.com")); assertNull(s.state.value.error)
+        s.password(nobody, "three random words"); assertEquals(com.scamshield.ai.data.SignInError.NO_ACCOUNT, s.state.value.error)
+        s.forgot(nobody); assertEquals(com.scamshield.ai.data.SignInError.NO_ACCOUNT, s.state.value.error)
+        s.google("not-a-google-token"); assertNotNull(s.state.value.error); assertNotEquals(com.scamshield.ai.data.SignInError.OFFLINE, s.state.value.error)
+        // A session that Clerk never gave out gets no code.
+        try { api.site(BuildConfig.SITE_URL).connect("3.3.0", "Bearer a.b.c", com.scamshield.ai.data.remote.ConnectRequest(com.scamshield.ai.data.AccountRepository.challenge("x"))); fail("a stranger got in") } catch (e: retrofit2.HttpException) { assertEquals(401, e.code()) }
+    }
 }

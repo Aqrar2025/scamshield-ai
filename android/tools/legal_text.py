@@ -32,7 +32,7 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 # Penghargaan
 
 Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute dan Figtree oleh Erik Kennedy (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 6, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+TERMS = ("""Version 7, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -88,7 +88,7 @@ If these terms change in a way that matters, the app shows the new version and a
 
 # 14. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 6, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 7, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -145,7 +145,7 @@ Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi bahar
 # 14. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 6, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 7, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
@@ -175,7 +175,7 @@ The public domain registry is asked how old a website's name is. It sees the nam
 
 # If you sign in
 
-An account is optional, and it is the same one as on the ScamShield website. When you tap "Sign in", your browser opens the website, and you sign in there with Clerk, the company that runs our sign-in, or with Google. The app never sees your password. After you say yes on the website, the app receives your name, email address, plan and how many second opinions are left, and a key that keeps this phone signed in. They are stored encrypted on the phone. The website keeps a scrambled copy of the key and the date.
+An account is optional, and it is the same one as on the ScamShield website. You sign in on the app's own screen. Your email address or username, your password and any code go straight from your phone, encrypted and through our website's address, to Clerk, the company that runs our sign-in. The app does not store or log your password. If you choose Google, Android shows Google's own account picker, and Google tells Clerk which account you picked. A few accounts have to sign in on the website instead. After that the app receives your name, email address, plan and how many second opinions are left, and a key that keeps this phone signed in. They are stored encrypted on the phone. The website keeps a scrambled copy of the key and the date.
 
 If you press "Ask scam.ai" under a result, the item you checked, its type, your country setting and your app language go to the website, which passes them to the ScamShield server and to scam.ai as described above. The website counts it and keeps the date, the type of item, the score and the type of scam in your account history, never the item itself.
 
@@ -217,7 +217,7 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 6, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 7, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
@@ -247,7 +247,7 @@ Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
 
 # Jika anda log masuk
 
-Akaun adalah pilihan anda, dan ia akaun yang sama dengan laman web ScamShield. Apabila anda mengetik "Log masuk", pelayar anda membuka laman web itu, dan anda log masuk di situ melalui Clerk, syarikat yang mengendalikan log masuk kami, atau melalui Google. Aplikasi tidak pernah melihat kata laluan anda. Selepas anda menekan Ya di laman web, aplikasi menerima nama, alamat e-mel, pelan dan baki pendapat kedua anda, serta satu kunci yang mengekalkan log masuk di telefon ini. Semuanya disimpan dalam bentuk yang disulitkan di telefon. Laman web menyimpan salinan kunci itu dalam bentuk yang telah dikodkan, dan tarikhnya.
+Akaun adalah pilihan anda, dan ia akaun yang sama dengan laman web ScamShield. Anda log masuk pada skrin aplikasi ini sendiri. Alamat e-mel atau nama pengguna, kata laluan dan sebarang kod anda dihantar terus dari telefon anda, dalam bentuk yang disulitkan dan melalui alamat laman web kami, kepada Clerk, syarikat yang mengendalikan log masuk kami. Aplikasi ini tidak menyimpan atau merekod kata laluan anda. Jika anda memilih Google, Android memaparkan pemilih akaun Google sendiri, dan Google memberitahu Clerk akaun yang anda pilih. Sebilangan kecil akaun perlu log masuk di laman web. Selepas itu, aplikasi menerima nama, alamat e-mel, pelan dan baki pendapat kedua anda, serta satu kunci yang mengekalkan log masuk di telefon ini. Semuanya disimpan dalam bentuk yang disulitkan di telefon. Laman web menyimpan salinan kunci itu dalam bentuk yang telah dikodkan, dan tarikhnya.
 
 Jika anda menekan "Tanya scam.ai" di bawah keputusan, perkara yang anda semak, jenisnya, tetapan negara dan bahasa aplikasi anda dihantar ke laman web, yang menyerahkannya kepada pelayan ScamShield dan scam.ai seperti yang diterangkan di atas. Laman web mengiranya dan menyimpan tarikh, jenis perkara, skor dan jenis penipuan dalam sejarah akaun anda, bukan perkara itu sendiri.
 

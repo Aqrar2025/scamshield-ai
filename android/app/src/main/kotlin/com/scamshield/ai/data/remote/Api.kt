@@ -19,6 +19,8 @@ import retrofit2.http.Url
 @Serializable data class ForgetRequest(@SerialName("install_id") val installId: String)
 /** An answer to "Was this right?". There is no field for what was checked. */
 @Serializable data class FeedbackRequest(val kind: String, val level: String, val score: Int, val category: String, val model: String, val answer: String)
+@Serializable data class ConnectRequest(val challenge: String)
+@Serializable data class ConnectResponse(val code: String)
 @Serializable data class TokenRequest(val code: String, val verifier: String)
 @Serializable data class TokenResponse(val key: String, val member: Member)
 /** What the app shows about an account. The key is never part of it. */
@@ -47,6 +49,7 @@ interface BnmApi { @GET suspend fun alerts(@Url url: String, @Header("Accept") a
 /** The ScamShield website: the answers to "Was this right?", and the optional account (web/lib/phone.ts). */
 interface SiteApi {
     @POST("api/feedback") suspend fun feedback(@Header("X-ScamShield-App") version: String, @Body body: FeedbackRequest): Message
+    @POST("api/connect") suspend fun connect(@Header("X-ScamShield-App") version: String, @Header("Authorization") session: String, @Body body: ConnectRequest): ConnectResponse
     @POST("api/app/token") suspend fun token(@Header("X-ScamShield-App") version: String, @Body body: TokenRequest): TokenResponse
     @GET("api/app/me") suspend fun me(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): Member
     @POST("api/app/opinion") suspend fun opinion(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: OpinionRequest): OpinionResponse

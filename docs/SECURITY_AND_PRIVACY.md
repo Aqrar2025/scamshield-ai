@@ -9,7 +9,7 @@
 | Message notifications | Checked in memory if allowed. Kept, encrypted, for 7 days only when flagged | Never sent |
 | ID for update notices | Made by Google Firebase after the terms are accepted. Deleted when switched off | Google, with the app and Android version. The ScamShield server never gets it |
 | Apps and settings seen by live protection | Kept in memory. Warnings kept for 7 days | Never sent |
-| Optional account | Name, address, plan and this phone's key, encrypted. No password | The website holds hashes of the key. Sign-in is on the website, in the browser (docs/WEBSITE.md) |
+| Optional account | Name, address, plan and this phone's key, encrypted. The password is typed in the app, sent once to Clerk and never stored or logged | The website holds hashes of the key and passes sign-in requests on to Clerk (docs/WEBSITE.md) |
 | Item for a second opinion | Sent only on pressing "Ask scam.ai" | Passed to scam.ai, never stored. Date, type and score are kept in the account |
 | Reports | Encrypted | Encrypted, matched by keyed hash, no name or account, deleted on request or after 365 days |
 

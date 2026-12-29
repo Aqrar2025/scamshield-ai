@@ -180,7 +180,7 @@ private fun Group(title: Int, sub: Int?, items: List<Indicator>, icon: androidx.
 }
 
 @Composable
-private fun Done(text: String, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().padding(top = 14.dp).clip(MaterialTheme.shapes.medium).background(shield.cyan.copy(alpha = .13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { SuccessCheck(22.dp); Spacer(Modifier.width(10.dp)); Text(text, style = MaterialTheme.typography.bodyMedium) }
+fun Done(text: String, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidth().padding(top = 14.dp).clip(MaterialTheme.shapes.medium).background(shield.cyan.copy(alpha = .13f)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) { SuccessCheck(22.dp); Spacer(Modifier.width(10.dp)); Text(text, style = MaterialTheme.typography.bodyMedium) }
 
 /** The same question as on the website. Nothing leaves the phone until a button is pressed, and the text above it says what does. */
 @OptIn(ExperimentalLayoutApi::class)

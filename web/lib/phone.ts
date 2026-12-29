@@ -5,8 +5,8 @@ import { appCode, appEnd, appMember, appStart, endPhones, member } from "./db";
 import { fromApp } from "./http";
 import { OPINIONS } from "./plans";
 
-// How the Android app signs in. The person signs in here, in their own browser, and says yes. The app gets a code through its own link,
-// and swaps it for a key together with a secret only that phone knows (PKCE). We keep hashes of codes and keys, never the values.
+// How the Android app signs in. The person signs in on the app's own screens, and the app shows us the session Clerk gave it. Or they sign in
+// here, in their own browser, and say yes, and the app gets a code through its own link. Either way the app gets a one-time code and swaps it for a key together with a secret only that phone knows (PKCE). We keep hashes of codes and keys, never the values.
 const hash = (v: string) => createHash("sha256").update(v).digest("hex");
 const secret = () => randomBytes(32).toString("base64url");
 export const SHAPE = /^[A-Za-z0-9_-]{43}$/;

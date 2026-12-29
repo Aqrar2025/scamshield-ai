@@ -4,11 +4,11 @@ import { endPhones, take } from "@/lib/db";
 import { body, NOT_OURS, say, SIGN_IN } from "@/lib/http";
 import { makeCode, SHAPE } from "@/lib/phone";
 
-/** Makes the one-time code after the person pressed "Yes" on /connect. */
+/** Makes the one-time code: after the person pressed "Yes" on /connect, or for the app itself when they signed in on its own screens. */
 export async function POST(r: Request) {
   const { userId } = await auth();
   if (!userId) return say(401, ...SIGN_IN);
-  const c = (await body(r, 500))?.challenge;
+  const c = (await body(r, 500, true))?.challenge;
   if (typeof c !== "string" || !SHAPE.test(c)) return say(400, ...NOT_OURS);
   if (!(await take("g", userId, 10, 3600))) return say(429, "Too many tries. Please wait an hour.", "Terlalu banyak cubaan. Sila tunggu sejam.");
   try { return NextResponse.json({ code: await makeCode(userId, c) }, { headers: { "Cache-Control": "no-store" } }); }

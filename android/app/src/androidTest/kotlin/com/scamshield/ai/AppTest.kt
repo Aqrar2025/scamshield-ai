@@ -124,6 +124,14 @@ class AppTest {
         await(hasTestTag("scan_now")); c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("sign_out")); c.onNodeWithTag("sign_out").performScrollTo().performClick(); await(hasTestTag("sign_in")); assertEquals("", saved().key); back()
         quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_sign_in").performScrollTo().assertIsDisplayed(); assertFalse(has("opinion_ask"))
     }
+    /** The form belongs to the app and never leaves it. This emulator has no internet, so it stops where Clerk would answer. */
+    @Test fun g2b_signInFormIsInsideTheApp() {
+        home(); c.onNodeWithTag("account").performClick(); await(hasTestTag("sign_in")); c.onNodeWithTag("sign_in").performScrollTo().performClick(); await(hasText(s(R.string.si_e_empty)))
+        c.onNodeWithTag("who").performScrollTo().performTextInput("aina@example.com"); c.onNodeWithTag("password").performScrollTo().performTextInput("three random words"); assertEquals("•".repeat(18), c.onNodeWithTag("password").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text); shot("43_sign_in")
+        c.onNodeWithTag("sign_in").performScrollTo().performClick(); await(hasText(s(R.string.acc_e_offline)), 40_000); assertEquals(Lifecycle.State.RESUMED, c.activityRule.scenario.state)
+        c.onNodeWithTag("create").performScrollTo().performClick(); await(hasTestTag("create_go")); assertTrue(has("google")); c.onNodeWithTag("create_go").performScrollTo().performClick(); await(hasText(s(R.string.si_e_name))); shot("44_create_account")
+        back(); await(hasTestTag("forgot")); back(); await(hasTestTag("scan_now"))
+    }
     /** "Check for scams" on text selected in another app: it is checked at once, on the phone, with nothing to tap. */
     @Test fun g3_selectedTextIsCheckedAtOnce() {
         home(); val first = c.activity.intent; val pick = android.content.Intent(android.content.Intent.ACTION_PROCESS_TEXT).setType("text/plain")

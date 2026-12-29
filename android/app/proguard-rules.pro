@@ -5,3 +5,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+# Android finds Google's account picker by name
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.playservices.** { *; }

@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.2.0"
+        versionName = "3.3.0"
         // For the file on the website: phones use ARM chips, and the x86 parts are only for emulators. Without them the download is half the size.
         if (System.getenv("PHONES_ONLY") == "1") ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.camera.core); implementation(libs.camera.camera2); implementation(libs.camera.lifecycle); implementation(libs.camera.view)
     implementation(platform(libs.firebase.bom)); implementation(libs.firebase.messaging)
     implementation(libs.mlkit.barcode); implementation(libs.mlkit.text); implementation(libs.biometric)
+    implementation(libs.credentials); implementation(libs.credentials.play); implementation(libs.googleid)
     implementation(libs.retrofit); implementation(libs.retrofit.serialization); implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json); implementation(libs.kotlinx.coroutines.android); implementation(libs.kotlinx.coroutines.play)
 

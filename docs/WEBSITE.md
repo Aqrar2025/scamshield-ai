@@ -28,7 +28,14 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Signing in from the Android app
 
-The account is optional in the app, and it is the same one. The app never shows a password box and holds no Clerk code:
+The account is optional in the app, and it is the same one. From version 3.3.0 people sign in on the app's own screens (`InAppSignIn.kt`):
+
+1. The app sends the email and password, a code, or Google's signed token to Clerk through this site's `/__clerk` address, the way Clerk's own Android library does. Clerk's Native API must stay on for this.
+2. Clerk gives the app a session. The app shows it to `/api/connect` with the hash of a fresh secret, gets a one-time code, and swaps it as in step 3 below. Then it ends the session.
+
+Google's account picker works only when the app is registered with Google: in the same Google Cloud project as the web client, an OAuth client of type Android with the package name `com.scamshield.ai` and the SHA-1 of the release certificate. Until then the Google button uses the website, as below.
+
+Accounts that need something these screens do not have use the website:
 
 1. The app makes a random secret and opens `/connect?c=<its SHA-256>` in the person's browser. The page asks them to sign in first if needed.
 2. They see which account it is and press Yes. `/api/connect` makes a one-time code, valid for two minutes, and the page opens the app's own link, `com.scamshield.ai://signed-in?code=...`.

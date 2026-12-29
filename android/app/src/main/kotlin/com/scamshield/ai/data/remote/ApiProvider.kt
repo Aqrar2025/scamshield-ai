@@ -16,6 +16,8 @@ import javax.inject.Singleton
 class ApiProvider @Inject constructor() {
     private val json = EngineJson.asConverterFactory("application/json".toMediaType())
     private val quick = OkHttpClient.Builder().connectTimeout(8, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+    /** For the sign-in requests, which are not written as an interface. */
+    val http: OkHttpClient get() = quick
     /** The server may open a page in scam.ai's sandbox, which takes time, and a batch holds up to 20 of them. */
     private val patient = quick.newBuilder().readTimeout(240, TimeUnit.SECONDS).build()
     private val cache = ConcurrentHashMap<String, ScamShieldApi>()

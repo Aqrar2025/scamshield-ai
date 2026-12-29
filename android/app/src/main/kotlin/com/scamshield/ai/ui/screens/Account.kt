@@ -3,6 +3,7 @@ package com.scamshield.ai.ui.screens
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import com.scamshield.ai.R
 import com.scamshield.ai.data.AccountError
 import com.scamshield.ai.data.AccountRepository
 import com.scamshield.ai.data.AccountState
+import com.scamshield.ai.data.SignInStep
 import com.scamshield.ai.data.remote.Member
 import com.scamshield.ai.ui.components.*
 import com.scamshield.ai.ui.theme.shield
@@ -52,7 +54,7 @@ class AccountViewModel @Inject constructor(private val account: AccountRepositor
     fun signOut() = viewModelScope.launch { account.signOut() }
 }
 
-/** Opens a page in the person's own browser, on top of the app. False when the phone has no browser. */
+/** Opens a page of the website in the person's own browser, on top of the app. False when the phone has no browser. */
 fun browse(ctx: Context, url: String): Boolean = try { CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(ctx, Uri.parse(url)); true } catch (_: ActivityNotFoundException) { false }
 
 /** The first letter of the name or address, never a picture, which would have to be downloaded. */
@@ -71,24 +73,18 @@ fun AccountButton(vm: AccountViewModel = hiltViewModel(), onClick: () -> Unit) {
 fun leftText(m: Member) = stringResource(R.string.acc_left, m.left, m.limit)
 
 @Composable
-fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel()) {
+fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel(), form: SignInViewModel = hiltViewModel()) {
+    val signIn by form.state.collectAsStateWithLifecycle(); val inside = signIn.step != SignInStep.START; val leave = { if (inside) { form.go(SignInStep.START) } else onBack() }
+    BackHandler(inside, leave)
     val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val lg = lang; var noBrowser by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.refresh() }
-    Page(stringResource(R.string.acc_title), onBack) {
+    Page(stringResource(if (s != null && s?.member == null) signInTitle(signIn.step) else R.string.acc_title), leave) {
         val st = s ?: return@Page
         if (st.member == null) st.error?.let { Notice(stringResource(when (it) { AccountError.EXPIRED -> R.string.acc_e_expired; AccountError.OFFLINE -> R.string.acc_e_offline; AccountError.SIGNED_OUT -> R.string.acc_e_out }), modifier = Modifier.padding(bottom = 14.dp).testTag("account_error"), icon = Icons.Rounded.ErrorOutline) }
         if (noBrowser) Notice(stringResource(R.string.acc_no_browser), modifier = Modifier.padding(bottom = 14.dp), icon = Icons.Rounded.ErrorOutline)
         val m = st.member
         if (m == null) {
-            Art(R.drawable.art_podium, Modifier.align(Alignment.CenterHorizontally).width(210.dp))
-            Text(stringResource(R.string.acc_intro), Modifier.padding(top = 6.dp, bottom = 14.dp), style = MaterialTheme.typography.bodyLarge)
-            Panel(padding = 14.dp) {
-                Row2(Icons.Rounded.TravelExplore, stringResource(R.string.acc_p1), stringResource(R.string.acc_p1b))
-                Row2(Icons.Rounded.Devices, stringResource(R.string.acc_p2), stringResource(R.string.acc_p2b))
-                Row2(Icons.Rounded.Password, stringResource(R.string.acc_p3), stringResource(R.string.acc_p3b, Uri.parse(BuildConfig.SITE_URL).host.orEmpty()))
-            }
-            Spacer(Modifier.height(18.dp))
-            BigButton(stringResource(if (st.busy) R.string.acc_busy else R.string.acc_sign_in_long), { vm.begin(lg) { noBrowser = !browse(ctx, it) } }, Modifier.testTag("sign_in"), Icons.Rounded.OpenInBrowser, busy = st.busy)
+            SignInForm(signIn, form) { vm.begin(lg) { noBrowser = !browse(ctx, it) } }
             return@Page
         }
         Panel { Row(verticalAlignment = Alignment.CenterVertically) { Initial(m, 52.dp); Column(Modifier.padding(start = 14.dp)) {
