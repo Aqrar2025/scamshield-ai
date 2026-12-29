@@ -20,7 +20,7 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Languages
 
-`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. The sign-in screens are the site's own (`components/auth.tsx`, with the picture in `components/auth-art.tsx` and Clerk's error codes in our words in `lib/auth.ts`). Clerk still holds the accounts and checks every password and code. The way back from Google, and the few sign-ins these screens cannot finish, use Clerk's own form. `components/accounts.tsx` gives it its own Malay texts, changed to say "log masuk" like the rest of the site, and they are fetched only when Malay is chosen.
+`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. The sign-in screens are the site's own (`components/auth.tsx`, with the picture in `components/auth-art.tsx` and Clerk's error codes in our words in `lib/auth.ts`). Clerk still holds the accounts and checks every password and code. The way back from Google, and the few sign-ins these screens cannot finish, use Clerk's own form. `components/accounts.tsx` gives that form its Malay texts, changed to say "log masuk" like the rest of the site, and they are fetched only when Malay is chosen.
 
 ## Scam guide, practice and working offline
 

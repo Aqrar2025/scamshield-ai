@@ -158,7 +158,7 @@ main > .together { position: relative; isolation: isolate; overflow: hidden; pad
 @media (max-width: 440px) { .tools > .theme { display: none; } .menu-theme { display: flex; justify-content: space-between; align-items: center; padding: .6rem 0; } .tools { gap: .3rem; } .tools .button { padding-inline: .65rem; font-size: .98rem; } }
 /* Signing in. The picture fills the whole card and the panel covers part of it, so the shield can start in the middle and glide away. */
 .auth { padding-block: clamp(0rem, 4vw, 3rem); overflow-anchor: none; }
-.auth-card { --ease: cubic-bezier(.22, .8, .24, 1); position: relative; container-type: inline-size; overflow: clip; width: min(1040px, 100% - 2.5rem); min-height: 680px; margin-inline: auto; border-radius: 28px; background: #050F38; box-shadow: var(--lift); display: grid; grid-template-columns: 46% 1fr; }
+.auth-card { --ease: cubic-bezier(.22, .8, .24, 1); position: relative; container-type: inline-size; overflow: clip; width: min(1040px, 100% - 2.5rem); min-height: 680px; margin-inline: auto; border-radius: 28px; background: linear-gradient(90deg, #050F38 50%, var(--solid) 50%); box-shadow: var(--lift); display: grid; grid-template-columns: 46% 1fr; }
 .auth-art { position: absolute; inset: 0; overflow: hidden; background: #050F38; transition: background-color .9s; --x: 29cqi; --y: 250px; --z: 1.25; }
 [data-step=up] .auth-art { background: #0A3FD2; --x: 12cqi; --y: 170px; --z: 1.4; } [data-step=code] .auth-art { --x: 23cqi; --y: 280px; --z: 1; } [data-step=new] .auth-art { background: #07206B; --x: 34cqi; --y: 170px; --z: 1.3; }
 .ripple { position: absolute; left: 0; top: 0; height: auto; transform: translate(var(--x), var(--y)) translate(-50%, -48%) scale(var(--z)); transition: transform calc(.75s + var(--i, 0) * .09s) var(--ease) calc(var(--i, 0) * .035s); will-change: transform; }
@@ -180,7 +180,7 @@ main > .together { position: relative; isolation: isolate; overflow: hidden; pad
 .button.wide { width: 100%; margin-top: .6rem; } .auth-or { display: flex; align-items: center; gap: 1rem; margin: .9rem 0 .2rem; color: var(--soft); } .auth-or::before, .auth-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .auth-switch { margin-top: .8rem; text-align: center; } .auth-code { font-size: 1.5rem; letter-spacing: .35em; font-variant-numeric: tabular-nums; } .auth-back { justify-self: center; display: inline-flex; align-items: center; gap: .4rem; } .auth-back .icon { transform: scaleX(-1); }
 @media (max-width: 760px) {
-  .auth { padding-block: 0; } .auth-card { width: 100%; border-radius: 0; min-height: 0; grid-template-columns: 1fr; grid-template-rows: 262px auto; }
+  .auth { padding-block: 0; } .auth-card { width: 100%; background: #050F38; border-radius: 0; min-height: 0; grid-template-columns: 1fr; grid-template-rows: 262px auto; }
   .auth-art { --x: 78cqi; --y: 96px; --z: .8; } [data-step=up] .auth-art { --x: 17cqi; --y: 74px; --z: .8; } [data-step=code] .auth-art { --x: 50cqi; --y: 88px; --z: .72; } [data-step=new] .auth-art { --x: 82cqi; --y: 78px; --z: .8; } [data-phase=open] .auth-art { --y: 270px; }
   .auth-words { padding: 4rem 1.25rem 3.400rem; } .auth-words h1 { font-size: 1.85rem; max-width: 16ch; } .auth-words p { margin-top: .3rem; }
   .auth-panel { align-items: start; padding: .4rem 1.25rem 2.500rem; } [data-phase=open] .auth-panel { transform: translateY(102%); }

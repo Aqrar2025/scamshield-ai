@@ -84,7 +84,7 @@ fun SignInFrame(step: SignInStep, onBack: () -> Unit, content: @Composable Colum
         val full = maxHeight; val head = 270.dp + with(LocalDensity.current) { bar.toDp() }
         Canvas(Modifier.fillMaxSize()) {
             val up = bar - scroll.value.toFloat()
-            fun put(x: Float, y: Float, width: Float, f: DrawScope.() -> Unit) { if (width > 0f) withTransform({ translate(size.width * x, up + y.dp.toPx()); scale(width.dp.toPx() / 100f, Offset.Zero); translate(-50f, -56f) }, f) }
+            fun put(x: Float, y: Float, width: Float, f: DrawScope.() -> Unit) { val left = size.width * x; val top = up + y.dp.toPx(); val by = width.dp.toPx() / 100f; if (by > 0f) withTransform({ translate(left, top); scale(by, by, Offset.Zero); translate(-50f, -56f) }, f) }
             Ripples.forEachIndexed { i, (c, w) -> put(at[i].first.value, at[i].second.value, w * at[i].third.value) { drawPath(Outer, c) } }
             val x = at.last().first.value; val y = at.last().second.value
             if (ring.value < 1f) put(x, y, 150f * (.7f + 2.7f * ring.value) * .9f) { drawPath(Outer, Color(0xFFCFE6FF), (1f - ring.value) * .9f, Stroke(1.6f)) }
