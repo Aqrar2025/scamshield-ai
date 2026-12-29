@@ -14,6 +14,7 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <queries>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
+        <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <!-- Live protection looks at apps with an icon or an accessibility service. It does not ask to see every package. -->
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
@@ -50,6 +51,15 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+        <!-- The way back from signing in on the website. The code in the link only works together with a secret this phone made. -->
+        <activity android:name=".SignedInActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.scamshield.ai" android:host="signed-in" />
             </intent-filter>
         </activity>
         <service android:name=".guard.LiveProtectionService" android:exported="false" android:foregroundServiceType="specialUse">

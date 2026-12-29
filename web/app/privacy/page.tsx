@@ -9,8 +9,8 @@ const SECTIONS: Section[] = [
     en: <ul><li>Checks run inside your browser. We do not receive or keep what you paste.</li><li>Only “Ask scam.ai” sends the text out, and only when you press it.</li><li>We do not sell personal data, show adverts or build a profile of you.</li><li>You can delete your account and its history yourself, at any time.</li></ul>,
     ms: <ul><li>Semakan berjalan dalam pelayar anda. Kami tidak menerima atau menyimpan apa yang anda tampal.</li><li>Teks itu hanya dihantar keluar melalui “Tanya scam.ai”, dan hanya apabila anda menekannya.</li><li>Kami tidak menjual data peribadi, memaparkan iklan atau membina profil tentang anda.</li><li>Anda boleh memadam akaun dan sejarahnya sendiri pada bila-bila masa.</li></ul> } },
   { id: "who", name: { en: "Who is responsible", ms: "Siapa yang bertanggungjawab" }, body: {
-    en: <p>The team behind ScamShield AI, an entry in the Global Innovation Hackathon Malaysia 2027, decides how personal data on this website is used. In this policy, “we” means that team. You can reach us through the {contact}. This policy covers the website. The Android app has its own policy, shown inside the app.</p>,
-    ms: <p>Pasukan ScamShield AI, peserta Global Innovation Hackathon Malaysia 2027, menentukan cara data peribadi di laman web ini digunakan. Dalam dasar ini, “kami” bermaksud pasukan tersebut. Anda boleh menghubungi kami melalui {hubungi}. Dasar ini meliputi laman web. Aplikasi Android mempunyai dasarnya sendiri, yang dipaparkan dalam aplikasi.</p> } },
+    en: <p>The team behind ScamShield AI, an entry in the Global Innovation Hackathon Malaysia 2027, decides how personal data on this website is used. In this policy, “we” means that team. You can reach us through the {contact}. This policy covers the website and your account, also when you use that account in the Android app. For everything else, the app has its own policy, shown inside it.</p>,
+    ms: <p>Pasukan ScamShield AI, peserta Global Innovation Hackathon Malaysia 2027, menentukan cara data peribadi di laman web ini digunakan. Dalam dasar ini, “kami” bermaksud pasukan tersebut. Anda boleh menghubungi kami melalui {hubungi}. Dasar ini meliputi laman web dan akaun anda, termasuk apabila anda menggunakan akaun itu dalam aplikasi Android. Untuk perkara lain, aplikasi itu mempunyai dasarnya sendiri, yang dipaparkan di dalamnya.</p> } },
   { id: "checks", name: { en: "What you check", ms: "Apa yang anda semak" }, body: {
     en: <><p>The checker is downloaded to your browser and works there. The text is not sent to us, so there is nothing for us to keep.</p>
       <p>If you press “Ask scam.ai”, the text goes to our server and from there to scam.ai, a separate company, which may look at any link in it. Before scam.ai sees the text, we blank card, IC and account numbers and one-time codes, and we ask scam.ai not to keep the check. This blanking is automatic and can miss things, so remove anything private yourself first.</p>
@@ -22,6 +22,7 @@ const SECTIONS: Section[] = [
     en: <Rows head={["What", "Why", "How long"]} rows={[
       ["Email address, name if you add one, and sign-in details", "To let you sign in and keep your account safe. Held by Clerk", "Until you delete your account"],
       ["If you choose “Continue with Google”: the name, email address and profile picture on your Google account", "To sign you in without a password. Google never gives us your Google password. Held by Clerk", "Until you delete your account"],
+      ["Phones where you signed in to the Android app: a key in scrambled form and the date. No phone model or number", "To keep you signed in there, and let you sign out from here", "Until you sign out, delete your account, or 180 days pass"],
       ["Your plan and the number of second opinions used", "To give you what your plan includes", "Until you delete your account"],
       ["Second opinions: date, type of item, score and type of scam. Never the text", "To show you your history", "Until you delete your account"],
       ["Stripe’s reference numbers and your renewal date", "To run your subscription. We never see your card number", "Until you delete your account. Stripe keeps its own payment records as the law requires"],
@@ -33,6 +34,7 @@ const SECTIONS: Section[] = [
     ms: <Rows head={["Apa", "Sebab", "Tempoh"]} rows={[
       ["Alamat e-mel, nama jika anda menambahnya, dan butiran log masuk", "Supaya anda boleh log masuk dan akaun anda selamat. Disimpan oleh Clerk", "Sehingga anda memadam akaun"],
       ["Jika anda memilih “Continue with Google”: nama, alamat e-mel dan gambar profil pada akaun Google anda", "Supaya anda boleh log masuk tanpa kata laluan. Google tidak memberikan kata laluan Google anda kepada kami. Disimpan oleh Clerk", "Sehingga anda memadam akaun"],
+      ["Telefon yang digunakan untuk log masuk ke aplikasi Android: satu kunci dalam bentuk yang telah dikodkan dan tarikhnya. Tiada model atau nombor telefon", "Supaya anda kekal dilog masuk di situ, dan boleh log keluar dari sini", "Sehingga anda log keluar, memadam akaun, atau selepas 180 hari"],
       ["Pelan anda dan bilangan pendapat kedua yang digunakan", "Untuk memberikan apa yang termasuk dalam pelan anda", "Sehingga anda memadam akaun"],
       ["Pendapat kedua: tarikh, jenis perkara yang disemak, skor dan jenis penipuan. Teksnya tidak pernah disimpan", "Untuk menunjukkan sejarah anda", "Sehingga anda memadam akaun"],
       ["Nombor rujukan Stripe dan tarikh pembaharuan anda", "Untuk mengurus langganan anda. Kami tidak pernah melihat nombor kad anda", "Sehingga anda memadam akaun. Stripe menyimpan rekod pembayarannya sendiri seperti yang dikehendaki undang-undang"],
@@ -80,5 +82,5 @@ const SECTIONS: Section[] = [
 ];
 export default function Page() {
   return <Legal title={{ en: "Privacy", ms: "Privasi" }} updated={{ en: "29 December 2026", ms: "29 Disember 2026" }} sections={SECTIONS}
-    about={{ en: "Version 4. This is a draft for a hackathon prototype, written with Malaysia’s Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.", ms: "Versi 4. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Ia belum disemak oleh peguam." }} />;
+    about={{ en: "Version 5. This is a draft for a hackathon prototype, written with Malaysia’s Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.", ms: "Versi 5. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Ia belum disemak oleh peguam." }} />;
 }

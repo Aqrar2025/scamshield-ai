@@ -40,22 +40,34 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
 
+data class OpinionState(val busy: Boolean = false, val left: Int? = null, val failed: OpinionResult.Failed? = null)
 sealed interface ResultState { data object Loading : ResultState; data object Gone : ResultState; data class Ready(val scan: Scan) : ResultState }
 
 @HiltViewModel
-class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, private val reports: ReportRepository, private val work: WorkScheduler, val engine: Analyzer) : ViewModel() {
+class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, private val reports: ReportRepository, private val work: WorkScheduler, private val account: AccountRepository, private val store: SettingsStore, val engine: Analyzer) : ViewModel() {
     private val id: String = checkNotNull(h["id"])
     private val _s = MutableStateFlow<ResultState>(ResultState.Loading); val state = _s.asStateFlow()
     init { viewModelScope.launch { _s.value = repo.get(id)?.let { ResultState.Ready(it) } ?: ResultState.Gone } }
     fun toggleSave() = viewModelScope.launch { val r = _s.value as? ResultState.Ready ?: return@launch; repo.setSaved(id, !r.scan.saved); _s.value = ResultState.Ready(r.scan.copy(saved = !r.scan.saved)) }
     /** Sends the score and the answer, never what was checked. Only ever called from the buttons that say so. */
     fun answer(answer: String, done: (Boolean) -> Unit) = viewModelScope.launch { val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch; done(reports.answer(s, answer)) }
+    private val _o = MutableStateFlow(OpinionState()); val opinion = _o.asStateFlow()
+    /** Sends this one item to the website and on to scam.ai. Only ever called from the button that says so. */
+    fun ask(language: String) = viewModelScope.launch {
+        val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch; if (_o.value.busy) return@launch
+        _o.value = OpinionState(busy = true)
+        _o.value = when (val r = account.opinion(s, language, store.settings.first().homeRegion)) {
+            is OpinionResult.Done -> { val saved = (_s.value as? ResultState.Ready)?.scan?.saved ?: s.saved; _s.value = ResultState.Ready(repo.replace(s.copy(saved = saved), r.analysis)); OpinionState(left = r.left) }
+            is OpinionResult.Failed -> OpinionState(failed = r)
+        }
+    }
     fun report(category: String, note: String, done: (Boolean) -> Unit) = viewModelScope.launch {
         val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
         val (kind, value) = when (s.type) { "url" -> "url" to s.content; "phone" -> "phone" to (s.analysis.details["e164"] ?: s.content); "qr" -> (if (s.analysis.details["qr"] == "url") "url" else "message") to s.content; else -> "message" to s.content }
@@ -84,7 +96,7 @@ fun Legend(parts: List<Pair<String, Double>>, score: Int) { val t = segmentTints
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = hiltViewModel(), onScan: (String) -> Unit) {
+fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, vm: ResultViewModel = hiltViewModel(), onScan: (String) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val d = vm.engine.d; val lg = lang
     var reporting by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf(false) }; var sent by remember { mutableStateOf<Boolean?>(null) }
     Page(stringResource(R.string.result), onBack) {
@@ -119,6 +131,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, vm: ResultViewModel = h
         Heading(stringResource(R.string.what_to_do)); Panel(padding = 14.dp) { a.actions.filter { it != "already_paid" }.forEach { d.actions[it]?.let { t -> Row(Modifier.padding(vertical = 7.dp)) { Icon(Icons.Rounded.Check, null, Modifier.padding(top = 2.dp).size(20.dp), shield.cyan); Text(t.show(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge) } } } }
         Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { l -> when (r.type) { "phone" -> l.id == "semakmule" && a.details["region"] in setOf("MY", "", null); else -> l.id != "interpol" } }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
 
+        SecondOpinion(r, vm, onAccount)
         if (r.type != "qr") WasRight(a.level) { answer, done -> vm.answer(answer, done) }
         Spacer(Modifier.height(24.dp)); val clip = LocalClipboardManager.current; var copied by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -203,4 +216,23 @@ fun shareText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildStr
     // Break links so nobody taps a scam link inside a warning
     appendLine("\"" + s.content.take(400).replace("://", "[:]//").replace(Regex("(?<=[A-Za-z0-9])\\.(?=[A-Za-z]{2,})"), "[.]") + "\""); appendLine()
     a.indicators.filter { it.status != "info" }.take(5).forEach { appendLine("- ${it.title.get(lg)}") }; appendLine(); append(ctx.getString(R.string.share_foot))
+}
+
+/**
+ * For one result made on this phone. Live protection's own finds are left out, because the app promises that they never leave the phone,
+ * and so are QR codes, which can hold a password.
+ */
+@Composable
+private fun SecondOpinion(r: Scan, vm: ResultViewModel, onAccount: () -> Unit, me: AccountViewModel = hiltViewModel()) {
+    val o by vm.opinion.collectAsStateWithLifecycle(); val st by me.state.collectAsStateWithLifecycle(); val lg = lang
+    val left = o.left; if (left != null) { Done(stringResource(R.string.op_done, left), Modifier.testTag("opinion_done")); return }
+    if (r.origin != Origin.DEVICE || r.type !in setOf("message", "url", "phone")) return
+    val known = st ?: return; val m = known.member
+    Heading(stringResource(R.string.op_title))
+    if (m == null) { Soft(stringResource(R.string.op_need), Modifier.padding(bottom = 10.dp)); QuietButton(stringResource(R.string.acc_sign_in), onAccount, Modifier.testTag("opinion_sign_in"), Icons.Rounded.AccountCircle) }
+    else {
+        Soft(stringResource(R.string.op_sends)); Text(leftText(m), Modifier.padding(top = 6.dp, bottom = 10.dp), style = MaterialTheme.typography.titleSmall)
+        QuietButton(stringResource(if (o.busy) R.string.op_asking else R.string.op_ask), { vm.ask(lg) }, Modifier.testTag("opinion_ask"), Icons.Rounded.TravelExplore, enabled = !o.busy && m.left > 0)
+    }
+    o.failed?.let { Notice(stringResource(when (it) { OpinionResult.Failed.SIGNED_OUT -> R.string.acc_e_out; OpinionResult.Failed.USED_UP -> R.string.op_used; OpinionResult.Failed.WAIT -> R.string.op_wait; OpinionResult.Failed.NO_ANSWER -> R.string.op_no_answer; OpinionResult.Failed.OFFLINE -> R.string.op_offline }), modifier = Modifier.padding(top = 10.dp).testTag("opinion_failed"), icon = Icons.Rounded.CloudOff) }
 }

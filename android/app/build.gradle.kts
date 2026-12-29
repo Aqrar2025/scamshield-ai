@@ -21,14 +21,14 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.0.0"
+        versionName = "3.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The ScamShield server on Neon (docs/NEON.md). Not a secret: it needs no key. SCAMSHIELD_API_URL builds the app for another one.
         buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: "https://br-raspy-dream-bro1ttlu-api.compute.c-6.ap-southeast-1.aws.neon.tech/"}\"")
         // Shown in the terms and the privacy policy. Set it before any public release, e.g. SCAMSHIELD_CONTACT="Name, name@example.my".
         buildConfigField("String", "CONTACT", "\"${System.getenv("SCAMSHIELD_CONTACT")?.replace("\"", "'") ?: ""}\"")
         buildConfigField("boolean", "PUSH", "$firebase")
-        // The website. It takes the answers to "Was this right?", and its download page is the only page an update notice can open.
+        // The website. It takes the answers to "Was this right?", people sign in on it, and its download page is the only page an update notice can open.
         val site = System.getenv("SCAMSHIELD_SITE_URL") ?: "https://scamshield-ai-seven-sable.vercel.app/"
         buildConfigField("String", "SITE_URL", "\"$site\"")
         buildConfigField("String", "RELEASE_URL", "\"${site}download\"")
@@ -64,7 +64,7 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
     implementation(project(":engine"))
-    implementation(libs.androidx.core); implementation(libs.androidx.appcompat); implementation(libs.androidx.splash); implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core); implementation(libs.androidx.appcompat); implementation(libs.androidx.splash); implementation(libs.androidx.browser); implementation(libs.androidx.activity.compose)
     implementation(platform(libs.compose.bom)); implementation(libs.compose.ui); implementation(libs.compose.material3); implementation(libs.compose.icons); implementation(libs.compose.tooling.preview)
     debugImplementation(libs.compose.tooling); debugImplementation(libs.compose.test.manifest)
     implementation(libs.lifecycle.compose); implementation(libs.lifecycle.viewmodel); implementation(libs.navigation.compose)

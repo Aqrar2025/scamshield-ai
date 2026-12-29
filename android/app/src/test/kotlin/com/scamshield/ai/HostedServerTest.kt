@@ -24,4 +24,12 @@ class HostedServerTest {
         assertEquals("Report saved as unverified", api.report(ReportRequest(me, "url", "https://build-check-$me.example.net", "phishing", "")).message)
         assertEquals("Deleted 1", api.forget(ForgetRequest(me)).message)
     }
+    /** The website answers the app's sign-in requests, and refuses made-up codes and keys. */
+    @Test fun theWebsiteRefusesStrangers() = runBlocking {
+        assumeTrue(System.getenv("HOSTED_TEST") == "1")
+        val site = ApiProvider().site(BuildConfig.SITE_URL); val v = BuildConfig.VERSION_NAME.substringBefore('-'); val no = com.scamshield.ai.data.AccountRepository.secret()
+        for (f in listOf<suspend () -> Any>({ site.token(v, com.scamshield.ai.data.remote.TokenRequest(no, no)) }, { site.me(v, "Bearer $no") }, { site.opinion(v, "Bearer $no", com.scamshield.ai.data.remote.OpinionRequest("message", "x", "en", "MY")) }))
+            try { f(); fail("a stranger got in") } catch (e: retrofit2.HttpException) { assertEquals(401, e.code()) }
+        assertEquals("Signed out.", site.signOut(v, "Bearer $no").message)
+    }
 }

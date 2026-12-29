@@ -36,7 +36,7 @@ data class Shared(val text: String? = null, val image: Uri? = null, val route: S
 object Route {
     const val SPLASH = "splash"; const val ONBOARDING = "onboarding"; const val HOME = "home"; const val HISTORY = "history"; const val THREATS = "threats"; const val SETTINGS = "settings"
     const val SCAN = "scan/{type}"; const val QR = "qr"; const val RESULT = "result/{id}"; const val BATCH = "batch/{ids}"; const val PROTECTION = "protection"
-    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"
+    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"; const val ACCOUNT = "account"
     fun scan(type: String) = "scan/$type"
     fun result(id: String) = "result/$id"
     fun batch(ids: List<String>) = "batch/" + ids.joinToString(",")
@@ -55,7 +55,7 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
     LaunchedEffect(incoming, settings.onboarded, route) {
         val x = incoming ?: return@LaunchedEffect
         if (!settings.onboarded || route == null || route == Route.SPLASH || route == Route.ONBOARDING) return@LaunchedEffect
-        if (x.route != null) { shared.value = null; if (x.route.startsWith("result/")) nav.navigate(x.route) else tab(x.route) }
+        if (x.route != null) { shared.value = null; if (x.route == Route.ACCOUNT) nav.navigate(x.route) { launchSingleTop = true } else if (x.route.startsWith("result/")) nav.navigate(x.route) else tab(x.route) }
         else if (route != Route.SCAN) nav.navigate(Route.scan("message"))
     }
     Scaffold(
@@ -67,18 +67,19 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
         NavHost(nav, Route.SPLASH, Modifier.padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad), enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }, popEnterTransition = { fadeIn(tween(180)) }, popExitTransition = { fadeOut(tween(120)) }) {
             composable(Route.SPLASH, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) { SplashScreen { nav.navigate(if (settings.onboarded) Route.HOME else Route.ONBOARDING) { popUpTo(Route.SPLASH) { inclusive = true } } } }
             composable(Route.ONBOARDING) { OnboardingScreen { nav.navigate(Route.HOME) { popUpTo(Route.ONBOARDING) { inclusive = true } } } }
-            composable(Route.HOME) { HomeScreen(onScan = { nav.navigate(Route.scan(it)) }, onQr = { nav.navigate(Route.QR) }, onResults = { nav.navigate(Route.results(it)) }, onHelp = { nav.navigate(Route.HELP) }, onHistory = { tab(Route.HISTORY) }, onProtection = { tab(Route.PROTECTION) }, onServer = { nav.navigate(Route.SERVER) }) }
+            composable(Route.HOME) { HomeScreen(onScan = { nav.navigate(Route.scan(it)) }, onQr = { nav.navigate(Route.QR) }, onResults = { nav.navigate(Route.results(it)) }, onHelp = { nav.navigate(Route.HELP) }, onHistory = { tab(Route.HISTORY) }, onProtection = { tab(Route.PROTECTION) }, onAccount = { nav.navigate(Route.ACCOUNT) }, onServer = { nav.navigate(Route.SERVER) }) }
             composable(Route.PROTECTION) { ProtectionScreen(openResult) }
             composable(Route.HISTORY) { HistoryScreen(openResult) { nav.navigate(Route.scan("message")) } }
             composable(Route.THREATS) { ThreatsScreen() }
-            composable(Route.SETTINGS) { SettingsScreen(onServer = { nav.navigate(Route.SERVER) }, onLegal = { nav.navigate(Route.legal(it)) }, onReports = { nav.navigate(Route.REPORTS) }) }
+            composable(Route.SETTINGS) { SettingsScreen(onServer = { nav.navigate(Route.SERVER) }, onLegal = { nav.navigate(Route.legal(it)) }, onReports = { nav.navigate(Route.REPORTS) }, onAccount = { nav.navigate(Route.ACCOUNT) }) }
             composable(Route.SCAN, listOf(navArgument("type") { type = NavType.StringType })) { e -> ScanScreen(e.arguments?.getString("type") ?: "message", incoming, { shared.value = null }, back, onServer = { nav.navigate(Route.SERVER) }) { nav.navigate(Route.results(it)) { popUpTo(Route.SCAN) { inclusive = true } } } }
             composable(Route.QR) { QrScreen(back) { nav.navigate(Route.result(it)) { popUpTo(Route.QR) { inclusive = true } } } }
-            composable(Route.RESULT) { ResultScreen(back, onHelp = { nav.navigate(Route.HELP) }) { nav.navigate(Route.scan(it)) { popUpTo(Route.HOME) } } }
+            composable(Route.RESULT) { ResultScreen(back, onHelp = { nav.navigate(Route.HELP) }, onAccount = { nav.navigate(Route.ACCOUNT) }) { nav.navigate(Route.scan(it)) { popUpTo(Route.HOME) } } }
             composable(Route.BATCH) { BatchScreen(back, openResult) }
             composable(Route.HELP) { HelpScreen(back) }
             composable(Route.SERVER) { ServerScreen(back) }
             composable(Route.LEGAL) { e -> LegalScreen(e.arguments?.getString("doc") ?: "about", back) }
+            composable(Route.ACCOUNT) { AccountScreen(back) }
             composable(Route.REPORTS) { ReportsScreen(back) }
         }
     }

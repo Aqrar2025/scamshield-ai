@@ -155,5 +155,7 @@ main > .together { position: relative; isolation: isolate; overflow: hidden; pad
 @media (max-width: 560px) {
   .words .contents ol { columns: 1; } .top .wrap { width: calc(100% - 1.6rem); min-height: 64px; } .brand span { display: none; } .foot .brand span, .screen .brand span { display: inline; } .tools { gap: .4rem; } .tools .button { padding-inline: .9rem; } .ring, .steps { grid-template-columns: minmax(0, 1fr); } .steps li { grid-template-columns: 72px 1fr; align-items: center; } .steps img { height: 62px; justify-self: center; } .numbers thead { font-size: .92rem; } .screens { gap: .7rem; } .screens img { border-width: 4px; border-radius: 20px; }
 }
-@media (max-width: 385px) { .tools > .theme { display: none; } .menu-theme { display: flex; justify-content: space-between; align-items: center; padding: .6rem 0; } .tools { gap: .3rem; } .tools .button { padding-inline: .65rem; font-size: .98rem; } }
+@media (max-width: 440px) { .tools > .theme { display: none; } .menu-theme { display: flex; justify-content: space-between; align-items: center; padding: .6rem 0; } .tools { gap: .3rem; } .tools .button { padding-inline: .65rem; font-size: .98rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+.connect .split { margin-bottom: 1.1rem; }
+@media (max-width: 340px) { .top .wrap { gap: .2rem .3rem; width: calc(100% - 1rem); } .tools { gap: .15rem; } .tools .button { padding-inline: .5rem; font-size: .9rem; } .langs button { min-width: 40px; padding-inline: .3rem; } }

@@ -22,6 +22,17 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 `components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. Sign-in forms come from Clerk, in English.
 
+## Signing in from the Android app
+
+The account is optional in the app, and it is the same one. The app never shows a password box and holds no Clerk code:
+
+1. The app makes a random secret and opens `/connect?c=<its SHA-256>` in the person's browser. The page asks them to sign in first if needed.
+2. They see which account it is and press Yes. `/api/connect` makes a one-time code, valid for two minutes, and the page opens the app's own link, `com.scamshield.ai://signed-in?code=...`.
+3. The app sends the code and its secret to `/api/app/token` and gets a key. Another app that caught the link has no secret, and one wrong try burns the code. This is PKCE, RFC 7636.
+4. With the key, `/api/app/me` returns the name, address, plan and what is left, and `/api/app/opinion` asks scam.ai. Both ask Clerk whether the account still exists.
+
+Codes and keys are stored as SHA-256 only (`neon/migrations/003_app_sign_in.sql`). A key ends after 180 days, on signing out, from the account page, or when the account is deleted. Ten phones at most.
+
 ## Was this right?
 
 The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console. From version 3.0.0 the Android app sends the same answers to `/api/feedback`, with an `X-ScamShield-App` header.

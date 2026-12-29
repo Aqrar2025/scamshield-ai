@@ -64,3 +64,11 @@ export async function firstTime(id: string): Promise<boolean> {
   return (await sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing returning id`).length > 0;
 }
 export const undoEvent = (id: string) => sql()`delete from scamshield_web.stripe_events where id = ${id}`;
+// Signing in from the app (neon/migrations/003_app_sign_in.sql). Codes and keys arrive here already hashed.
+export const appCode = (userId: string, code: string, challenge: string) => asMember(userId, (q) => [
+  q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`select scamshield_web.app_code(${code}, ${challenge})`]);
+export async function appStart(code: string, challenge: string, key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_start(${code}, ${challenge}, ${key}) who`)[0].who; }
+export async function appMember(key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_member(${key}) who`)[0].who; }
+export async function appEnd(key: string): Promise<void> { await sql()`select scamshield_web.app_end(${key})`; }
+export async function phones(userId: string): Promise<number> { return (await asMember(userId, (q) => [q`select count(created_at)::int n from scamshield_web.app_sessions where user_id = ${userId} and expires_at > now()`]))[0][0].n; }
+export const endPhones = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.app_sessions where user_id = ${userId}`]);

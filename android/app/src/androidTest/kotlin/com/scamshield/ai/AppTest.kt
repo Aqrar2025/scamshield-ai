@@ -11,6 +11,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.FixMethodOrder
 import org.junit.Rule
@@ -101,7 +102,27 @@ class AppTest {
     @Test fun g_everyTabAndHelpOpens() {
         home(); c.onNodeWithTag("help").performScrollTo().performClick(); await(hasTestTag("call_997")); shot("20_help"); back(); await(hasTestTag("scan_now"))
         c.onNodeWithTag("tab_threats").performClick(); await(hasTestTag("list_sync")); c.onNodeWithTag("list_BNM").assertIsDisplayed(); c.onNodeWithTag("list_SC").assertIsDisplayed(); shot("21_threats"); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); shot("22_settings")
-        assertTrue(c.onAllNodesWithText("Account").fetchSemanticsNodes().isEmpty())
+        c.onNodeWithTag("settings_account").assertIsDisplayed()
+    }
+    /** The browser part happens on the website, so here the app is handed what the website would send back. */
+    @Test fun g2_signingInIsOptionalAndGuarded() {
+        val code = "c".repeat(43); val accounts = c.activity.account.store; val saved = { kotlinx.coroutines.runBlocking { accounts.account.first() } }
+        // The test tool knows the window by its first intent, so that is put back after the link has replaced it.
+        val first = c.activity.intent
+        fun link(q: String) { val w = c.activity; w.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("com.scamshield.ai://signed-in$q")).setPackage(w.packageName)); c.waitUntil(15_000) { w.intent !== first }; Thread.sleep(1500); ins.runOnMainSync { w.intent = first } }
+        home(); c.onNodeWithTag("account").assertTextEquals(s(R.string.acc_sign_in)).performClick(); await(hasTestTag("sign_in")); shot("33_account_signed_out")
+        // A link nobody asked for only opens the page. One for another phone, or a broken one, says so.
+        link("?code=$code"); await(hasTestTag("sign_in")); assertFalse(has("account_error")); assertEquals("", saved().key)
+        kotlinx.coroutines.runBlocking { val page = c.activity.account.begin("en"); assertTrue(page, page.startsWith("https://") && saved().verifier !in page) }
+        link("?code=nonsense"); await(hasTestTag("account_error")); c.onNodeWithText(s(R.string.acc_e_expired)).assertExists(); assertEquals("", saved().verifier)
+        kotlinx.coroutines.runBlocking { c.activity.account.begin("en") }; link("?code=$code"); await(hasText(s(R.string.acc_e_offline)), 40_000); assertEquals("", saved().key); back()
+        // Signed in, but without internet: nothing is lost, and a second opinion says that it was not sent.
+        kotlinx.coroutines.runBlocking { accounts.update { com.scamshield.ai.data.SavedAccount("k".repeat(43), com.scamshield.ai.data.remote.Member("Aina Example", "aina@example.com", left = 2, limit = 3)) } }
+        val raw = java.io.File(c.activity.filesDir, "datastore/account.preferences_pb").readBytes().toString(Charsets.ISO_8859_1); assertFalse(raw.contains("k".repeat(43))); assertFalse(raw.contains("aina@example.com"))
+        await(hasTestTag("scan_now")); await(hasContentDescription(s(R.string.acc_title))); shot("34_home_signed_in"); c.onNodeWithTag("account").performClick(); await(hasTestTag("member")); shot("35_account"); back()
+        quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_ask").performScrollTo(); shot("36_second_opinion"); c.onNodeWithTag("opinion_ask").performClick(); await(hasTestTag("opinion_failed"), 40_000); assertFalse(has("opinion_done")); back()
+        await(hasTestTag("scan_now")); c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("sign_out")); c.onNodeWithTag("sign_out").performScrollTo().performClick(); await(hasTestTag("sign_in")); assertEquals("", saved().key); back()
+        quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_sign_in").performScrollTo().assertIsDisplayed(); assertFalse(has("opinion_ask"))
     }
     @Test fun h1_reportWithoutServerStaysLocal() { home(); quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("23_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
     /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */

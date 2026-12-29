@@ -40,3 +40,8 @@ export function DeleteAccount() {
     <div className="pair"><button type="button" className="button danger" disabled={busy} onClick={async () => { setBusy(true); const r = await call("/api/account", { confirm: "delete" }, "DELETE"); if (r.ok) location.assign("/"); else { setNote(r); setBusy(false); } }}>{busy ? <T en="Deleting" ms="Sedang memadam" /> : <T en="Delete for good" ms="Padam buat selama-lamanya" />}</button><button type="button" className="button" onClick={() => setSure(false)}><T en="Keep it" ms="Jangan padam" /></button></div>
     <p className="problem" aria-live="polite">{note?.[lang]}</p></div>;
 }
+export function EndPhones() {
+  const { lang } = useLang(), [note, setNote] = useState<Answer | null>(null), [busy, setBusy] = useState(false);
+  if (note?.ok) return <p className="done" role="status">{note[lang]}</p>;
+  return <div><button type="button" className="button" disabled={busy} data-track="end app sign-in" onClick={async () => { setBusy(true); setNote(await call("/api/connect", {}, "DELETE")); setBusy(false); }}>{busy ? <T en="Signing out" ms="Sedang log keluar" /> : <T en="Sign out of the app everywhere" ms="Log keluar aplikasi di semua telefon" />}</button><p className="problem" aria-live="polite">{note?.[lang]}</p></div>;
+}

@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { DeleteAccount, Go } from "./forms";
+import { DeleteAccount, EndPhones, Go } from "./forms";
 import { T, useLang } from "./lang";
 
-export type AccountData = { plus: boolean; pastDue: boolean; justPaid: boolean; ending: boolean; until: string | null; hasCustomer: boolean; open: boolean; test: boolean; left: number; limit: number; price: string; history: { kind: string; level: string; score: number; at: string }[] };
+export type AccountData = { plus: boolean; pastDue: boolean; justPaid: boolean; ending: boolean; until: string | null; hasCustomer: boolean; open: boolean; test: boolean; left: number; limit: number; price: string; phones: number; history: { kind: string; level: string; score: number; at: string }[] };
 const KIND: Record<string, [string, string]> = { message: ["Message", "Mesej"], url: ["Link", "Pautan"], phone: ["Phone number", "Nombor telefon"] };
 const LEVEL: Record<string, [string, string]> = { low: ["Low apparent risk", "Risiko kelihatan rendah"], caution: ["Caution", "Berhati-hati"], high: ["High risk", "Risiko tinggi"], critical: ["Critical risk", "Risiko kritikal"] };
 
@@ -24,6 +24,7 @@ export function AccountView({ a, children }: { a: AccountData; children?: React.
       {a.history.length ? <table className="history"><thead><tr><th scope="col"><T en="Date" ms="Tarikh" /></th><th scope="col"><T en="Checked" ms="Disemak" /></th><th scope="col"><T en="Result" ms="Keputusan" /></th></tr></thead><tbody>{a.history.map((h, n) => <tr key={n}><td>{day(h.at)}</td><td>{KIND[h.kind]?.[i]}</td><td>{LEVEL[h.level]?.[i]}, {h.score}</td></tr>)}</tbody></table>
         : <p><T en={<>None yet. <Link href="/" data-track="first check">Check something</Link>, then choose “Ask scam.ai”.</>} ms={<>Belum ada. <Link href="/" data-track="first check">Semak sesuatu</Link>, kemudian pilih “Tanya scam.ai”.</>} /></p>}
       <p className="fine">{a.history.length >= 20 && <T en="Showing the latest 20. " ms="Memaparkan 20 yang terkini. " />}<T en="We keep the date and result, but not what you checked." ms="Kami menyimpan tarikh dan keputusan, bukan apa yang anda semak." /></p>
+      {a.phones > 0 && <><h2><T en="Android app" ms="Aplikasi Android" /></h2><p>{a.phones === 1 ? <T en="Signed in on 1 phone." ms="Dilog masuk pada 1 telefon." /> : <T en={`Signed in on ${a.phones} phones.`} ms={`Dilog masuk pada ${a.phones} telefon.`} />} <T en="If you lost one, sign the app out from here." ms="Jika telefon anda hilang, log keluar aplikasi dari sini." /></p><EndPhones /></>}
       <h2><T en="Delete account" ms="Padam akaun" /></h2>
       <DeleteAccount />
     </div></section>

@@ -28,5 +28,6 @@ object DataModule {
 interface BindModule {
     @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
     @Binds fun settings(b: DataStoreSettings): SettingsStore
+    @Binds fun account(b: SealedAccountStore): AccountStore
     @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
 }

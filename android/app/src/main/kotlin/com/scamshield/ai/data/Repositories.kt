@@ -102,6 +102,8 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
     private fun origin(v: String) = Origin.entries.firstOrNull { it.name == v } ?: if (v.startsWith("CLOUD") || v == "EDGE") Origin.SERVER else Origin.DEVICE
     private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, origin(e.origin)) }.getOrNull()
 
+    /** Puts a second opinion in place of the phone's own result. It is the same scan, saved or not as before. */
+    suspend fun replace(s: Scan, a: Analysis): Scan = s.copy(analysis = a, origin = Origin.SERVER).also { dao.put(seal(it)) }
     suspend fun get(id: String): Scan? = withContext(Dispatchers.IO) { dao.get(id)?.let(::open) }
     fun history(limit: Int = 500): Flow<List<Scan>> = dao.saved(limit).map { l -> withContext(Dispatchers.Default) { l.mapNotNull(::open) } }
     val levels: Flow<Map<String, Int>> = dao.levels().map { l -> l.associate { it.level to it.n } }

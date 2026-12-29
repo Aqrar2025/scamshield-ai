@@ -49,11 +49,11 @@ class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsSt
 }
 
 @Composable
-fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onServer: () -> Unit) {
+fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onAccount: () -> Unit, onServer: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); val q by quick.state.collectAsStateWithLifecycle()
     LaunchedEffect(q.done) { q.done?.let { quick.opened(); quick.text(""); onResults(it) } }
     Body(Modifier.backdrop().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.padding(start = 10.dp)) }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.weight(1f).padding(start = 10.dp, end = 10.dp)); AccountButton(onClick = onAccount) }
         QuickCheck(q, quick, onServer, samples = s.recent.isEmpty())
         Spacer(Modifier.height(12.dp))
         val tools = listOf(R.string.t_message to { onScan("message") }, R.string.t_url to { onScan("url") }, R.string.t_qr to onQr, R.string.t_phone to { onScan("phone") })

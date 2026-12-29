@@ -15,6 +15,10 @@ class FakeStore(s: Settings = Settings()) : SettingsStore {
     override suspend fun installId() = "install-id-for-tests-0001"
     override suspend fun clear() { settings.value = Settings() }
 }
+class FakeAccounts(a: SavedAccount = SavedAccount()) : AccountStore {
+    override val account = MutableStateFlow(a)
+    override suspend fun update(f: (SavedAccount) -> SavedAccount) = account.update(f)
+}
 class FakeScanDao : ScanDao {
     val rows = MutableStateFlow<Map<String, ScanEntity>>(emptyMap())
     /** Two rows with the same id count as equal, so the old one goes first or the flow would keep it. */

@@ -43,6 +43,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var store: SettingsStore
     @Inject lateinit var guard: Guard
     @Inject lateinit var updates: com.scamshield.ai.guard.Updates
+    /** The emulator tests reach the saved account through this. */
+    @Inject lateinit var account: com.scamshield.ai.data.AccountRepository
     private val shared = MutableStateFlow<Shared?>(null)
     private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -87,7 +89,7 @@ class MainActivity : AppCompatActivity() {
                 if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
                 else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
             // From one of our own notifications. Other apps could send this too, so only a few harmless screens are accepted.
-            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
+            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|account|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
         }
     }
 

@@ -32,7 +32,7 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 # Penghargaan
 
 Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute dan Figtree oleh Erik Kennedy (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 5, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+TERMS = ("""Version 6, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -62,29 +62,33 @@ It is off until you turn it on. While it runs you see a permanent notification. 
 
 If you choose the server, what you check is sent there and may be passed to scam.ai, a separate company with its own terms. The publisher of ScamShield runs the server on Neon, a hosting company. It can be slow, unavailable or limited, and the publisher may change or stop it.
 
-# 8. Reports
+# 8. An account, if you want one
+
+You do not need an account to use the app. If you sign in, you use your account from the ScamShield website, and the website's terms apply to it, including its rules on second opinions, the Plus plan and payments. Sign in only with an account that is yours. If you lose your phone, sign the app out on your account page on the website.
+
+# 9. Reports
 
 Reports are anonymous and shown to others only as unverified. Report only what you honestly believe is a scam, and leave out personal details. We may hide or remove any report. A report here is not a police report.
 
-# 9. Official lists
+# 10. Official lists
 
 The alert lists belong to Bank Negara Malaysia and the Securities Commission Malaysia and reach you through OpenSanctions under a licence for non-commercial use. They may be incomplete or out of date. A name that is missing from a list is not approved by anyone.
 
-# 10. No warranty, and limits on responsibility
+# 11. No warranty, and limits on responsibility
 
 ScamShield is provided as it is. As far as Malaysian law allows, the publisher is not responsible for losses that come from using it, relying on a result, or not being able to use it. Nothing here removes rights you have under the Consumer Protection Act 1999 or other laws that cannot be waived.
 
-# 11. Ending
+# 12. Ending
 
 You can stop at any time by deleting your data in Settings and removing the app. The publisher may stop offering ScamShield or its server.
 
-# 12. Changes
+# 13. Changes
 
 If these terms change in a way that matters, the app shows the new version and asks you to accept it before you continue.
 
-# 13. Law
+# 14. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 5, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 6, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -114,34 +118,38 @@ Ia dimatikan sehingga anda menghidupkannya. Semasa ia berjalan, anda melihat pem
 
 Jika anda memilih pelayan, apa yang anda semak dihantar ke situ dan mungkin diserahkan kepada scam.ai, sebuah syarikat berasingan dengan termanya sendiri. Penerbit ScamShield mengendalikan pelayan itu di Neon, sebuah syarikat pengehosan. Ia boleh menjadi perlahan, tidak tersedia atau terhad, dan penerbit boleh menukar atau menghentikannya.
 
-# 8. Laporan
+# 8. Akaun, jika anda mahu
+
+Anda tidak memerlukan akaun untuk menggunakan aplikasi ini. Jika anda log masuk, anda menggunakan akaun anda di laman web ScamShield, dan terma laman web itu terpakai kepadanya, termasuk peraturan tentang pendapat kedua, pelan Plus dan pembayaran. Log masuk hanya dengan akaun milik anda. Jika telefon anda hilang, log keluar aplikasi di halaman akaun anda di laman web.
+
+# 9. Laporan
 
 Laporan adalah tanpa nama dan dipaparkan kepada orang lain sebagai belum disahkan sahaja. Laporkan hanya apa yang anda benar-benar percaya sebagai penipuan, dan jangan sertakan butiran peribadi. Kami boleh menyembunyikan atau membuang mana-mana laporan. Laporan di sini bukan laporan polis.
 
-# 9. Senarai rasmi
+# 10. Senarai rasmi
 
 Senarai amaran adalah milik Bank Negara Malaysia dan Suruhanjaya Sekuriti Malaysia dan sampai kepada anda melalui OpenSanctions di bawah lesen untuk kegunaan bukan komersial. Ia mungkin tidak lengkap atau ketinggalan. Nama yang tiada dalam senarai tidak bermakna ia diluluskan oleh sesiapa.
 
-# 10. Tiada jaminan, dan had tanggungjawab
+# 11. Tiada jaminan, dan had tanggungjawab
 
 ScamShield disediakan seadanya. Setakat yang dibenarkan oleh undang-undang Malaysia, penerbit tidak bertanggungjawab atas kerugian akibat menggunakannya, bergantung pada keputusan, atau tidak dapat menggunakannya. Tiada apa di sini menghapuskan hak anda di bawah Akta Perlindungan Pengguna 1999 atau undang-undang lain yang tidak boleh diketepikan.
 
-# 11. Penamatan
+# 12. Penamatan
 
 Anda boleh berhenti pada bila-bila masa dengan memadam data anda dalam Tetapan dan membuang aplikasi ini. Penerbit boleh berhenti menawarkan ScamShield atau pelayannya.
 
-# 12. Perubahan
+# 13. Perubahan
 
 Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi baharu dan meminta anda menerimanya sebelum meneruskan.
 
-# 13. Undang-undang
+# 14. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 5, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 6, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
-There are no accounts, no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server. Live protection never uploads anything. If you answer "Was this right?", only the score and your answer are sent.
+You do not need an account. There is no advertising and no tracking of what you do. Checks run on your phone unless you choose the ScamShield server or press "Ask scam.ai". Live protection never uploads anything. If you answer "Was this right?", only the score and your answer are sent.
 
 # What stays on your phone
 
@@ -164,6 +172,14 @@ The server may pass on parts of a check:
 If scam.ai is switched on, it receives the text, link or number, the country and your app language, to look for scam signs. It may open a link in its own sealed browser. Card, IC and account numbers and one-time codes that we recognise are blanked first, and scam.ai is asked not to keep the check. We cannot recognise everything, so do not check text you would not want another company to see. scam.ai has its own privacy policy.
 
 The public domain registry is asked how old a website's name is. It sees the name only.
+
+# If you sign in
+
+An account is optional, and it is the same one as on the ScamShield website. When you tap "Sign in", your browser opens the website, and you sign in there with Clerk, the company that runs our sign-in, or with Google. The app never sees your password. After you say yes on the website, the app receives your name, email address, plan and how many second opinions are left, and a key that keeps this phone signed in. They are stored encrypted on the phone. The website keeps a scrambled copy of the key and the date.
+
+If you press "Ask scam.ai" under a result, the item you checked, its type, your country setting and your app language go to the website, which passes them to the ScamShield server and to scam.ai as described above. The website counts it and keeps the date, the type of item, the score and the type of scam in your account history, never the item itself.
+
+When you open the account page in the app, it asks the website for your current plan. The website runs on Vercel, in the United States, which sees your internet address. Signing out, or 180 days, ends the key. You can delete the account on the website. The website's own privacy policy covers the account in full.
 
 # Reports
 
@@ -189,11 +205,11 @@ QR codes and text in pictures are read on the phone by Google ML Kit. Google say
 
 # Permissions
 
-Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists, the server, update notices and your answers to "Was this right?". The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
+Camera: only while the QR scanner is open. Notifications: to warn you and to tell you about updates. Notification access: only if you allow it, for incoming messages. Start after a restart: so live protection keeps working. Internet: for the lists, the server, update notices, your answers to "Was this right?", and your account if you sign in. The app never asks for your SMS inbox, contacts, call log, microphone, files or location.
 
 # Your rights
 
-You can see, delete or stop anything at any time in Settings, and withdraw notification access in Android settings. Under the Personal Data Protection Act you can ask the publisher for access to personal data, for a correction, or to stop its use. Because nothing is tied to your name, we may be unable to find data as yours except through the random number on your phone.
+You can see, delete or stop anything at any time in Settings, and withdraw notification access in Android settings. Under the Personal Data Protection Act you can ask the publisher for access to personal data, for a correction, or to stop its use. Unless you sign in, nothing is tied to your name, so we may be unable to find data as yours except through the random number on your phone.
 
 # Security
 
@@ -201,11 +217,11 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 5, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 6, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
-Tiada akaun, tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield. Perlindungan langsung tidak pernah memuat naik apa-apa. Jika anda menjawab "Adakah ini betul?", hanya skor dan jawapan anda dihantar.
+Anda tidak memerlukan akaun. Tiada iklan dan tiada penjejakan aktiviti anda. Semakan dibuat di telefon anda melainkan anda memilih pelayan ScamShield atau menekan "Tanya scam.ai". Perlindungan langsung tidak pernah memuat naik apa-apa. Jika anda menjawab "Adakah ini betul?", hanya skor dan jawapan anda dihantar.
 
 # Apa yang kekal di telefon anda
 
@@ -228,6 +244,14 @@ Pelayan mungkin menyerahkan sebahagian semakan:
 Jika scam.ai dihidupkan, ia menerima teks, pautan atau nombor, negara dan bahasa aplikasi anda, untuk mencari tanda penipuan. Ia mungkin membuka pautan dalam pelayar terkawalnya sendiri. Nombor kad, IC dan akaun serta kod sekali guna yang kami kenali disembunyikan dahulu, dan scam.ai diminta tidak menyimpan semakan itu. Kami tidak dapat mengenali semuanya, jadi jangan semak teks yang anda tidak mahu dilihat oleh syarikat lain. scam.ai mempunyai dasar privasinya sendiri.
 
 Pendaftar domain awam ditanya usia nama laman web. Ia melihat nama itu sahaja.
+
+# Jika anda log masuk
+
+Akaun adalah pilihan anda, dan ia akaun yang sama dengan laman web ScamShield. Apabila anda mengetik "Log masuk", pelayar anda membuka laman web itu, dan anda log masuk di situ melalui Clerk, syarikat yang mengendalikan log masuk kami, atau melalui Google. Aplikasi tidak pernah melihat kata laluan anda. Selepas anda menekan Ya di laman web, aplikasi menerima nama, alamat e-mel, pelan dan baki pendapat kedua anda, serta satu kunci yang mengekalkan log masuk di telefon ini. Semuanya disimpan dalam bentuk yang disulitkan di telefon. Laman web menyimpan salinan kunci itu dalam bentuk yang telah dikodkan, dan tarikhnya.
+
+Jika anda menekan "Tanya scam.ai" di bawah keputusan, perkara yang anda semak, jenisnya, tetapan negara dan bahasa aplikasi anda dihantar ke laman web, yang menyerahkannya kepada pelayan ScamShield dan scam.ai seperti yang diterangkan di atas. Laman web mengiranya dan menyimpan tarikh, jenis perkara, skor dan jenis penipuan dalam sejarah akaun anda, bukan perkara itu sendiri.
+
+Apabila anda membuka halaman akaun dalam aplikasi, ia meminta pelan semasa anda daripada laman web. Laman web itu berjalan di Vercel, di Amerika Syarikat, yang melihat alamat internet anda. Kunci itu tamat apabila anda log keluar, atau selepas 180 hari. Anda boleh memadam akaun di laman web. Dasar privasi laman web itu meliputi akaun anda sepenuhnya.
 
 # Laporan
 
@@ -253,11 +277,11 @@ Kod QR dan teks dalam gambar dibaca di telefon oleh Google ML Kit. Google menyat
 
 # Kebenaran
 
-Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai, pelayan, notis kemas kini dan jawapan anda kepada "Adakah ini betul?". Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
+Kamera: hanya semasa pengimbas QR dibuka. Pemberitahuan: untuk memberi amaran dan memaklumkan kemas kini. Akses pemberitahuan: hanya jika anda membenarkannya, untuk mesej masuk. Mula selepas telefon dihidupkan semula: supaya perlindungan langsung terus berjalan. Internet: untuk senarai, pelayan, notis kemas kini, jawapan anda kepada "Adakah ini betul?", dan akaun anda jika anda log masuk. Aplikasi ini tidak pernah meminta peti SMS, kenalan, log panggilan, mikrofon, fail atau lokasi anda.
 
 # Hak anda
 
-Anda boleh melihat, memadam atau menghentikan apa-apa pada bila-bila masa dalam Tetapan, dan menarik balik akses pemberitahuan dalam tetapan Android. Di bawah Akta Perlindungan Data Peribadi, anda boleh meminta penerbit memberi akses kepada data peribadi, membetulkannya, atau menghentikan penggunaannya. Oleh kerana tiada apa dikaitkan dengan nama anda, kami mungkin tidak dapat mencari data sebagai milik anda kecuali melalui nombor rawak di telefon anda.
+Anda boleh melihat, memadam atau menghentikan apa-apa pada bila-bila masa dalam Tetapan, dan menarik balik akses pemberitahuan dalam tetapan Android. Di bawah Akta Perlindungan Data Peribadi, anda boleh meminta penerbit memberi akses kepada data peribadi, membetulkannya, atau menghentikan penggunaannya. Melainkan anda log masuk, tiada apa dikaitkan dengan nama anda, jadi kami mungkin tidak dapat mencari data sebagai milik anda kecuali melalui nombor rawak di telefon anda.
 
 # Keselamatan
 
