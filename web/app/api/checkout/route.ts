@@ -21,6 +21,7 @@ export async function POST(r: Request) {
   if (!(await take("b", userId, 1, 5))) return say(429, "Please wait a few seconds, then try again.", "Sila tunggu beberapa saat, kemudian cuba lagi.");
   try {
     const m = await member(userId), site = process.env.SITE_URL!;
+    if (m.blocked) return say(403, "This account is blocked. Write to us if you think that is a mistake.", "Akaun ini disekat. Hubungi kami jika anda rasa ini satu kesilapan.");
     // Stripe is asked, not our copy: a payment made a moment ago may not have reached us yet.
     const s = m.customer ? await sync(m.customer) : null, has = s?.now ?? "free";
     if (has === plan) return say(409, `You already have ${NAME[plan]}.`, `Anda sudah ada ${NAME[plan]}.`);

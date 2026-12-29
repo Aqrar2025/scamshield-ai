@@ -12,6 +12,11 @@ export const SHARE: Record<Plan, number> = { free: 0.6, plus: 0.85, pro: 1 };
 export const DAILY = Number(process.env.SCAMAI_DAILY_LIMIT ?? 500);
 /** How many days of the check history are shown. */
 export const DAYS: Record<Plan, number> = { free: 7, plus: 365, pro: 365 };
+/** For admins. A number, because the app shows what is left. What the day allows for everyone still holds. */
+export const UNLIMITED = 9999;
+const RANK: Record<Plan, number> = { free: 0, plus: 1, pro: 2 };
+/** The better of the plan someone pays for and one they were given. */
+export const better = (a: Plan, b: Plan | null): Plan => (b && RANK[b] > RANK[a] ? b : a);
 export const isPaid = (v: unknown): v is Paid => v === "plus" || v === "pro";
 export const which = (key: string | null | undefined): Paid | null => (Object.keys(PRICE_KEY) as Paid[]).find((p) => PRICE_KEY[p] === key) ?? null;
 /** What a member can use. Until the plans go on sale nobody can buy them, so everyone with an account may try the history, the detailed analysis and the reports. */

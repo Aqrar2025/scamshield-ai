@@ -53,6 +53,41 @@ select pg_temp.is('takes allowed', (select count(*) from (select scamshield_web.
 
 select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
 delete from scamshield_web.members;
+
+-- The owner's page. B is a member, C is made an admin by the database owner.
+select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
+select pg_temp.refused($q$insert into scamshield_web.admins values ('user_bbbbbbbbbbbb')$q$);
+select pg_temp.refused($q$select * from scamshield_web.admins$q$);
+select pg_temp.refused($q$update scamshield_web.members set gift = 'pro'$q$);
+select pg_temp.refused($q$update scamshield_web.members set blocked = false$q$);
+select pg_temp.refused($q$select scamshield_web.admin_overview()$q$);
+select pg_temp.refused($q$select * from scamshield_web.admin_members(array['user_bbbbbbbbbbbb'])$q$);
+select pg_temp.refused($q$select scamshield_web.admin_gift('user_bbbbbbbbbbbb', 'pro', 30)$q$);
+select pg_temp.refused($q$select scamshield_web.admin_block('user_bbbbbbbbbbbb', true)$q$);
+select pg_temp.refused($q$select scamshield_web.admin_notice('Hello there', 'Hai semua', 3)$q$);
+select pg_temp.refused($q$select * from scamshield_web.notices$q$);
+select pg_temp.refused($q$select * from scamshield_web.admin_log$q$);
+select set_config('scamshield.user', '', false);
+select pg_temp.refused($q$select scamshield_web.admin_overview()$q$);
+select set_config('scamshield.user', 'user_cccccccccccc', false);
+insert into scamshield_web.members (user_id) values ('user_cccccccccccc');
+reset role;
+insert into scamshield_web.admins (user_id) values ('user_cccccccccccc');
+set role scamshield_web;
+select pg_temp.is('admin', scamshield_web.is_admin()::int, 1);
+select pg_temp.is('members counted', (scamshield_web.admin_overview()->>'members')::bigint, 2);
+select pg_temp.is('given', scamshield_web.admin_gift('user_bbbbbbbbbbbb', 'pro', 30)::int, 1);
+select pg_temp.is('given to nobody', scamshield_web.admin_gift('user_zzzzzzzzzzzz', 'pro', 30)::int, 0);
+select pg_temp.is('blocked', scamshield_web.admin_block('user_bbbbbbbbbbbb', true)::int, 1);
+select pg_temp.is('an admin cannot be blocked', scamshield_web.admin_block('user_cccccccccccc', true)::int, 0);
+select pg_temp.is('seen by the admin', (select count(*) from scamshield_web.admin_members(array['user_bbbbbbbbbbbb']) where gift = 'pro' and blocked and not admin), 1);
+select scamshield_web.admin_notice('First notice', 'Notis pertama', 3), scamshield_web.admin_notice('Second notice', 'Notis kedua', 3);
+select pg_temp.is('one notice', (select count(*) from scamshield_web.notice_now() where en = 'Second notice'), 1);
+select pg_temp.is('logged', jsonb_array_length(scamshield_web.admin_overview()->'log'), 4);
+select scamshield_web.admin_notice(null, null, 1);
+select pg_temp.is('no notice', (select count(*) from scamshield_web.notice_now()), 0);
+select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
+
 reset role;
 select pg_temp.is('left after deleting', (select count(*) from scamshield_web.opinions) + (select count(*) from scamshield_web.monthly_use) + (select count(*) from scamshield_web.checks), 0);
 select 'All database rules hold' as result;

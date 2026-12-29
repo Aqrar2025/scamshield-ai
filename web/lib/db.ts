@@ -1,7 +1,7 @@
 import "server-only";
 import { neon, type NeonQueryFunctionInTransaction, type NeonQueryInTransaction } from "@neondatabase/serverless";
 import { createHmac, hkdfSync } from "node:crypto";
-import type { Plan } from "./plans";
+import { better, OPINIONS, type Plan, UNLIMITED } from "./plans";
 
 const need = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`${k} is not set`); return v; };
 const sql = () => neon(need("DATABASE_URL"));
@@ -25,14 +25,17 @@ export async function take(what: string, who: string, limit: number, seconds: nu
 /** Vercel sets this header itself, so a visitor cannot choose the address that is counted. */
 export const sender = (r: Request) => r.headers.get("x-vercel-forwarded-for") ?? r.headers.get("x-real-ip") ?? "unknown";
 
-export type Member = { plan: Plan; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; used: number; isNew: boolean };
+/** [plan] is what they can use: what they pay for ([paid]), a gift if that is better, or everything for an admin. */
+export type Member = { plan: Plan; paid: Plan; gift: { plan: Plan; until: string | null } | null; blocked: boolean; admin: boolean; limit: number; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; used: number; isNew: boolean };
 export async function member(userId: string): Promise<Member> {
   const [added, rows] = await asMember(userId, (q) => [
     q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing returning user_id`,
-    q`select m.plan, m.status, m.customer, m.subscription, m.paid_until, m.ends_at_period, coalesce(u.used, 0) used from scamshield_web.members m
+    q`select m.plan paid, m.gift, m.gift_until, m.blocked, scamshield_web.is_admin() admin, m.status, m.customer, m.subscription, m.paid_until, m.ends_at_period, coalesce(u.used, 0) used from scamshield_web.members m
       left join scamshield_web.monthly_use u on u.user_id = m.user_id and u.month = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')::date where m.user_id = ${userId}`,
   ]);
-  return { ...(rows[0] as Omit<Member, "isNew">), isNew: added.length > 0 };
+  const { gift: given, gift_until: until, ...m } = rows[0], gift = given && (!until || new Date(until) > new Date()) ? { plan: given as Plan, until: until ? new Date(until).toISOString() : null } : null;
+  const plan: Plan = m.admin ? "pro" : better(m.paid, gift?.plan ?? null);
+  return { ...(m as Omit<Member, "isNew" | "plan" | "gift" | "limit">), plan, gift, limit: m.admin ? UNLIMITED : OPINIONS[plan], isNew: added.length > 0 };
 }
 /** Uses up one second opinion, unless this month's are gone. One statement, so two clicks at once cannot both take the last one. */
 export async function useOne(userId: string, limit: number): Promise<boolean> {
@@ -91,6 +94,15 @@ export async function setPlan(userId: string, s: { plan: Plan; status: string; c
   return before[0]?.plan ?? "free";
 }
 export async function memberOf(customer: string): Promise<string | null> { return (await sql()`select scamshield_web.member_of(${customer}) who`)[0].who; }
+// The owner's page (neon/migrations/007_admin.sql). The database refuses all of these to anyone who is not an admin.
+export const isAdmin = async (userId: string): Promise<boolean> => (await asMember(userId, (q) => [q`select scamshield_web.is_admin() yes`]))[0][0].yes === true;
+export type Totals = { members: number; fresh: number; plus: number; pro: number; ending: number; past_due: number; gifts: number; blocked: number; phones: number; paid_today: number; opinions: number; unanswered: number; saved: number; interest: number; feedback: Record<string, number>; stripe_last: string | null; log: { action: string; member: string | null; detail: string; at: string }[] };
+export const adminOverview = async (userId: string): Promise<Totals> => (await asMember(userId, (q) => [q`select scamshield_web.admin_overview() o`]))[0][0].o;
+export const adminMembers = async (userId: string, ids: string[]) => (await asMember(userId, (q) => [q`select * from scamshield_web.admin_members(${ids}::text[])`]))[0];
+export const adminGift = async (userId: string, who: string, plan: Plan | null, days: number | null): Promise<boolean> => (await asMember(userId, (q) => [q`select scamshield_web.admin_gift(${who}, ${plan}, ${days}::int) ok`]))[0][0].ok;
+export const adminBlock = async (userId: string, who: string, on: boolean): Promise<boolean> => (await asMember(userId, (q) => [q`select scamshield_web.admin_block(${who}, ${on}) ok`]))[0][0].ok;
+export const adminNotice = (userId: string, en: string | null, ms: string | null, days: number) => asMember(userId, (q) => [q`select scamshield_web.admin_notice(${en}, ${ms}, ${days}::int)`]);
+export async function noticeNow(): Promise<{ id: string; en: string; ms: string; ends_at: string } | null> { const [n] = await sql()`select id::text, en, ms, ends_at from scamshield_web.notice_now()`; return n ? { id: n.id, en: n.en, ms: n.ms, ends_at: new Date(n.ends_at).toISOString() } : null; }
 export const forget = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.members where user_id = ${userId}`]);
 export async function addFeedback(f: { kind: string; level: string; score: number; category: string; answer: string; model: string }): Promise<void> {
   await sql()`insert into scamshield_web.feedback (kind, level, score, category, answer, model) values (${f.kind}, ${f.level}, ${f.score}, ${f.category}, ${f.answer}, ${f.model})`;

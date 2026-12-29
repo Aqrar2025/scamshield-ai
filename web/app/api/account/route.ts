@@ -13,7 +13,7 @@ export async function DELETE(r: Request) {
     const m = await member(userId);
     if (m.customer) {
       if (process.env.STRIPE_SECRET_KEY) await endAll(m.customer);
-      else if (m.plan !== "free") return say(503, "Your subscription cannot be cancelled right now, so nothing was deleted. Please try again later.", "Langganan anda tidak dapat dibatalkan sekarang, jadi tiada apa-apa dipadam. Sila cuba lagi nanti.");
+      else if (m.paid !== "free") return say(503, "Your subscription cannot be cancelled right now, so nothing was deleted. Please try again later.", "Langganan anda tidak dapat dibatalkan sekarang, jadi tiada apa-apa dipadam. Sila cuba lagi nanti.");
     }
     const c = await clerkClient(), address = (await c.users.getUser(userId)).primaryEmailAddress?.emailAddress ?? null;
     await forget(userId);

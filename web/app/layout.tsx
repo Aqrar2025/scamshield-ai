@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from "next";
 import { Accounts } from "@/components/accounts";
 import { Footer, Header } from "@/components/frame";
 import { LangProvider } from "@/components/lang";
+import { Notice } from "@/components/notice";
 import { Offline } from "@/components/offline";
 import { Statistics } from "@/components/statistics";
 
@@ -22,6 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" data-theme="dark" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("scamshield-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}` }} /></head><body><LangProvider><Accounts>
         <a className="skip" href="#main">Skip to the page</a>
         <Header />
+        <Notice />
         <main id="main">{children}</main>
         <Footer address={new URL(process.env.SITE_URL ?? "http://localhost:3000").host} />
         <Statistics />

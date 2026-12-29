@@ -2,14 +2,14 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { activity as read, addChecks, type Check, clearChecks, dropChecks, member, setSync, type Source, syncOn, take } from "./db";
 import { NOT_OURS, say } from "./http";
-import { can, OPINIONS } from "./plans";
+import { can } from "./plans";
 import { paymentsOn } from "./on";
 
 /** Everything the dashboard shows, straight from the database. The website and the app both ask for this, so they can never disagree. */
 export async function dashboard(userId: string) {
-  const m = await member(userId), limit = OPINIONS[m.plan], may = can(m.plan, paymentsOn(userId)), a = await read(userId, may.days);
+  const m = await member(userId), limit = m.limit, may = can(m.plan, paymentsOn(userId)), a = await read(userId, may.days);
   // [plus] is what older versions of the app know: any paid plan.
-  return { plan: m.plan, plus: m.plan !== "free", may, left: Math.max(limit - m.used, 0), limit, ...a };
+  return { plan: m.plan, plus: m.plan !== "free", paid: m.paid, gift: m.gift, admin: m.admin, blocked: m.blocked, may, left: Math.max(limit - m.used, 0), limit, ...a };
 }
 export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
 
@@ -27,6 +27,7 @@ export async function change(userId: string, source: Source, b: Record<string, u
   if (!(await take("k", userId, 60, 60))) return say(429, "That was a lot at once. Wait a minute, then try again.", "Terlalu banyak sekali gus. Tunggu seminit, kemudian cuba lagi.");
   try {
     const m = await member(userId);
+    if (m.blocked && Array.isArray(b.add) && b.add.length) return say(403, "This account is blocked. Write to us if you think that is a mistake.", "Akaun ini disekat. Hubungi kami jika anda rasa ini satu kesilapan.");
     if (typeof b.sync === "boolean") await setSync(userId, b.sync);
     if (b.clear === true) await clearChecks(userId);
     const gone = Array.isArray(b.gone) ? b.gone.slice(0, 200).filter((x) => is(x, UUID)) : [], sync = await syncOn(userId);

@@ -122,3 +122,15 @@ Change a price in both Stripe and `web/lib/plans.ts`.
 cd web && npm install && cp .env.example .env.local && npm run dev
 npm run check && npm run build && npm test
 ```
+
+## The super admin page
+
+`/admin` shows totals, finds members, gives Plus or Pro for free, blocks accounts and puts a notice on every page. To everyone else it answers "not found". It never shows what anyone checked.
+
+Who is an admin is a row in `scamshield_web.admins`, written by hand in Neon's console. The website has no right to add one, and every function behind the page checks it again (`neon/migrations/007_admin.sql`):
+
+```
+insert into scamshield_web.admins (user_id) values ('user_…');   -- the Clerk user ID, after that person has opened their account once
+```
+
+An admin has everything in Pro and no monthly limit. The shared daily limit for scam.ai still holds, because each second opinion costs credit. Blocking someone cancels their plan first, and refunding the days they paid for is done in Stripe. Every change is written to `admin_log`.
