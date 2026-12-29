@@ -95,12 +95,22 @@ What ends a plan early: a full refund of the newest payment, a dispute, or a fra
 
 ### Testing with the sandbox
 
-1. Apply `neon/migrations/006_payments.sql`.
+1. Apply `neon/migrations/006_payments.sql` and `008_app_account.sql`.
 2. In the sandbox, add a webhook to `https://<the site>/api/stripe/webhook` for these ten events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
-3. Create a key that can only do what the site needs. Write: Customers, Checkout Sessions, Subscriptions, Customer portal. Read: Prices, Invoices, Charges.
+3. Create a key that can only do what the site needs. Write: Customers, Checkout Sessions, Subscriptions, Customer portal, Setup Intents. Read: Prices, Invoices, Charges, Payment Methods. The two that end each list are for the app: they let it save a new card and show its last four digits. `/api/health` says `"cards": true` when the key has both.
 4. In Vercel set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, both as sensitive, `STRIPE_PUBLISHABLE_KEY` from the same account, and `STRIPE_TESTERS` to the Clerk user IDs that may buy. Redeploy.
 
 With test keys, only the testers can buy, from the plans page or their account page. Everyone else still sees that the plans are not on sale, because a test card costs nothing.
+
+### In the Android app
+
+The app has the same page as native screens (`ui/screens/Manage.kt`), so nothing opens a browser: username, password, phones, plan, card, receipts and deleting the account.
+
+- `GET /api/app/account` is what the page shows, and `POST` changes the username or password, signs out the other phones or deletes the account. A new password needs the current one, five tries an hour, and signs out everything else. Clerk checks and keeps passwords; this site only passes them on.
+- `POST /api/app/plan` buys, moves up, moves down, cancels, takes that back, changes the card and lists receipts (`lib/my-plan.ts`). It uses Stripe's subscriptions directly, and follows the same rules as the portal: up is charged for the difference at once, down waits for the end of the paid month.
+- The card is typed into Stripe's own form (`PaymentSheet` in `ui/screens/Pay.kt`). A try that is left is cancelled, because an unpaid one could otherwise still be paid later and start a second plan.
+- Google Pay in the app only shows in test mode. For real payments Google first has to approve the app in its Google Pay & Wallet Console. After that, change the one line in `Pay.kt`.
+- An app in the Google Play Store has to use Google's own billing for digital plans in most countries. This app is downloaded from the website, so that rule does not apply yet.
 
 ### Going live
 

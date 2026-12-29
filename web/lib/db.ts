@@ -126,4 +126,7 @@ export const appCode = (userId: string, code: string, challenge: string) => asMe
 export async function appStart(code: string, challenge: string, key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_start(${code}, ${challenge}, ${key}) who`)[0].who; }
 export async function appMember(key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_member(${key}) who`)[0].who; }
 export async function appEnd(key: string): Promise<void> { await sql()`select scamshield_web.app_end(${key})`; }
+/** The member's phones, newest first, asked by one of them. */
+export async function appPhones(key: string): Promise<{ since: string; this: boolean }[]> { return (await sql()`select since, this from scamshield_web.app_phones(${key})`).map((r) => ({ since: new Date(r.since).toISOString(), this: r.this })); }
+export async function appEndOthers(key: string): Promise<number> { return (await sql()`select scamshield_web.app_end_others(${key}) n`)[0].n; }
 export const endPhones = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.app_sessions where user_id = ${userId}`]);
