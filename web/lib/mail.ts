@@ -1,6 +1,6 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
-import { OPINIONS, PRICE } from "./plans";
+import { NAME, OPINIONS, type Plan, PRICE } from "./plans";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const site = () => process.env.SITE_URL ?? "https://scamshield-ai.vercel.app";
@@ -25,13 +25,13 @@ async function addressOf(userId: string): Promise<string | null> {
 const account = (): [string, string] => ["Open your account", site() + "/account"];
 const MAILS = {
   welcome: () => ["Welcome to ScamShield", [`Your account is ready. It gives you ${OPINIONS.free} second opinions a month from scam.ai.`, "Checking in your browser stays free and unlimited, and needs no account."]],
-  started: () => ["ScamShield Plus is on", [`Thank you. You now have ${OPINIONS.plus} second opinions a month for ${PRICE}.`, "It renews every month until you cancel, which you can do from your account at any time. Stripe sends the receipt."]],
-  ending: () => ["Your ScamShield Plus plan will end", ["You have cancelled. Plus stays on until the end of the month you paid for, and you will not be charged again."]],
-  ended: () => ["ScamShield Plus has ended", [`You are back on the free plan, with ${OPINIONS.free} second opinions a month. Checking in your browser is still unlimited.`]],
-  failed: () => ["Your ScamShield payment did not go through", ["Your card was declined. Plus stays on while Stripe tries again.", "To change your card, sign in at our website yourself rather than using a link you are unsure about."]],
+  started: (p) => [`ScamShield ${NAME[p]} is on`, [`Thank you. You now have ${OPINIONS[p]} second opinions a month for ${PRICE[p]}.`, "It renews every month until you cancel, which you can do from your account at any time. Stripe sends the receipt."]],
+  ending: (p) => [`Your ScamShield ${NAME[p]} plan will end`, [`You have cancelled. ${NAME[p]} stays on until the end of the month you paid for, and you will not be charged again.`]],
+  ended: (p) => [`ScamShield ${NAME[p]} has ended`, [`You are back on the free plan, with ${OPINIONS.free} second opinions a month. Checking in your browser is still unlimited.`]],
+  failed: (p) => ["Your ScamShield payment did not go through", [`Your card was declined. ${NAME[p]} stays on while Stripe tries again.`, "To change your card, sign in at our website yourself rather than using a link you are unsure about."]],
   deleted: () => ["Your ScamShield account is deleted", ["Your account, plan and history have been removed, and any subscription is cancelled."]],
-} satisfies Record<string, () => [string, string[]]>;
-export async function mailMember(userId: string, which: keyof typeof MAILS, once?: string, address?: string | null): Promise<boolean> {
-  const to = address ?? await addressOf(userId), [subject, lines] = MAILS[which]();
+} satisfies Record<string, (p: Plan) => [string, string[]]>;
+export async function mailMember(userId: string, which: keyof typeof MAILS, once?: string, address?: string | null, plan: Plan = "free"): Promise<boolean> {
+  const to = address ?? await addressOf(userId), [subject, lines] = MAILS[which](plan);
   return to ? send(to, subject, lines, { button: which === "deleted" ? undefined : account(), once }) : false;
 }

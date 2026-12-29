@@ -29,6 +29,11 @@ select pg_temp.refused($q$select * from scamshield.reports$q$);
 select pg_temp.refused($q$select * from scamshield.official_entries$q$);
 select pg_temp.refused($q$create table scamshield_web.mine (a int)$q$);
 
+update scamshield_web.members set plan = 'pro';
+select pg_temp.refused($q$update scamshield_web.members set plan = 'gold'$q$);
+select pg_temp.is('asked today', scamshield_web.asked_today(), 0);
+select pg_temp.refused($q$select scamshield.paid_today()$q$);
+
 select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
 insert into scamshield_web.members (user_id) values ('user_bbbbbbbbbbbb');
 select pg_temp.is('members seen', (select count(*) from scamshield_web.members), 1);

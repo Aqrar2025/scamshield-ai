@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, useLang } from "@/components/lang";
 import { Shield } from "@/components/frame";
+import { Detailed } from "@/components/detailed";
 import { change, SaveOffer } from "@/components/save-offer";
 import type { View } from "@/lib/view";
 
@@ -120,7 +121,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
   const { isSignedIn } = useAuth(), { lang } = useLang();
   const [text, setText] = useState(""), [view, setView] = useState<View>(blank), [mine, setMine] = useState(0), [canPaste, setCanPaste] = useState(false);
   const [busy, setBusy] = useState<"" | "check" | "opinion">(""), [note, setNote] = useState<Say | null>(null), [opinion, setOpinion] = useState<Say | null>(null);
-  const [saving, setSaving] = useState<"" | "offer" | "saved">(""), current = useRef<{ id: string; at: number } | null>(null);
+  const [detailed, setDetailed] = useState(false), [saving, setSaving] = useState<"" | "offer" | "saved">(""), current = useRef<{ id: string; at: number } | null>(null);
   const worker = useRef<Worker | null>(null), turn = useRef(0), box = useRef<HTMLTextAreaElement>(null), out = useRef<HTMLDivElement>(null);
   useEffect(() => { setCanPaste(!!navigator.clipboard?.readText); return () => worker.current?.terminate(); }, []);
 
@@ -138,6 +139,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
     if (!isSignedIn) return;
     if (fresh) { current.current = { id: crypto.randomUUID(), at: Date.now() }; setSaving(""); }
     const c = current.current, s = await change({});
+    if (s) setDetailed(s.detailed === true);
     if (!c || !s) return;
     if (s.sync === null) { setSaving("offer"); return; }
     const r = s.sync ? await change({ add: [{ ...c, kind: v.kind, level: v.result.level, score: Math.round(v.result.score), category: v.result.category }] }) : null;
@@ -186,6 +188,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
       <div ref={out} className="show">{!mine ? art : <div className="sheet" aria-busy={busy === "check"}>
         <p className="which" aria-live="polite">{T.yours[lang]}<span className="hidden">: {view.level[lang]}, {Math.round(view.result.score)} {T.of[lang]}</span></p>
         <Result view={view} lang={lang}>
+          {isSignedIn && detailed && <Detailed key={`d${mine}`} view={view} />}
           <After key={mine} view={view} lang={lang} />
           {view.kind !== "qr" && !asked && <div className="second">
             <p><strong>{T.second[lang]}</strong> {T.sends[lang]}</p>

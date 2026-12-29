@@ -1,6 +1,7 @@
 import "server-only";
 import { neon, type NeonQueryFunctionInTransaction, type NeonQueryInTransaction } from "@neondatabase/serverless";
 import { createHmac, hkdfSync } from "node:crypto";
+import type { Plan } from "./plans";
 
 const need = (k: string) => { const v = process.env[k]; if (!v) throw new Error(`${k} is not set`); return v; };
 const sql = () => neon(need("DATABASE_URL"));
@@ -24,7 +25,7 @@ export async function take(what: string, who: string, limit: number, seconds: nu
 /** Vercel sets this header itself, so a visitor cannot choose the address that is counted. */
 export const sender = (r: Request) => r.headers.get("x-vercel-forwarded-for") ?? r.headers.get("x-real-ip") ?? "unknown";
 
-export type Member = { plan: "free" | "plus"; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; used: number; isNew: boolean };
+export type Member = { plan: Plan; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; used: number; isNew: boolean };
 export async function member(userId: string): Promise<Member> {
   const [added, rows] = await asMember(userId, (q) => [
     q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing returning user_id`,
@@ -39,6 +40,8 @@ export async function useOne(userId: string, limit: number): Promise<boolean> {
     on conflict (user_id, month) do update set used = u.used + 1 where u.used < ${limit} returning used`]);
   return r.length > 0;
 }
+/** Paid scam.ai checks made today, by everyone together. */
+export async function askedToday(): Promise<number> { return (await sql()`select scamshield_web.asked_today() n`)[0].n; }
 export const giveBack = (userId: string) => asMember(userId, (q) => [q`update scamshield_web.monthly_use set used = greatest(used - 1, 0) where user_id = ${userId} and month = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')::date`]);
 export type Source = "web" | "app";
 /** One second opinion for the history. Without [r], scam.ai gave no answer and nothing was counted. */
@@ -62,14 +65,15 @@ export const clearChecks = (userId: string) => asMember(userId, (q) => [q`delete
 
 export type Recent = { id: string; what: "check" | "opinion"; source: Source; kind: string; level: string | null; score: number | null; category: string | null; at: string };
 export type Activity = { since: string; resets: string; sync: boolean | null; phones: number; month: number; total: number; risky: number; app: number; web: number; levels: Record<string, number>; kinds: Record<string, number>; days: { day: string; n: number; risky: number }[]; types: { id: string; n: number }[]; recent: Recent[] };
-export async function activity(userId: string): Promise<Activity> {
+/** [show] is how many days of checks this member's plan includes. */
+export async function activity(userId: string, show: number): Promise<Activity> {
   const [[m], groups, days, types, recent] = await asMember(userId, (q) => [
     q`select joined_at since, sync, ((date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur') + interval '1 month')::date)::text resets, (select count(created_at)::int from scamshield_web.app_sessions where user_id = ${userId} and expires_at > now()) phones from scamshield_web.members where user_id = ${userId}`,
-    q`select source, kind, level, count(*)::int n, (count(*) filter (where date_trunc('month', checked_at at time zone 'Asia/Kuala_Lumpur') = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')))::int as "month" from scamshield_web.checks where user_id = ${userId} group by 1, 2, 3`,
+    q`select source, kind, level, count(*)::int n, (count(*) filter (where date_trunc('month', checked_at at time zone 'Asia/Kuala_Lumpur') = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')))::int as "month" from scamshield_web.checks where user_id = ${userId} and checked_at > now() - make_interval(days => ${show}) group by 1, 2, 3`,
     q`select d::date::text "day", count(c.id)::int n, (count(c.id) filter (where c.level in ('high', 'critical')))::int risky from generate_series((now() at time zone 'Asia/Kuala_Lumpur')::date - 13, (now() at time zone 'Asia/Kuala_Lumpur')::date, interval '1 day') d
-      left join scamshield_web.checks c on c.user_id = ${userId} and (c.checked_at at time zone 'Asia/Kuala_Lumpur')::date = d::date group by d order by d`,
-    q`select category id, count(*)::int n from scamshield_web.checks where user_id = ${userId} and category <> 'none' group by 1 order by 2 desc, 1 limit 5`,
-    q`select * from (select id::text, 'check' what, source, kind, level, score, category, checked_at as "at" from scamshield_web.checks where user_id = ${userId}
+      left join scamshield_web.checks c on c.user_id = ${userId} and c.checked_at > now() - make_interval(days => ${show}) and (c.checked_at at time zone 'Asia/Kuala_Lumpur')::date = d::date group by d order by d`,
+    q`select category id, count(*)::int n from scamshield_web.checks where user_id = ${userId} and category <> 'none' and checked_at > now() - make_interval(days => ${show}) group by 1 order by 2 desc, 1 limit 5`,
+    q`select * from (select id::text, 'check' what, source, kind, level, score, category, checked_at as "at" from scamshield_web.checks where user_id = ${userId} and checked_at > now() - make_interval(days => ${show})
       union all select 'o' || id, 'opinion', source, kind, level, score, category, checked_at from scamshield_web.opinions where user_id = ${userId}) a order by "at" desc, id desc limit 25`,
   ]);
   const sum = (f: (g: Row) => boolean, k = "n") => groups.reduce((t, g) => t + (f(g) ? g[k] : 0), 0), by = (field: string, names: string[]) => Object.fromEntries(names.map((x) => [x, sum((g) => g[field] === x)]));
@@ -79,7 +83,7 @@ export async function activity(userId: string): Promise<Activity> {
 }
 export const setCustomer = (userId: string, customer: string) => asMember(userId, (q) => [
   q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`update scamshield_web.members set customer = ${customer} where user_id = ${userId}`]);
-export async function setPlan(userId: string, s: { plan: "free" | "plus"; status: string; customer: string; subscription: string; paidUntil: Date | null; endsAtPeriod: boolean }): Promise<Member["plan"]> {
+export async function setPlan(userId: string, s: { plan: Plan; status: string; customer: string; subscription: string; paidUntil: Date | null; endsAtPeriod: boolean }): Promise<Member["plan"]> {
   const [, before] = await asMember(userId, (q) => [
     q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`,
     q`select plan from scamshield_web.members where user_id = ${userId}`,
@@ -95,6 +99,16 @@ export async function firstTime(id: string): Promise<boolean> {
   return (await sql()`insert into scamshield_web.stripe_events (id) values (${id}) on conflict do nothing returning id`).length > 0;
 }
 export const undoEvent = (id: string) => sql()`delete from scamshield_web.stripe_events where id = ${id}`;
+/** Everything in one Malaysian month, for the report. [month] is the first day, such as 2026-12-01. */
+export async function monthOf(userId: string, month: string): Promise<{ checks: Omit<Recent, "what">[]; before: { n: number; risky: number }; opinions: { asked: number; answered: number }; months: string[] }> {
+  const [checks, [before], [op], months] = await asMember(userId, (q) => [
+    q`select id::text, source, kind, level, score, category, checked_at as "at" from scamshield_web.checks where user_id = ${userId} and checked_at >= ${month}::timestamp at time zone 'Asia/Kuala_Lumpur' and checked_at < (${month}::timestamp + interval '1 month') at time zone 'Asia/Kuala_Lumpur' order by checked_at desc`,
+    q`select count(*)::int n, (count(*) filter (where level in ('high', 'critical')))::int risky from scamshield_web.checks where user_id = ${userId} and checked_at >= (${month}::timestamp - interval '1 month') at time zone 'Asia/Kuala_Lumpur' and checked_at < ${month}::timestamp at time zone 'Asia/Kuala_Lumpur'`,
+    q`select count(*)::int asked, count(level)::int answered from scamshield_web.opinions where user_id = ${userId} and checked_at >= ${month}::timestamp at time zone 'Asia/Kuala_Lumpur' and checked_at < (${month}::timestamp + interval '1 month') at time zone 'Asia/Kuala_Lumpur'`,
+    q`select distinct to_char(date_trunc('month', checked_at at time zone 'Asia/Kuala_Lumpur'), 'YYYY-MM') as "month" from scamshield_web.checks where user_id = ${userId} order by 1 desc limit 13`,
+  ]);
+  return { checks: checks.map((r) => ({ ...r, at: new Date(r.at).toISOString() })) as Omit<Recent, "what">[], before: before as { n: number; risky: number }, opinions: op as { asked: number; answered: number }, months: months.map((r) => r.month) };
+}
 // Signing in from the app (neon/migrations/003_app_sign_in.sql). Codes and keys arrive here already hashed.
 export const appCode = (userId: string, code: string, challenge: string) => asMember(userId, (q) => [
   q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`select scamshield_web.app_code(${code}, ${challenge})`]);

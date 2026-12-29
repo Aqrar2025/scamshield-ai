@@ -1,9 +1,9 @@
 import "server-only";
 import { after, NextResponse } from "next/server";
-import { giveBack, member, remember, type Source, take, useOne } from "./db";
+import { askedToday, giveBack, member, remember, type Source, take, useOne } from "./db";
 import { say, text } from "./http";
 import { mailMember } from "./mail";
-import { OPINIONS } from "./plans";
+import { DAILY, MINUTE, OPINIONS, SHARE } from "./plans";
 
 const KINDS = new Set(["message", "url", "phone"]);
 
@@ -11,9 +11,11 @@ const KINDS = new Set(["message", "url", "phone"]);
 export async function opinion(userId: string, source: Source, b: Record<string, unknown> | null) {
   const content = text(b?.content, 10_000), kind = b?.kind, home = typeof b?.home === "string" && /^[A-Z]{2}$/.test(b.home) ? b.home : undefined;
   if (!content || typeof kind !== "string" || !KINDS.has(kind)) return say(400, "There is nothing to check.", "Tiada apa-apa untuk disemak.");
-  if (!(await take("o", userId, 6, 60))) return say(429, "That was a lot at once. Wait a minute, then try again.", "Terlalu banyak sekali gus. Tunggu seminit, kemudian cuba lagi.");
   const m = await member(userId), limit = OPINIONS[m.plan];
+  if (!(await take("o", userId, MINUTE[m.plan], 60))) return say(429, "That was a lot at once. Wait a minute, then try again.", "Terlalu banyak sekali gus. Tunggu seminit, kemudian cuba lagi.");
   if (m.isNew) after(() => mailMember(userId, "welcome", `welcome-${userId}`));
+  // Priority. Everyone shares scam.ai's daily limit, so what is left of it late on a busy day is kept for Pro, and before that for Plus and Pro.
+  if (SHARE[m.plan] < 1 && (await askedToday()) >= DAILY * SHARE[m.plan]) return say(503, `Today is busy, and what is left of scam.ai’s daily limit is kept for ${m.plan === "free" ? "Plus and Pro" : "Pro"}. Try again tomorrow. This did not use up a second opinion.`, `Hari ini sibuk, dan baki had harian scam.ai disimpan untuk ${m.plan === "free" ? "Plus dan Pro" : "Pro"}. Cuba lagi esok. Baki pendapat kedua anda tidak berkurang.`);
   if (!(await useOne(userId, limit))) return say(402, `You have used all ${limit} second opinions this month.`, `Anda telah menggunakan kesemua ${limit} pendapat kedua bulan ini.`);
   let counted = false;
   try {

@@ -15,11 +15,11 @@ export async function POST(r: Request) {
   try {
     if (e.type === "customer.subscription.created" || e.type === "customer.subscription.updated" || e.type === "customer.subscription.deleted") {
       const s = await sync(e.data.object.id);
-      if (s && s.before !== s.now) await mailMember(s.userId, s.now === "plus" ? "started" : "ended", e.id);
-      else if (s?.now === "plus" && s.ending && e.type === "customer.subscription.updated" && ("cancel_at_period_end" in (e.data.previous_attributes ?? {}) || "cancel_at" in (e.data.previous_attributes ?? {}))) await mailMember(s.userId, "ending", e.id);
+      if (s && s.before !== s.now) await mailMember(s.userId, s.now === "free" ? "ended" : "started", e.id, null, s.now === "free" ? s.before : s.now);
+      else if (s && s.now !== "free" && s.ending && e.type === "customer.subscription.updated" && ("cancel_at_period_end" in (e.data.previous_attributes ?? {}) || "cancel_at" in (e.data.previous_attributes ?? {}))) await mailMember(s.userId, "ending", e.id, null, s.now);
     } else if (e.type === "invoice.payment_failed") {
       const of = e.data.object.parent?.subscription_details?.subscription, s = of ? await sync(typeof of === "string" ? of : of.id) : null;
-      if (s?.now === "plus") await mailMember(s.userId, "failed", e.id);
+      if (s && s.now !== "free") await mailMember(s.userId, "failed", e.id, null, s.now);
     }
     return new Response("OK");
   } catch (x) {

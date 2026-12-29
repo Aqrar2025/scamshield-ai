@@ -11,7 +11,7 @@ export async function DELETE(r: Request) {
   if ((await body(r))?.confirm !== "delete") return say(400, "Please confirm on the account page.", "Sila sahkan di halaman akaun.");
   try {
     const m = await member(userId);
-    if (m.subscription && m.plan === "plus") {
+    if (m.subscription && m.plan !== "free") {
       if (!process.env.STRIPE_SECRET_KEY) return say(503, "Your subscription cannot be cancelled right now, so nothing was deleted. Please try again later.", "Langganan anda tidak dapat dibatalkan sekarang, jadi tiada apa-apa dipadam. Sila cuba lagi nanti.");
       await stripe().subscriptions.cancel(m.subscription);
     }

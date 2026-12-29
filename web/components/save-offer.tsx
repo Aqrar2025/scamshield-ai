@@ -4,7 +4,7 @@ import { T, useLang } from "./lang";
 
 export type Change = { sync?: boolean; clear?: boolean; add?: { id: string; kind: string; level: string; score: number; category: string; at: number }[] };
 /** Sends a change to the account. The answer says whether checks are being saved: null when the person has not been asked. */
-export async function change(b: Change): Promise<{ sync: boolean | null } | null> {
+export async function change(b: Change): Promise<{ sync: boolean | null; detailed?: boolean } | null> {
   try { const r = await fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }); return r.ok ? await r.json() : null; } catch { return null; }
 }
 /** Asked once for the whole account, here or in the app. Nothing is saved before a yes. */

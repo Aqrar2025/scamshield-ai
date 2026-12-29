@@ -5,7 +5,7 @@ A Next.js site in `web/`, hosted on Vercel. Code is versioned here, the database
 | Part | Where | What it does |
 |---|---|---|
 | Checker | visitor's browser | `web/engine` packs the shared engine into `public/engine.js` at build time. Nothing pasted leaves the browser |
-| Second opinion | `/api/opinion` | Signed-in only. Sends the text through our Neon server to scam.ai. 3 a month free, 100 on Plus. Not counted when scam.ai does not answer |
+| Second opinion | `/api/opinion` | Signed-in only. Sends the text through our Neon server to scam.ai. 3 a month on Free, 100 on Plus, 300 on Pro. Not counted when scam.ai does not answer |
 | Accounts | Clerk | Pages and routes that need an account check it themselves with `auth()` |
 | Payments | Stripe | Checkout and customer portal on Stripe's pages. `/api/stripe/webhook` believes only signed messages and then reads the current state from Stripe |
 | Email | Resend | Welcome, plan started, ending, ended, payment failed, account deleted, and the contact form |
@@ -50,6 +50,22 @@ Codes and keys are stored as SHA-256 only (`neon/migrations/003_app_sign_in.sql`
 
 Checks run on the person's own device, so the account only learns about them after a yes to "Save my checks", asked once for the whole account (`members.sync`). Then `/api/activity` and `/api/app/activity` receive a random id, date, kind, score, level and scam type, never the text, and refuse anything else. In the app, `ActivitySync.kt` sends what is new or deleted within a second, and keeps it in the phone's database until the website has it. Nothing from live protection is sent. Checks are kept for a year (`neon/migrations/004_dashboard.sql`). A second opinion that scam.ai did not give is listed without a result and is not counted.
 
+## Free, Plus and Pro
+
+`web/lib/plans.ts` holds the prices and everything each plan includes, and the pages, limits and emails read it from there.
+
+| | Free | Plus | Pro |
+|---|---|---|---|
+| Price a month | RM0 | RM14.90 | RM29.90 |
+| Second opinions a month | 3 | 100 | 300 |
+| Second opinions a minute | 6 | 12 | 20 |
+| Stops when this much of the day's scam.ai limit is used | 60% | 85% | 100% |
+| Check history shown | 7 days | a year | a year |
+| Detailed analysis under a result | no | yes | yes |
+| Monthly report, PDF and spreadsheet | no | no | yes |
+
+Until payments are on, nobody can buy a plan, so everyone with an account may try the history, the detailed analysis and the reports. The level, the warning signs and what to do are free for everyone, always. The report is worked out from the saved checks when it is opened (`lib/report.ts`), and no copy is kept. If `SCAMAI_DAILY_LIMIT` on the Neon server is not 500, set the same number in Vercel, because the website uses it for the priority.
+
 ## Was this right?
 
 The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console. From version 3.0.0 the Android app sends the same answers to `/api/feedback`, with an `X-ScamShield-App` header.
@@ -64,12 +80,12 @@ The shield, robot, skyline and other pictures are drawn by the code in `design/`
 
 ## Turning payments on
 
-1. In Stripe, create the product **ScamShield Plus** with a monthly price of RM14.90 and the lookup key `scamshield_plus_monthly`.
+1. In Stripe, create two products with a monthly price each: **ScamShield Plus**, RM14.90, lookup key `scamshield_plus_monthly`, and **ScamShield Pro**, RM29.90, lookup key `scamshield_pro_monthly`.
 2. Add a webhook to `https://<the site>/api/stripe/webhook` for `customer.subscription.created`, `.updated`, `.deleted` and `invoice.payment_failed`.
-3. Turn on the customer portal, with cancelling at the end of the period.
+3. Turn on the customer portal, with cancelling at the end of the period and switching between those two prices. Members change plans there, so that nobody ends up with two subscriptions.
 4. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Vercel, then redeploy. The plans page says so while the keys are test keys.
 
-Change the price in both Stripe and `web/lib/plans.ts`.
+Change the price in both Stripe and `web/lib/plans.ts`. Turning payments on also ends the trial described below.
 
 ## Before real customers
 

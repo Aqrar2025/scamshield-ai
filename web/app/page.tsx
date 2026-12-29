@@ -116,7 +116,7 @@ export default function Home() {
       <section className="faq" id="questions"><div className="wrap narrow">
         <h2><T en="Questions" ms="Soalan" /></h2>
         <div>{FAQ.map((f) => <details key={f.q} className="glass"><summary data-track={`question ${f.q}`}><T en={f.q} ms={f.qms} /></summary><p><T en={f.a} ms={f.ams} /></p></details>)}</div>
-        <p><Link href="/plans" data-track="plans from questions"><T en="See what the free and Plus plans include" ms="Lihat apa yang ada dalam pelan percuma dan Plus" /></Link></p>
+        <p><Link href="/plans" data-track="plans from questions"><T en="See what Free, Plus and Pro include" ms="Lihat apa yang ada dalam Percuma, Plus dan Pro" /></Link></p>
       </div></section>
 
       <section className="together"><Image className="skyline" src="/art/city.webp" width={2200} height={762} alt="" sizes="(max-width: 900px) 200vw, 100vw" /><div className="wrap">
