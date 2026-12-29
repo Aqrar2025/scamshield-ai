@@ -78,15 +78,15 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel(), fo
     BackHandler(inside, leave)
     val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val lg = lang; var noBrowser by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.refresh() }
-    Page(stringResource(if (s != null && s?.member == null) signInTitle(signIn.step) else R.string.acc_title), leave) {
-        val st = s ?: return@Page
-        if (st.member == null) st.error?.let { Notice(stringResource(when (it) { AccountError.EXPIRED -> R.string.acc_e_expired; AccountError.OFFLINE -> R.string.acc_e_offline; AccountError.SIGNED_OUT -> R.string.acc_e_out }), modifier = Modifier.padding(bottom = 14.dp).testTag("account_error"), icon = Icons.Rounded.ErrorOutline) }
+    val now = s
+    if (now != null && now.member == null) return SignInFrame(signIn.step, leave) {
+        now.error?.let { Notice(stringResource(when (it) { AccountError.EXPIRED -> R.string.acc_e_expired; AccountError.OFFLINE -> R.string.acc_e_offline; AccountError.SIGNED_OUT -> R.string.acc_e_out }), modifier = Modifier.padding(bottom = 14.dp).testTag("account_error"), icon = Icons.Rounded.ErrorOutline) }
         if (noBrowser) Notice(stringResource(R.string.acc_no_browser), modifier = Modifier.padding(bottom = 14.dp), icon = Icons.Rounded.ErrorOutline)
-        val m = st.member
-        if (m == null) {
-            SignInForm(signIn, form) { vm.begin(lg) { noBrowser = !browse(ctx, it) } }
-            return@Page
-        }
+        SignInForm(signIn, form) { vm.begin(lg) { noBrowser = !browse(ctx, it) } }
+    }
+    Page(stringResource(R.string.acc_title), onBack) {
+        val m = now?.member ?: return@Page
+        if (noBrowser) Notice(stringResource(R.string.acc_no_browser), modifier = Modifier.padding(bottom = 14.dp), icon = Icons.Rounded.ErrorOutline)
         Panel { Row(verticalAlignment = Alignment.CenterVertically) { Initial(m, 52.dp); Column(Modifier.padding(start = 14.dp)) {
             Text(m.name.ifBlank { m.email }, Modifier.testTag("member"), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (m.name.isNotBlank() && m.email.isNotBlank()) Soft(m.email)

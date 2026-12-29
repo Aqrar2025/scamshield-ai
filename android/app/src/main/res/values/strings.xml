@@ -208,6 +208,15 @@
     <string name="acc_e_offline">The website could not be reached, so you are not signed in yet. Check your internet, then try again.</string>
     <string name="acc_e_out">You were signed out. Sign in again to ask for second opinions.</string>
     <string name="acc_no_browser">No browser was found on this phone.</string>
+    <string name="si_h_in">Good to see you again</string>
+    <string name="si_h_in_b">Sign in for second opinions.</string>
+    <string name="si_h_up">Create your account</string>
+    <string name="si_h_up_b">It is free, and one minute is enough.</string>
+    <string name="si_h_code_b">Look for the newest one from us.</string>
+    <string name="si_h_new">Choose a new password</string>
+    <string name="si_h_new_b">Then you are signed in.</string>
+    <string name="si_new_here">New here?</string>
+    <string name="si_have">Already have an account?</string>
     <string name="si_google">Continue with Google</string>
     <string name="si_or">or</string>
     <string name="si_who">Email or username</string>

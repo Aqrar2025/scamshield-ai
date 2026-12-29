@@ -207,6 +207,15 @@
     <string name="acc_e_offline">Laman web tidak dapat dihubungi, jadi anda belum dilog masuk. Semak internet anda, kemudian cuba lagi.</string>
     <string name="acc_e_out">Anda telah dilog keluar. Log masuk semula untuk meminta pendapat kedua.</string>
     <string name="acc_no_browser">Tiada pelayar ditemui di telefon ini.</string>
+    <string name="si_h_in">Selamat kembali</string>
+    <string name="si_h_in_b">Log masuk untuk pendapat kedua.</string>
+    <string name="si_h_up">Buka akaun anda</string>
+    <string name="si_h_up_b">Ia percuma, dan hanya mengambil masa seminit.</string>
+    <string name="si_h_code_b">Cari e-mel terbaharu daripada kami.</string>
+    <string name="si_h_new">Pilih kata laluan baharu</string>
+    <string name="si_h_new_b">Selepas itu anda dilog masuk.</string>
+    <string name="si_new_here">Baru di sini?</string>
+    <string name="si_have">Sudah mempunyai akaun?</string>
     <string name="si_google">Teruskan dengan Google</string>
     <string name="si_or">atau</string>
     <string name="si_who">E-mel atau nama pengguna</string>

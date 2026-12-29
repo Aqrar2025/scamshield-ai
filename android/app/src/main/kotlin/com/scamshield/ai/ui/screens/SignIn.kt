@@ -1,6 +1,8 @@
 package com.scamshield.ai.ui.screens
 
 import android.content.Context
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -73,7 +75,6 @@ private fun words(e: SignInError) = when (e) {
     SignInError.BAD_EMAIL -> R.string.si_e_email; SignInError.BAD_NAME -> R.string.si_e_name; SignInError.SHORT_PASSWORD -> R.string.si_e_short; SignInError.LEAKED_PASSWORD -> R.string.si_e_leaked
     SignInError.AGREE -> R.string.si_e_agree; SignInError.WAIT -> R.string.si_e_wait; SignInError.LOCKED -> R.string.si_e_locked; SignInError.OFFLINE -> R.string.acc_e_offline; SignInError.WEBSITE -> R.string.si_e_website
 }
-fun signInTitle(s: SignInStep) = when (s) { SignInStep.START -> R.string.acc_sign_in; SignInStep.CREATE -> R.string.si_create; SignInStep.DETAILS -> R.string.si_details; SignInStep.CODE -> R.string.si_code_title; SignInStep.NEW_PASSWORD -> R.string.si_new_password }
 
 /** Passwords and codes live in memory only: never in saved state, so Android does not write them anywhere when it puts the app aside. */
 @Composable
@@ -89,26 +90,22 @@ fun ColumnScope.SignInForm(s: SignInState, vm: SignInViewModel, onWebsite: () ->
     if (s.error == SignInError.WEBSITE) { QuietButton(stringResource(R.string.si_website), onWebsite, Modifier.fillMaxWidth(), Icons.Rounded.OpenInBrowser); Spacer(Modifier.height(14.dp)) }
 
     when (s.step) {
-        SignInStep.START -> {
-            Soft(stringResource(R.string.acc_intro), Modifier.padding(bottom = 16.dp))
+        // One form for both, so that switching keeps what was typed and only the fields that differ fold in and out.
+        SignInStep.START, SignInStep.CREATE -> {
+            val up = s.step == SignInStep.CREATE
+            Field(who, { who = it.take(254) }, stringResource(if (up) R.string.si_email else R.string.si_who), Modifier.testTag("who").semantics { contentType = (if (up) ContentType.NewUsername else ContentType.Username) + ContentType.EmailAddress }, keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email))
+            Fold(up) { Spacer(Modifier.height(10.dp)); Name(name) { name = it } }
+            Spacer(Modifier.height(10.dp)); Password(password, { password = it }, stringResource(R.string.si_password), if (up) ContentType.NewPassword else ContentType.Password)
+            Fold(up) { Soft(stringResource(R.string.si_password_hint, InAppSignIn.SHORTEST), Modifier.padding(top = 4.dp)); Agree(agreed, ctx) { agreed = it } }
+            Fold(!up) { TextButton({ act { forgot(who) } }, Modifier.align(Alignment.End).testTag("forgot"), enabled = !s.busy) { Text(stringResource(R.string.si_forgot), color = shield.cyan, style = MaterialTheme.typography.labelMedium) } }
+            Spacer(Modifier.height(4.dp)); BigButton(stringResource(if (s.busy) R.string.acc_busy else if (up) R.string.si_create else R.string.acc_sign_in), { act { if (up) create(who, name, password, agreed) else password(who, password) } }, Modifier.testTag(if (up) "create_go" else "sign_in"), busy = s.busy)
             Google(s, vm, ctx, onWebsite)
-            Field(who, { who = it.take(254) }, stringResource(R.string.si_who), Modifier.testTag("who").semantics { contentType = ContentType.Username + ContentType.EmailAddress }, keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email))
-            Spacer(Modifier.height(10.dp)); Password(password, { password = it }, stringResource(R.string.si_password), ContentType.Password)
-            TextButton({ act { forgot(who) } }, Modifier.align(Alignment.End).testTag("forgot"), enabled = !s.busy) { Text(stringResource(R.string.si_forgot), color = shield.cyan, style = MaterialTheme.typography.labelMedium) }
-            Spacer(Modifier.height(4.dp)); BigButton(stringResource(if (s.busy) R.string.acc_busy else R.string.acc_sign_in), { act { password(who, password) } }, Modifier.testTag("sign_in"), busy = s.busy)
-            Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.si_create), { vm.go(SignInStep.CREATE) }, Modifier.fillMaxWidth().testTag("create"), enabled = !s.busy)
-            Spacer(Modifier.height(20.dp)); Panel(padding = 14.dp) { Row2(Icons.Rounded.TravelExplore, stringResource(R.string.acc_p1), stringResource(R.string.acc_p1b)); Row2(Icons.Rounded.Lock, stringResource(R.string.acc_p3), stringResource(R.string.acc_p3b)) }
-        }
-        SignInStep.CREATE -> {
-            Google(s, vm, ctx, onWebsite)
-            Field(who, { who = it.take(254) }, stringResource(R.string.si_email), Modifier.testTag("who").semantics { contentType = ContentType.NewUsername + ContentType.EmailAddress }, keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email))
-            Spacer(Modifier.height(10.dp)); Name(name) { name = it }
-            Spacer(Modifier.height(10.dp)); Password(password, { password = it }, stringResource(R.string.si_password), ContentType.NewPassword); Soft(stringResource(R.string.si_password_hint, InAppSignIn.SHORTEST), Modifier.padding(top = 4.dp))
-            Agree(agreed, ctx) { agreed = it }
-            BigButton(stringResource(if (s.busy) R.string.acc_busy else R.string.si_create), { act { create(who, name, password, agreed) } }, Modifier.testTag("create_go"), busy = s.busy)
+            Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Soft(stringResource(if (up) R.string.si_have else R.string.si_new_here)); TextButton({ vm.go(if (up) SignInStep.START else SignInStep.CREATE) }, Modifier.testTag(if (up) "to_sign_in" else "create"), enabled = !s.busy) { Text(stringResource(if (up) R.string.acc_sign_in else R.string.si_create), color = shield.cyan, style = MaterialTheme.typography.labelLarge) }
+            }
+            Fold(!up) { Soft(stringResource(R.string.acc_intro), Modifier.padding(top = 8.dp, bottom = 12.dp)); Panel(padding = 14.dp) { Row2(Icons.Rounded.TravelExplore, stringResource(R.string.acc_p1), stringResource(R.string.acc_p1b)); Row2(Icons.Rounded.Lock, stringResource(R.string.acc_p3), stringResource(R.string.acc_p3b)) } }
         }
         SignInStep.DETAILS -> {
-            Text(stringResource(R.string.si_details_b), Modifier.padding(bottom = 14.dp), style = MaterialTheme.typography.bodyLarge)
             Name(name) { name = it }; Agree(agreed, ctx) { agreed = it }
             BigButton(stringResource(if (s.busy) R.string.acc_busy else R.string.si_create), { act { details(name, agreed) } }, Modifier.testTag("details_go"), busy = s.busy)
         }
@@ -129,9 +126,12 @@ fun ColumnScope.SignInForm(s: SignInState, vm: SignInViewModel, onWebsite: () ->
 
 @Composable
 private fun Google(s: SignInState, vm: SignInViewModel, ctx: Context, onWebsite: () -> Unit) {
-    QuietButton(stringResource(R.string.si_google), { vm.google(ctx, onWebsite) }, Modifier.fillMaxWidth().testTag("google"), Icons.Rounded.AccountCircle, enabled = !s.busy)
     Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { HorizontalDivider(Modifier.weight(1f), color = shield.line); Soft(stringResource(R.string.si_or), Modifier.padding(horizontal = 12.dp)); HorizontalDivider(Modifier.weight(1f), color = shield.line) }
+    QuietButton(stringResource(R.string.si_google), { vm.google(ctx, onWebsite) }, Modifier.fillMaxWidth().testTag("google"), Icons.Rounded.AccountCircle, enabled = !s.busy)
 }
+
+@Composable
+private fun ColumnScope.Fold(open: Boolean, content: @Composable ColumnScope.() -> Unit) = AnimatedVisibility(open, enter = expandVertically(tween(550)) + fadeIn(tween(350, 100)), exit = shrinkVertically(tween(450)) + fadeOut(tween(200))) { Column(Modifier.fillMaxWidth(), content = content) }
 
 @Composable
 private fun Password(value: String, onChange: (String) -> Unit, label: String, type: ContentType) {

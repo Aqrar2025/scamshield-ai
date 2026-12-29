@@ -129,8 +129,20 @@ class AppTest {
         home(); c.onNodeWithTag("account").performClick(); await(hasTestTag("sign_in")); c.onNodeWithTag("sign_in").performScrollTo().performClick(); await(hasText(s(R.string.si_e_empty)))
         c.onNodeWithTag("who").performScrollTo().performTextInput("aina@example.com"); c.onNodeWithTag("password").performScrollTo().performTextInput("three random words"); assertEquals("•".repeat(18), c.onNodeWithTag("password").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text); shot("43_sign_in")
         c.onNodeWithTag("sign_in").performScrollTo().performClick(); await(hasText(s(R.string.acc_e_offline)), 40_000); assertEquals(Lifecycle.State.RESUMED, c.activityRule.scenario.state)
-        c.onNodeWithTag("create").performScrollTo().performClick(); await(hasTestTag("create_go")); assertTrue(has("google")); c.onNodeWithTag("create_go").performScrollTo().performClick(); await(hasText(s(R.string.si_e_name))); shot("44_create_account")
+        c.onNodeWithTag("create").performScrollTo().performClick(); await(hasTestTag("create_go")); assertTrue(has("google") && has("name")); c.onNode(hasTestTag("who") and hasText("aina@example.com")).assertExists(); shot("44b_create_account_top"); c.onNodeWithTag("create_go").performScrollTo().performClick(); await(hasText(s(R.string.si_e_name))); shot("44_create_account")
         back(); await(hasTestTag("forgot")); back(); await(hasTestTag("scan_now"))
+    }
+    /** The moving picture, photographed step by step with the clock held still: the opening, the switch to a new account, and the way back. */
+    @Test fun g2c_signInPictureMoves() {
+        fun sh(x: String) = ins.uiAutomation.executeShellCommand(x).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
+        fun film(n: String, frames: Int, ms: Long) = repeat(frames) { c.mainClock.advanceTimeBy(ms); Thread.sleep(500); sh("screencap -p /sdcard/Pictures/$n${it + 10}.png") }
+        home(); sh("settings put global animator_duration_scale 1"); com.scamshield.ai.ui.screens.opened = false
+        try {
+            c.mainClock.autoAdvance = false; c.onNodeWithTag("account").performClick(); film("film_a", 14, 160)
+            c.onNodeWithTag("create").performSemanticsAction(SemanticsActions.OnClick); film("film_b", 9, 160)
+            c.onNodeWithTag("to_sign_in").performSemanticsAction(SemanticsActions.OnClick); film("film_c", 4, 250)
+        } finally { c.mainClock.autoAdvance = true; sh("settings put global animator_duration_scale 0") }
+        c.onNodeWithTag("sign_in").assertExists(); back(); await(hasTestTag("scan_now"))
     }
     /** "Check for scams" on text selected in another app: it is checked at once, on the phone, with nothing to tap. */
     @Test fun g3_selectedTextIsCheckedAtOnce() {
@@ -167,7 +179,7 @@ class AppTest {
     }
     @Test fun i_malayAndLightTheme() {
         home(); c.onNodeWithTag("tab_settings").performClick(); await(hasText("Bahasa Melayu")); c.onNodeWithText(s(R.string.light)).performScrollTo().performClick(); c.waitForIdle(); c.onNodeWithText("Bahasa Melayu").performScrollTo().performClick(); c.waitUntil(15_000) { c.onAllNodesWithText("Tetapan").fetchSemanticsNodes().isNotEmpty() }; shot("26_settings_malay_light")
-        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
+        c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now")); shot("27_home_malay_light"); c.onNodeWithTag("account").performClick(); await(hasTestTag("sign_in")); shot("45_sign_in_malay_light"); c.onNodeWithTag("create").performScrollTo().performClick(); await(hasTestTag("create_go")); shot("46_create_malay_light"); back(); await(hasTestTag("sign_in")); back(); await(hasTestTag("scan_now")); quick("Saya Sarjan Lim dari Bukit Aman. IC tuan terlibat kes pengubahan wang haram. Jangan beritahu sesiapa. Pindahkan simpanan ke akaun selamat."); shot("28_result_malay_light")
         c.activityRule.scenario.onActivity { androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) }
         c.waitForIdle(); Thread.sleep(1500)
     }

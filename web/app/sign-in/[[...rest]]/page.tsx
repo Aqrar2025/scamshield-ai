@@ -1,4 +1,4 @@
-import { SignIn } from "@clerk/nextjs";
 import type { Metadata } from "next";
+import { Auth } from "@/components/auth";
 export const metadata: Metadata = { title: "Sign in" };
-export default function Page() { return <section className="page centre"><SignIn /></section>; }
+export default async function Page({ params }: { params: Promise<{ rest?: string[] }> }) { return <Auth rest={!!(await params).rest?.length} />; }

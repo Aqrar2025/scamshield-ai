@@ -52,7 +52,7 @@ private val Shackle by lazy { path("M38,56 V45 A12,12 0 0 1 62,45 V56") }
 private val Keyhole by lazy { path("M50,61 A5,5 0 0 1 52.6,70.3 L54,77.5 H46 L47.4,70.3 A5,5 0 0 1 50,61 Z") }
 
 /** The opening plays once each time the app is started, and not at all when animations are switched off on the phone. */
-private var opened = false
+internal var opened = false
 
 /**
  * The frame around signing in: our shield with ripples in its own shape. The padlock snaps shut, the ripples spread, the form rises over
