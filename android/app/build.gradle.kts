@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.4.0"
+        versionName = "3.5.0"
         // For the file on the website: phones use ARM chips, and the x86 parts are only for emulators. Without them the download is half the size.
         if (System.getenv("PHONES_ONLY") == "1") ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -77,11 +77,13 @@ dependencies {
     implementation(platform(libs.firebase.bom)); implementation(libs.firebase.messaging)
     implementation(libs.mlkit.barcode); implementation(libs.mlkit.text); implementation(libs.biometric)
     implementation(libs.credentials); implementation(libs.credentials.play); implementation(libs.googleid)
+    // Stripe's own card form, so that card numbers never pass through our code
+    implementation(libs.stripe)
     implementation(libs.retrofit); implementation(libs.retrofit.serialization); implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json); implementation(libs.kotlinx.coroutines.android); implementation(libs.kotlinx.coroutines.play)
 
     testImplementation(libs.junit); testImplementation(libs.kotlinx.coroutines.test); testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(platform(libs.compose.bom)); androidTestImplementation(libs.compose.test.junit); androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.runner); androidTestImplementation(libs.androidx.test.rules); androidTestImplementation(libs.espresso)
-    androidTestImplementation(libs.navigation.testing); androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.navigation.testing); androidTestImplementation(libs.kotlinx.coroutines.test); androidTestImplementation(libs.okhttp.mockwebserver)
 }

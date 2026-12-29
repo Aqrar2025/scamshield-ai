@@ -26,10 +26,29 @@ import retrofit2.http.Url
 /** What the app shows about an account. The key is never part of it. */
 @Serializable data class Member(
     val name: String = "", val email: String = "", val plus: Boolean = false, val left: Int = 0, val limit: Int = 0,
+    /** What they can use ([plan]), what they pay for ([paid]), and a plan given to them by the owner. An admin has no monthly limit. */
+    val plan: String = "", val paid: String = "free", val gift: Gift? = null, val admin: Boolean = false, val blocked: Boolean = false,
     /** The rest is the dashboard, the same as on the website (web/lib/activity.ts). [sync] is null until the person has said whether checks may be saved. */
     val since: String = "", val resets: String = "", val sync: Boolean? = null, val phones: Int = 0, val month: Int = 0, val total: Int = 0, val risky: Int = 0, val app: Int = 0, val web: Int = 0,
     val levels: Map<String, Int> = emptyMap(), val kinds: Map<String, Int> = emptyMap(), val days: List<DayCount> = emptyList(), val types: List<TypeCount> = emptyList(), val recent: List<RecentItem> = emptyList(),
 )
+@Serializable data class Gift(val plan: String, val until: String? = null)
+/** The page for managing the account (web/app/api/app/account). Kept in memory only. */
+@Serializable data class MyAccount(val username: String = "", val email: String = "", /** False for someone who signs in with Google only. */ val password: Boolean = false, val google: Boolean = false, val phones: List<SignedInPhone> = emptyList(), val plan: MyPlan = MyPlan())
+@Serializable data class SignedInPhone(val since: String, @SerialName("this") val current: Boolean = false)
+/** [open]: this person can buy. [live]: Stripe itself answered, and not only the website's own copy. [next]: the plan that starts when the paid month ends. */
+@Serializable data class MyPlan(val open: Boolean = false, val test: Boolean = false, val paid: String = "free", val until: String? = null, val ending: Boolean = false, val late: Boolean = false, val receipts: Boolean = false, val next: String? = null, val card: PayCard? = null, val live: Boolean = true,
+    val prices: Map<String, String> = emptyMap(), val opinions: Map<String, Int> = emptyMap())
+/** What Stripe lets us show of a card. The app never sees its number. */
+@Serializable data class PayCard(val brand: String = "", val last4: String = "", val until: String = "")
+@Serializable data class AccountChange(@SerialName("do") val what: String, val username: String? = null, val now: String? = null, val next: String? = null, val confirm: String? = null) { /** Holds passwords, so it never prints them. */ override fun toString() = "AccountChange($what)" }
+@Serializable data class PlanRequest(@SerialName("do") val what: String, val plan: String? = null, val id: String? = null)
+/** [secret], [kind] and [key] open Stripe's card form. [sen] is a price in sen. */
+@Serializable data class PlanAnswer(val secret: String? = null, val kind: String = "", val key: String? = null, val test: Boolean = false, val sen: Int? = null, val plan: String? = null, val receipts: List<Receipt> = emptyList())
+@Serializable data class Receipt(val number: String = "", val at: String? = null, val sen: Int = 0)
+/** What the owner wants to tell everyone. */
+@Serializable data class OwnerNotice(val id: String, val en: String, val ms: String)
+@Serializable data class NoticeResponse(val notice: OwnerNotice? = null)
 @Serializable data class DayCount(val day: String, val n: Int, val risky: Int = 0)
 @Serializable data class TypeCount(val id: String, val n: Int)
 /** [level] and [score] are missing when scam.ai gave no answer. */
@@ -40,7 +59,7 @@ import retrofit2.http.Url
 @Serializable data class ActivityResponse(val sync: Boolean? = null)
 @Serializable data class OpinionRequest(val kind: String, val content: String, val language: String, val home: String)
 @Serializable data class OpinionResponse(val result: Analysis, val left: Int = 0)
-@Serializable data class Message(val message: String = "")
+@Serializable data class Message(val message: String = "", val ms: String = "")
 @Serializable data class AdapterStatus(val id: String, val name: String, val access: String, val status: String, val records: Int = 0, val note: String = "")
 @Serializable data class SystemStatus(val status: String, val scamai: String = "not_set_up", @SerialName("model_version") val modelVersion: String = "", @SerialName("engine_version") val engineVersion: String = "", val adapters: List<AdapterStatus> = emptyList(),
     @SerialName("latest_app_version") val latestAppVersion: Int = 0, @SerialName("release_url") val releaseUrl: String = "")
@@ -67,5 +86,9 @@ interface SiteApi {
     @GET("api/app/me") suspend fun me(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): Member
     @POST("api/app/activity") suspend fun activity(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: ActivityRequest): ActivityResponse
     @POST("api/app/opinion") suspend fun opinion(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: OpinionRequest): OpinionResponse
+    @GET("api/app/account") suspend fun mine(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): MyAccount
+    @POST("api/app/account") suspend fun change(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: AccountChange): Message
+    @POST("api/app/plan") suspend fun plan(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: PlanRequest): PlanAnswer
+    @GET("api/notice") suspend fun notice(@Header("X-ScamShield-App") version: String): NoticeResponse
     @POST("api/app/sign-out") suspend fun signOut(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): Message
 }

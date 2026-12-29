@@ -92,4 +92,27 @@ class AccountTest {
         w.enqueue(json(member.replace("\"left\":3", "\"left\":1").dropLast(1) + ""","recent":[{"id":"o1","what":"opinion","source":"web","kind":"url","level":null,"score":null,"category":null,"at":"2026-12-29T14:57:04.659Z"}]}""")); a.refresh(site)
         val s = a.state.first(); assertFalse(s.stale); assertTrue(s.updatedAt > 0); assertEquals(1, s.member?.left); assertNull(s.member?.recent?.single()?.level)
     } }
+
+    private val page = """{"username":"aina_1","email":"aina@example.com","password":true,"google":false,"phones":[{"since":"2026-12-28T18:12:36.336Z","this":true}],"plan":{"open":true,"test":true,"paid":"pro","until":"2027-01-28T18:12:36.336Z","ending":false,"late":false,"receipts":true,"next":"plus","card":{"brand":"visa","last4":"4242","until":"03/30"},"live":true,"prices":{"free":"RM0","plus":"RM14.90","pro":"RM29.90"},"opinions":{"free":3,"plus":100,"pro":300},"new_field":1}}"""
+    @Test fun theAccountIsManagedInTheApp() { val store = signedIn(); with(store) { a, w, site ->
+        w.enqueue(json(page)); val me = (a.mine(site) as Reply.Ok).value; assertEquals("/api/app/account", w.takeRequest().path); assertEquals("aina_1", me.username); assertTrue(me.phones.single().current); assertEquals("plus", me.plan.next); assertEquals("4242", me.plan.card?.last4); assertEquals("RM29.90", me.plan.prices["pro"])
+        w.enqueue(json("""{"message":"That username is taken. Try another one.","ms":"Nama pengguna itu sudah digunakan."}""", 409)); val no = a.manage(AccountChange("username", username = "aina_2"), site) as Reply.No; assertEquals("Nama pengguna itu sudah digunakan.", no.why.ms)
+        val r = w.takeRequest(); assertEquals("POST", r.method); assertEquals("Bearer $key", r.getHeader("Authorization")); assertTrue(r.body.readUtf8().contains(""""do":"username","username":"aina_2""""))
+        w.enqueue(MockResponse().setResponseCode(502).setBody("<html>")); assertEquals(Reply.No(Message()), a.manage(AccountChange("phones"), site)); w.takeRequest()
+        val secret = AccountChange("password", now = "the old password", next = "three random words"); assertFalse(secret.toString().contains("random")); w.enqueue(json("""{"message":"ok"}""")); assertTrue(a.manage(secret, site) is Reply.Ok); w.takeRequest()
+        assertEquals(Reply.Offline, a.plan(PlanRequest("cancel"), "http://127.0.0.1:9/")); assertEquals("a lost answer signs nobody out", key, store.account.value.key)
+        w.enqueue(json("""{"ok":true,"secret":"pi_1_secret_x","kind":"payment","key":"pk_test_x","test":true}""")); val p = (a.plan(PlanRequest("buy", "plus"), site) as Reply.Ok).value; assertEquals("pi_1_secret_x", p.secret); val q = w.takeRequest(); assertEquals("/api/app/plan", q.path); assertTrue(q.body.readUtf8().contains(""""do":"buy","plan":"plus""""))
+        w.enqueue(json("""{"message":"x"}""", 502)); assertTrue(a.manage(AccountChange("delete", confirm = "delete"), site) is Reply.No); assertEquals("not deleted, so still signed in", key, store.account.value.key)
+        w.enqueue(json("""{"message":"Your account is deleted.","ms":"x"}""")); assertTrue(a.manage(AccountChange("delete", confirm = "delete"), site) is Reply.Ok); assertEquals(SavedAccount(), store.account.value); val n = w.requestCount; assertEquals(Reply.SignedOut, a.mine(site)); assertEquals(n, w.requestCount)
+    } }
+    @Test fun anEndedKeyClosesTheAccountPage() { val store = signedIn(); with(store) { a, w, site -> w.enqueue(json("{}", 401)); assertEquals(Reply.SignedOut, a.mine(site)); assertEquals(SavedAccount(), store.account.value); assertEquals(AccountError.SIGNED_OUT, a.state.first().error) } }
+    @Test fun plansGiftsAndAdminsAreUnderstood() { val store = signedIn(); with(store) { a, w, site ->
+        w.enqueue(json(member.dropLast(1) + ""","plan":"pro","paid":"free","gift":{"plan":"pro","until":null},"admin":true,"blocked":false,"may":{"days":365}}""")); a.refresh(site); val m = store.account.value.member; assertEquals("pro", m.plan); assertTrue(m.admin); assertEquals("pro", m.gift?.plan); assertNull(m.gift?.until)
+    } }
+    @Test fun theOwnersNoticeIsShownOnceAndOnlyWhileNoticesAreOn() = runBlocking { MockWebServer().use { w -> val site = w.url("/").toString(); val store = FakeStore(); val news = News(store, ApiProvider())
+        news.load(site); assertEquals("nothing is asked before the terms", 0, w.requestCount); store.update { it.copy(terms = TERMS_VERSION) }; val body = """{"notice":{"id":"7","en":"New app","ms":"Aplikasi baharu","ends_at":"2027-01-01T00:00:00.000Z"}}"""
+        w.enqueue(json(body)); news.load(site); val n = news.now.first()!!; assertEquals("Aplikasi baharu", n.ms); val r = w.takeRequest(); assertEquals("/api/notice", r.path); assertNull(r.getHeader("Authorization"))
+        w.enqueue(json("{}", 503)); news.load(site); assertNotNull("kept without an answer", news.now.first()); news.close(n); assertNull(news.now.first()); w.enqueue(json(body)); news.load(site); assertNull("closed stays closed", news.now.first())
+        w.enqueue(json(body.replace("7", "8"))); news.load(site); assertEquals("8", news.now.first()?.id); store.update { it.copy(updateNotices = false) }; assertNull(news.now.first()); val c = w.requestCount; news.load(site); assertEquals(c, w.requestCount)
+    } }
 }

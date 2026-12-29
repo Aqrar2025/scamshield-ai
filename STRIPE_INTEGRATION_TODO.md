@@ -64,6 +64,10 @@ These were chosen in Checkout Studio and are set as they were given.
 
 Any future date and any three digits. Never use a real card in the sandbox.
 
+## The Android app
+
+It has its own card form, made with Stripe's Android library. See "In the Android app" in [docs/WEBSITE.md](docs/WEBSITE.md). The key needs two more permissions for it: write Setup Intents and read Payment Methods.
+
 ## Before going live
 
 - Do the setup again in the live Stripe account: both prices with the same lookup keys, the customer portal, the webhook, the payment methods, the address in step 2, and live keys.

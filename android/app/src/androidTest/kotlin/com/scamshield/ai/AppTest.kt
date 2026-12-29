@@ -133,6 +133,44 @@ class AppTest {
         await(hasTestTag("scan_now")); c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("sign_out")); c.onNodeWithTag("sign_out").performScrollTo().performClick(); await(hasTestTag("sign_in")); assertEquals("", saved().key); back()
         quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_sign_in").performScrollTo().assertIsDisplayed(); assertFalse(has("opinion_ask"))
     }
+    /** Managing the account stays inside the app. A stand-in answers where the website would, because this emulator has no internet. */
+    @Test fun g2c_accountIsManagedInsideTheApp() {
+        val w = okhttp3.mockwebserver.MockWebServer(); val asked = java.util.Collections.synchronizedList(mutableListOf<String>()); var paid = "free"; var name = "aina_1"; var ending = false
+        val member = { """{"name":"Aina Example","email":"aina@example.com","plus":${paid != "free"},"plan":"$paid","paid":"$paid","left":2,"limit":3,"since":"2026-12-28T18:12:36.336Z","resets":"2027-01-01","sync":false,"phones":2}""" }
+        w.dispatcher = object : okhttp3.mockwebserver.Dispatcher() { override fun dispatch(r: okhttp3.mockwebserver.RecordedRequest): okhttp3.mockwebserver.MockResponse {
+            val b = r.body.readUtf8(); val say = { t: String -> """{"message":"$t","ms":"$t"}""" }; val doing = Regex("\"do\":\"(\\w+)\"").find(b)?.groupValues?.get(1); if (doing != null) asked += doing
+            val out = when (r.path) {
+                "/api/notice" -> """{"notice":{"id":"5","en":"The website moves on Friday.","ms":"Laman web berpindah pada hari Jumaat.","ends_at":"2027-01-09T00:00:00.000Z"}}"""
+                "/api/app/me" -> member()
+                "/api/app/account" -> if (r.method == "GET") """{"username":"$name","email":"aina@example.com","password":true,"google":true,"phones":[{"since":"2026-12-28T18:12:36.336Z","this":true},{"since":"2026-12-20T08:00:00.000Z","this":false}],"plan":{"open":true,"test":true,"paid":"$paid","until":"2027-01-28T18:12:36.336Z","ending":$ending,"receipts":true,"card":${if (paid == "free") "null" else """{"brand":"visa","last4":"4242","until":"03/30"}"""},"prices":{"free":"RM0","plus":"RM14.90","pro":"RM29.90"},"opinions":{"free":3,"plus":100,"pro":300}}}"""
+                    else { if (doing == "username") name = "aina_2"; say("Done by the stand-in") }
+                "/api/app/plan" -> when (doing) { "buy" -> """{"ok":true,"secret":"pi_3Us4vQDiIgMsP85J4pD9rM5f_secret_abcdefghijklmnopqrstuvwx","kind":"payment","key":"pk_test_standin","test":true}"""; "receipts" -> """{"ok":true,"receipts":[{"number":"XF3CN1JK-0001","at":"2026-12-29T14:57:04.659Z","sen":1490}]}"""; "price" -> """{"ok":true,"sen":1500}"""; "cancel" -> { ending = true; """{"ok":true}""" }; "keep" -> { ending = false; """{"ok":true}""" }; else -> """{"ok":true,"plan":"$paid"}""" }
+                else -> "{}"
+            }
+            return okhttp3.mockwebserver.MockResponse().setHeader("Content-Type", "application/json").setBody(out)
+        } }
+        w.start(); val accounts = c.activity.account
+        try {
+            home(); accounts.api.standIn = w.url("/").toString(); kotlinx.coroutines.runBlocking { c.activity.news.load(); accounts.store.update { com.scamshield.ai.data.SavedAccount("k".repeat(43), com.scamshield.ai.data.remote.Member("Aina Example", "aina@example.com", left = 2, limit = 3, since = "2026-12-28T18:12:36.336Z", resets = "2027-01-01", sync = false)) } }
+            await(hasTestTag("notice")); c.onNodeWithText("The website moves on Friday.").performScrollTo().assertIsDisplayed(); shot("45_notice"); c.onNodeWithTag("notice_close").performClick(); c.waitUntil(10_000) { !has("notice") }
+            c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("manage")); c.onNodeWithTag("manage").performScrollTo().performClick(); await(hasTestTag("manage_plan"), 40_000); assertEquals(Lifecycle.State.RESUMED, c.activityRule.scenario.state); shot("46_manage")
+            // A new username.
+            c.onNodeWithTag("name").performScrollTo().performTextClearance(); c.onNodeWithTag("name").performTextInput("aina_2"); c.onNodeWithTag("name_save").performScrollTo().performClick(); await(hasText("Done by the stand-in")); c.waitUntil(10_000) { !has("name_save") }; assertTrue("username" in asked)
+            // Buying opens Stripe's own form over the app. Without internet it cannot load, and then the unpaid try is closed and the page says so.
+            c.onNodeWithTag("buy_plus").performScrollTo().performClick(); await(hasText(s(R.string.m_go_pay))); c.onNodeWithText(s(R.string.m_go_pay)).performClick()
+            c.waitUntil(90_000) { "stop" in asked }; await(hasTestTag("manage_error"), 30_000); shot("47_pay_failed")
+            // With a plan: the card, moving up with the price shown first, cancelling and taking it back.
+            paid = "plus"; c.waitUntil(10_000) { !has("manage_busy") }; c.onNodeWithTag("manage_refresh").performClick(); await(hasTestTag("cancel_plan")); c.onNodeWithText("4242", substring = true).assertExists(); c.onNodeWithTag("switch").performScrollTo(); shot("48_manage_plus")
+            c.onNodeWithTag("switch").performClick(); await(hasText("RM15.00", substring = true)); shot("49_move_up"); c.onNodeWithText(s(R.string.cancel)).performClick(); assertFalse("change" in asked)
+            c.waitUntil(10_000) { !has("manage_busy") }; c.onNodeWithTag("cancel_plan").performScrollTo().performClick(); await(hasText(c.activity.getString(R.string.m_cancel_t, "Plus"))); assertFalse("cancel" in asked); c.onAllNodesWithText(s(R.string.m_cancel)).onLast().performClick(); await(hasTestTag("keep")); c.onNodeWithTag("plan_state").performScrollTo(); shot("50_cancelled")
+            c.waitUntil(10_000) { !has("manage_busy") }; c.onNodeWithTag("keep").performScrollTo().performClick(); await(hasTestTag("cancel_plan")); c.waitUntil(10_000) { !has("manage_busy") }; c.onNodeWithText(s(R.string.m_receipts)).performScrollTo().performClick(); await(hasText("RM14.90")); c.onNodeWithTag("receipts").performScrollTo(); shot("51_receipts")
+            c.onNodeWithTag("password_change").performScrollTo().performClick(); await(hasTestTag("password_save")); c.onNodeWithTag("password_save").assertIsNotEnabled(); c.onNodeWithTag("password_now").performScrollTo().performTextInput("the old password"); c.onNodeWithTag("password_next").performScrollTo().performTextInput("three random words"); c.onNodeWithTag("password_save").performScrollTo().assertIsEnabled(); shot("52_password"); c.onNodeWithTag("password_save").performClick(); await(hasTestTag("password_change")); assertTrue("password" in asked)
+            c.waitUntil(10_000) { !has("manage_busy") }; c.onNodeWithTag("end_others").performScrollTo(); shot("53_phones"); c.onNodeWithTag("end_others").performClick(); c.waitUntil(10_000) { "phones" in asked && !has("manage_busy") }
+            // Deleting needs the word, and signs this phone out.
+            c.onNodeWithTag("delete_account").performScrollTo().performClick(); await(hasTestTag("delete_yes")); c.onNodeWithTag("delete_yes").assertIsNotEnabled(); c.onNodeWithTag("delete_word").performScrollTo().performTextInput("DELETE"); c.onNodeWithTag("delete_yes").performScrollTo().assertIsEnabled(); shot("54_delete"); c.onNodeWithTag("delete_yes").performClick()
+            await(hasTestTag("sign_in"), 30_000); assertTrue("delete" in asked); assertEquals("", kotlinx.coroutines.runBlocking { accounts.store.account.first() }.key); back()
+        } finally { accounts.api.standIn = null; kotlinx.coroutines.runBlocking { accounts.store.update { com.scamshield.ai.data.SavedAccount() } }; w.shutdown() }
+    }
     /** A database from version 3.3.0 or older opens with every scan still in it. Room itself checks that the new tables are right. */
     @Test fun g2a_olderDatabaseIsKept() {
         val ctx = c.activity; ctx.deleteDatabase("old.db")
