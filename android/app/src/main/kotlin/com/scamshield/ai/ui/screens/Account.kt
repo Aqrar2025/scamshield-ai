@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.scamshield.ai.BuildConfig
 import com.scamshield.ai.R
 import com.scamshield.ai.data.AccountError
 import com.scamshield.ai.data.AccountRepository
@@ -86,10 +85,13 @@ fun AccountButton(vm: AccountViewModel = hiltViewModel(), onClick: () -> Unit) {
 }
 
 @Composable
-fun leftText(m: Member) = stringResource(R.string.acc_left, m.left, m.limit)
+fun leftText(m: Member) = if (m.admin) stringResource(R.string.acc_no_limit) else stringResource(R.string.acc_left, m.left, m.limit)
+/** What they can use, whoever pays for it. A website that is older than this app only says [Member.plus]. */
+@Composable
+fun planName(m: Member) = stringResource(if (m.admin) R.string.acc_admin else if (m.plan == "pro") R.string.acc_pro else if (m.plus) R.string.acc_plus else R.string.acc_free)
 
 @Composable
-fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel(), form: SignInViewModel = hiltViewModel()) {
+fun AccountScreen(onBack: () -> Unit, onManage: () -> Unit, vm: AccountViewModel = hiltViewModel(), form: SignInViewModel = hiltViewModel()) {
     val signIn by form.state.collectAsStateWithLifecycle(); val inside = signIn.step != SignInStep.START; val leave = { if (inside) { form.go(SignInStep.START) } else onBack() }
     BackHandler(inside, leave)
     val s by vm.state.collectAsStateWithLifecycle(); val ctx = LocalContext.current; val lg = lang; var noBrowser by remember { mutableStateOf(false) }
@@ -109,12 +111,13 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel(), fo
             if (m.name.isNotBlank() && m.email.isNotBlank()) Soft(m.email)
             if (m.since.isNotBlank()) Soft(stringResource(R.string.d_since, date(remember(m.since) { malaysianDay(m.since) }, "d MMMM yyyy")))
         } } }
+        if (m.blocked) Notice(stringResource(R.string.acc_blocked), modifier = Modifier.padding(top = 14.dp).testTag("blocked"), icon = Icons.Rounded.Block)
         if (st.stale) Notice(stringResource(R.string.d_stale, if (st.updatedAt > 0) ago(st.updatedAt) else stringResource(R.string.d_before)), modifier = Modifier.padding(top = 14.dp).testTag("stale"), icon = Icons.Rounded.CloudOff)
         else if (st.updatedAt > 0) Soft(stringResource(R.string.d_fresh, ago(st.updatedAt)), Modifier.padding(top = 12.dp))
         if (failed) Notice(stringResource(R.string.d_failed), modifier = Modifier.padding(top = 14.dp).testTag("change_failed"), icon = Icons.Rounded.ErrorOutline)
         Dashboard(m, vm.engine.d, onSave = { vm.change(sync = it) { ok -> failed = !ok } })
         Spacer(Modifier.height(14.dp))
-        Panel(padding = 14.dp) { Row2(Icons.Rounded.ManageAccounts, stringResource(R.string.acc_manage), stringResource(R.string.acc_manage_b), onClick = { noBrowser = !browse(ctx, BuildConfig.SITE_URL + "account") }) { Icon(Icons.Rounded.OpenInNew, null, tint = shield.soft) } }
+        Panel(padding = 14.dp, modifier = Modifier.testTag("manage")) { Row2(Icons.Rounded.ManageAccounts, stringResource(R.string.acc_manage), stringResource(R.string.acc_manage_b), onClick = onManage) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } }
         if (m.sync != null) { Spacer(Modifier.height(14.dp)); Panel(padding = 14.dp, modifier = Modifier.testTag("saving")) {
             Toggle(Icons.Rounded.Sync, stringResource(R.string.d_saving), stringResource(if (m.sync) R.string.d_saving_on else R.string.d_saving_off), m.sync) { vm.change(sync = it) { ok -> failed = !ok } }
             if (m.recent.isNotEmpty()) Row2(Icons.Rounded.DeleteSweep, stringResource(R.string.d_clear), stringResource(R.string.d_clear_b), onClick = { clearing = true })
@@ -127,10 +130,10 @@ fun AccountScreen(onBack: () -> Unit, vm: AccountViewModel = hiltViewModel(), fo
 }
 
 /** The day in Malaysia, as on the website. */
-private fun malaysianDay(at: String) = runCatching { java.time.Instant.parse(at).atZone(java.time.ZoneId.of("Asia/Kuala_Lumpur")).toLocalDate().toString() }.getOrDefault(at.take(10))
+internal fun malaysianDay(at: String) = runCatching { java.time.Instant.parse(at).atZone(java.time.ZoneId.of("Asia/Kuala_Lumpur")).toLocalDate().toString() }.getOrDefault(at.take(10))
 /** A date from the website, in the app's language. */
 @Composable
-private fun date(day: String, pattern: String): String { val l = LocalConfiguration.current.locales[0]; return remember(day, pattern, l) { runCatching { java.time.LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, l)) }.getOrDefault(day) } }
+internal fun date(day: String, pattern: String): String { val l = LocalConfiguration.current.locales[0]; return remember(day, pattern, l) { runCatching { java.time.LocalDate.parse(day).format(java.time.format.DateTimeFormatter.ofPattern(pattern, l)) }.getOrDefault(day) } }
 private val KINDS = listOf("message" to R.string.d_message, "url" to R.string.d_link, "phone" to R.string.d_phone, "qr" to R.string.t_qr)
 private fun icon(kind: String) = when (kind) { "url" -> Icons.Rounded.Link; "phone" -> Icons.Rounded.Phone; "qr" -> Icons.Rounded.QrCode2; else -> Icons.Rounded.Sms }
 
@@ -146,9 +149,12 @@ private fun Dashboard(m: Member, d: DetectionData, onSave: (Boolean) -> Unit) {
         Text(stringResource(R.string.d_offer), style = MaterialTheme.typography.titleLarge); Text(stringResource(R.string.d_offer_b), Modifier.padding(top = 6.dp, bottom = 14.dp), style = MaterialTheme.typography.bodyMedium)
         BigButton(stringResource(R.string.d_offer_yes), { onSave(true) }, Modifier.testTag("save_yes")); Spacer(Modifier.height(8.dp)); QuietButton(stringResource(R.string.d_offer_no), { onSave(false) }, Modifier.fillMaxWidth())
     } }
-    Heading(stringResource(if (m.plus) R.string.acc_plus else R.string.acc_free))
+    Heading(planName(m), Modifier.testTag("plan"))
+    m.gift?.takeIf { !m.admin && it.plan == m.plan && m.paid != m.plan }?.let { g -> Soft(g.until?.let { stringResource(R.string.acc_gift_until, date(malaysianDay(it), "d MMMM yyyy")) } ?: stringResource(R.string.acc_gift), Modifier.padding(bottom = 10.dp)) }
     Panel(padding = 16.dp) {
-        Text(stringResource(R.string.acc_p1), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(6.dp)); Big(m.left, stringResource(R.string.d_left, m.limit)); Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.acc_p1), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.height(6.dp))
+        if (m.admin) { Big(m.limit - m.left, stringResource(R.string.d_used)); Soft(stringResource(R.string.d_used_b), Modifier.padding(top = 6.dp)); return@Panel }
+        Big(m.left, stringResource(R.string.d_left, m.limit)); Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(shield.line)) { Box(Modifier.fillMaxWidth(if (m.limit > 0) (m.left.toFloat() / m.limit).coerceIn(0f, 1f) else 0f).fillMaxHeight().background(shield.electric)) }
         if (m.resets.isNotBlank()) Soft(stringResource(R.string.d_resets, (m.limit - m.left).coerceAtLeast(0), m.limit, date(m.resets, "d MMMM")), Modifier.padding(top = 10.dp))
     }

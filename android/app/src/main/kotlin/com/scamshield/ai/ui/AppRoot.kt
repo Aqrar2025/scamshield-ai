@@ -40,7 +40,7 @@ data class Shared(val text: String? = null, val image: Uri? = null, val route: S
 object Route {
     const val SPLASH = "splash"; const val ONBOARDING = "onboarding"; const val HOME = "home"; const val HISTORY = "history"; const val THREATS = "threats"; const val SETTINGS = "settings"
     const val SCAN = "scan/{type}"; const val QR = "qr"; const val RESULT = "result/{id}"; const val BATCH = "batch/{ids}"; const val PROTECTION = "protection"
-    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"; const val ACCOUNT = "account"; const val PRACTICE = "practice"
+    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"; const val ACCOUNT = "account"; const val MANAGE = "account/manage"; const val PRACTICE = "practice"
     fun scan(type: String) = "scan/$type"
     fun result(id: String) = "result/$id"
     fun batch(ids: List<String>) = "batch/" + ids.joinToString(",")
@@ -87,7 +87,8 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
             composable(Route.SERVER) { ServerScreen(back) }
             composable(Route.LEGAL) { e -> LegalScreen(e.arguments?.getString("doc") ?: "about", back) }
             composable(Route.PRACTICE) { PracticeScreen(back) { nav.navigate(Route.scan("message")) { popUpTo(Route.HOME) } } }
-            composable(Route.ACCOUNT) { AccountScreen(back) }
+            composable(Route.ACCOUNT) { AccountScreen(back, onManage = { nav.navigate(Route.MANAGE) }) }
+            composable(Route.MANAGE) { ManageScreen(back) }
             composable(Route.REPORTS) { ReportsScreen(back) }
         }
     }

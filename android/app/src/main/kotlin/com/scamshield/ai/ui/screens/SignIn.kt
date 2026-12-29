@@ -134,14 +134,14 @@ private fun Google(s: SignInState, vm: SignInViewModel, ctx: Context, onWebsite:
 }
 
 @Composable
-private fun Password(value: String, onChange: (String) -> Unit, label: String, type: ContentType) {
+internal fun Password(value: String, onChange: (String) -> Unit, label: String, type: ContentType, tag: String = "password") {
     var shown by remember { mutableStateOf(false) }
-    Field(value, { onChange(it.take(200)) }, label, Modifier.testTag("password").semantics { contentType = type }, keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), visual = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+    Field(value, { onChange(it.take(200)) }, label, Modifier.testTag(tag).semantics { contentType = type }, keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password), visual = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
         trailing = { IconButton({ shown = !shown }) { Icon(if (shown) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (shown) R.string.si_hide else R.string.si_show), tint = shield.soft) } })
 }
 
 @Composable
-private fun Name(value: String, onChange: (String) -> Unit) = Field(value, { onChange(it.take(64)) }, stringResource(R.string.si_name), Modifier.testTag("name"), keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii))
+internal fun Name(value: String, onChange: (String) -> Unit) = Field(value, { onChange(it.take(64)) }, stringResource(R.string.si_name), Modifier.testTag("name"), keyboard = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii))
 
 @Composable
 private fun Agree(on: Boolean, ctx: Context, onChange: (Boolean) -> Unit) {

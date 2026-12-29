@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.scamshield.ai.R
 import com.scamshield.ai.data.*
+import com.scamshield.ai.data.remote.OwnerNotice
 import com.scamshield.ai.guard.PhoneCheck
 import com.scamshield.ai.guard.PhoneState
 import com.scamshield.ai.ui.components.*
@@ -37,15 +38,17 @@ import com.scamshield.ai.ui.theme.shield
 import com.scamshield.engine.Analyzer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 val toolIcons = listOf(Icons.Rounded.Sms, Icons.Rounded.Link, Icons.Rounded.QrCodeScanner, Icons.Rounded.Phone)
 
-data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val settings: Settings = Settings(), val phone: PhoneState? = null)
+data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val settings: Settings = Settings(), val phone: PhoneState? = null, val notice: OwnerNotice? = null)
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsStore, phone: PhoneCheck, val engine: Analyzer) : ViewModel() {
-    val state = combine(scans.history(3), scans.levels, store.settings, phone.state) { r, l, s, p -> HomeState(r, l, s, p) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsStore, phone: PhoneCheck, private val news: News, val engine: Analyzer) : ViewModel() {
+    val state = combine(scans.history(3), scans.levels, store.settings, phone.state, news.now) { r, l, s, p, n -> HomeState(r, l, s, p, n) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+    fun close(n: OwnerNotice) = viewModelScope.launch { news.close(n) }
 }
 
 @Composable
@@ -54,6 +57,7 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
     LaunchedEffect(q.done) { q.done?.let { quick.opened(); quick.text(""); onResults(it) } }
     Body(Modifier.backdrop().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.weight(1f).padding(start = 10.dp, end = 10.dp)); AccountButton(onClick = onAccount) }
+        s.notice?.let { FromUs(it) { vm.close(it) } }
         QuickCheck(q, quick, onServer, samples = s.recent.isEmpty())
         Spacer(Modifier.height(12.dp))
         val tools = listOf(R.string.t_message to { onScan("message") }, R.string.t_url to { onScan("url") }, R.string.t_qr to onQr, R.string.t_phone to { onScan("phone") })
@@ -73,6 +77,14 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Row2(Icons.Rounded.Password, stringResource(R.string.habit1), stringResource(R.string.habit1b)); Row2(Icons.Rounded.PhoneCallback, stringResource(R.string.habit2), stringResource(R.string.habit2b)); Row2(Icons.Rounded.VerifiedUser, stringResource(R.string.habit3), stringResource(R.string.habit3b)) }
     }
 }
+
+/** A notice from the owner. Plain words only: an address in it cannot be tapped. */
+@Composable
+private fun FromUs(n: OwnerNotice, onClose: () -> Unit) = Panel(Modifier.padding(bottom = 14.dp).testTag("notice"), border = shield.cyan, padding = 14.dp) { Row(verticalAlignment = Alignment.Top) {
+    Icon(Icons.Rounded.Campaign, null, Modifier.size(28.dp), shield.cyan)
+    Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.from_us), style = MaterialTheme.typography.titleMedium); Text(if (lang == "ms") n.ms else n.en, style = MaterialTheme.typography.bodyMedium) }
+    IconButton(onClose, Modifier.testTag("notice_close")) { Icon(Icons.Rounded.Close, stringResource(R.string.from_us_close), tint = shield.soft) }
+} }
 
 /** The main job of the app, one paste away: any message, link or number goes in the same box. */
 @Composable
