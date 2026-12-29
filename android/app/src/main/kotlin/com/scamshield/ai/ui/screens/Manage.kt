@@ -1,5 +1,6 @@
 package com.scamshield.ai.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -92,10 +96,7 @@ fun ManageScreen(onBack: () -> Unit, vm: ManageViewModel = hiltViewModel()) {
     val open = rememberCardForm(s.me?.email.orEmpty()) { vm.closed(it, card) }
     LaunchedEffect(s.form) { s.form?.let { f -> card = if (f.kind == "setup") f.secret?.substringBefore("_secret_") else null; vm.opened(); open(f) } }
     val act = { b: AccountChange -> focus.clearFocus(); vm.change(b); Unit }
-    Page(stringResource(R.string.acc_manage), onBack, actions = { IconButton({ vm.load() }, Modifier.testTag("manage_refresh"), enabled = !s.busy) { Icon(Icons.Rounded.Refresh, stringResource(R.string.d_refresh), tint = shield.cyan) } }) {
-        if (s.busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = 14.dp).testTag("manage_busy"), color = shield.cyan, trackColor = shield.line)
-        s.said?.let { x -> val t = (if (lang == "ms") x.text.ms else x.text.message).ifBlank { stringResource(x.res) }
-            if (x.good) Done(t, Modifier.padding(bottom = 14.dp).testTag("manage_done")) else Notice(t, modifier = Modifier.padding(bottom = 14.dp).testTag("manage_error"), icon = Icons.Rounded.ErrorOutline) }
+    Page(stringResource(R.string.acc_manage), onBack, actions = { IconButton({ vm.load() }, Modifier.testTag("manage_refresh"), enabled = !s.busy) { Icon(Icons.Rounded.Refresh, stringResource(R.string.d_refresh), tint = shield.cyan) } }, bottom = { WhatHappened(s) }) {
         val me = s.me; val who = m
         if (me == null || who == null) {
             if (s.offline) { Notice(stringResource(R.string.m_unread), modifier = Modifier.testTag("manage_offline"), icon = Icons.Rounded.CloudOff); Spacer(Modifier.height(14.dp)); QuietButton(stringResource(R.string.m_again), { vm.load() }, Modifier.fillMaxWidth(), Icons.Rounded.Refresh, enabled = !s.busy) }
@@ -107,6 +108,17 @@ fun ManageScreen(onBack: () -> Unit, vm: ManageViewModel = hiltViewModel()) {
         SignInPart(me, s, act)
         Phones(me.phones, s.busy, act)
         Leave(me, s.busy, act)
+    }
+}
+
+/** What is happening and what came of it. It stays at the bottom of the screen, because the button that was pressed can be anywhere on a long page. */
+@Composable
+private fun WhatHappened(s: ManageState) {
+    if (!s.busy && s.said == null) return
+    Column(Modifier.fillMaxWidth().background(shield.panel).navigationBarsPadding().semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (s.busy) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("manage_busy"), color = shield.cyan, trackColor = shield.line)
+        s.said?.let { x -> val t = (if (lang == "ms") x.text.ms else x.text.message).ifBlank { stringResource(x.res) }; val m = Modifier.padding(horizontal = 20.dp)
+            if (x.good) Done(t, m.testTag("manage_done")) else { Spacer(Modifier.height(14.dp)); Notice(t, modifier = m.testTag("manage_error"), icon = Icons.Rounded.ErrorOutline) }; Spacer(Modifier.height(14.dp)) }
     }
 }
 
