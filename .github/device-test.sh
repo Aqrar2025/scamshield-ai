@@ -10,7 +10,10 @@ adb shell pm grant com.scamshield.ai.debug android.permission.POST_NOTIFICATIONS
 adb logcat -G 16M; adb shell svc power stayon true; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 for _ in $(seq 40); do adb shell dumpsys window windows | grep -q "StatusBar" && adb shell dumpsys window | grep -E "mCurrentFocus" | grep -qi launcher && break; sleep 3; done; adb shell dumpsys window | grep mCurrentFocus; sleep 10
 adb logcat -c
-adb shell am instrument -w -r -e notClass com.scamshield.ai.LiveServerTest com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+# A frozen test must not eat the whole job: after 20 minutes, note what every thread of the app was doing, then go on to the logs.
+( sleep 1200; P=$(adb shell pidof com.scamshield.ai.debug); [ -n "$P" ] && adb shell run-as com.scamshield.ai.debug kill -3 $P; sleep 5; adb logcat -d > shots/frozen.txt; adb exec-out screencap -p > shots/frozen.png; adb shell am force-stop com.scamshield.ai.debug ) & WATCH=$!
+timeout 1230 adb shell am instrument -w -r -e notClass com.scamshield.ai.LiveServerTest com.scamshield.ai.debug.test/androidx.test.runner.AndroidJUnitRunner | tee shots/instrument.txt | grep -E "^(OK|FAILURES|INSTRUMENTATION_STATUS: (test|stack)=|Tests run|There w|[0-9]+\) )|Error|Exception" | head -120
+kill $WATCH 2>/dev/null
 echo "--- live protection in the background"
 # Ending the UI tests stops the app, so open it once: it must switch protection back on by itself, then keep running behind other apps.
 adb shell am start -W -n com.scamshield.ai.debug/com.scamshield.ai.MainActivity >/dev/null; sleep 8; adb shell input keyevent KEYCODE_HOME; sleep 2
