@@ -4,6 +4,7 @@ import com.scamshield.ai.data.*
 import com.scamshield.ai.data.remote.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
@@ -26,8 +27,16 @@ class FakeScanDao : ScanDao {
     override suspend fun get(id: String) = rows.value[id]
     override fun saved(limit: Int) = rows.map { r -> r.values.filter { it.saved }.sortedByDescending { it.createdAt }.take(limit) }
     override suspend fun setSaved(id: String, saved: Boolean) = rows.update { r -> r[id]?.let { r + (id to it.copy(saved = saved)) } ?: r }
-    override suspend fun delete(id: String) = rows.update { it - id }
-    override suspend fun deleteAll() { rows.value = emptyMap() }
+    val left = MutableStateFlow<List<String>>(emptyList()); private val told get() = rows.value.values.filter { it.origin != "GUARD" }
+    override suspend fun drop(id: String) = rows.update { it - id }
+    override suspend fun dropAll() { rows.value = emptyMap() }
+    override suspend fun markGone(id: String) = left.update { l -> l + told.filter { it.id == id }.map { it.id } }
+    override suspend fun markAllGone() = left.update { l -> l + told.map { it.id } }
+    override suspend fun unsent() = told.filter { !it.synced }.sortedBy { it.createdAt }.take(50).map { Outcome(it.id, it.type, it.level, it.score, it.category, it.createdAt) }
+    override suspend fun markSent(ids: List<String>) = ids.forEach { id -> rows.value[id]?.let { put(it.copy(synced = true)) } }
+    override suspend fun gone() = left.value.take(200)
+    override suspend fun clearGone(ids: List<String>) = left.update { it - ids.toSet() }
+    override fun pending(): Flow<Int> = combine(rows, left) { r, l -> r.values.count { !it.synced && it.origin != "GUARD" } + l.size }
     override suspend fun purge(before: Long, alertsBefore: Long) = rows.update { r -> r.filterValues { it.saved || it.createdAt >= (if (it.origin == "GUARD") alertsBefore else before) } }
     override fun levels(): Flow<List<LevelCount>> = rows.map { r -> r.values.filter { it.saved }.groupBy { it.level }.map { LevelCount(it.key, it.value.size) } }
     override fun categories(): Flow<List<CategoryCount>> = rows.map { emptyList() }

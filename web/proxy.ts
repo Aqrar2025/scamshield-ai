@@ -6,4 +6,4 @@ const live = (process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "").startsWith("p
 // Only pages and routes that use an account go through Clerk. Everything else, the checker included, never talks to it on the server.
 // The app's own routes, /api/app/*, are left out on purpose: they use the app's key (lib/phone.ts), not a Clerk session.
 export default clerkMiddleware({ frontendApiProxy: { enabled: live } });
-export const config = { matcher: ["/__clerk/:path*", "/account(.*)", "/connect(.*)", "/sign-in(.*)", "/sign-up(.*)", "/api/(opinion|checkout|portal|account|connect)(.*)"] };
+export const config = { matcher: ["/__clerk/:path*", "/account(.*)", "/connect(.*)", "/sign-in(.*)", "/sign-up(.*)", "/api/(opinion|checkout|portal|account|connect|dashboard|activity)(.*)"] };

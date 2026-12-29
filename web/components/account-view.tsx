@@ -1,32 +1,96 @@
 "use client";
 import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import names from "@/generated/names.json";
+import type { Dashboard } from "@/lib/activity";
 import { DeleteAccount, EndPhones, Go } from "./forms";
+import { Icon } from "./icons";
 import { T, useLang } from "./lang";
+import { change, SaveOffer } from "./save-offer";
 
-export type AccountData = { plus: boolean; pastDue: boolean; justPaid: boolean; ending: boolean; until: string | null; hasCustomer: boolean; open: boolean; test: boolean; left: number; limit: number; price: string; phones: number; history: { kind: string; level: string; score: number; at: string }[] };
-const KIND: Record<string, [string, string]> = { message: ["Message", "Mesej"], url: ["Link", "Pautan"], phone: ["Phone number", "Nombor telefon"] };
-const LEVEL: Record<string, [string, string]> = { low: ["Low apparent risk", "Risiko kelihatan rendah"], caution: ["Caution", "Berhati-hati"], high: ["High risk", "Risiko tinggi"], critical: ["Critical risk", "Risiko kritikal"] };
+export type Billing = { pastDue: boolean; justPaid: boolean; ending: boolean; until: string | null; hasCustomer: boolean; open: boolean; test: boolean; price: string };
+type Two = [string, string];
+const KIND: Record<string, Two> = { message: ["Message", "Mesej"], url: ["Link", "Pautan"], phone: ["Phone number", "Nombor telefon"], qr: ["QR code", "Kod QR"] }, KIND_ICON = { message: "message", url: "link", phone: "phone", qr: "qr" } as const;
+const LEVEL: Record<string, Two> = { critical: ["Critical risk", "Risiko kritikal"], high: ["High risk", "Risiko tinggi"], caution: ["Caution", "Berhati-hati"], low: ["Low apparent risk", "Risiko kelihatan rendah"] };
+const EVERY = 30_000;
 
-export function AccountView({ a, children }: { a: AccountData; children?: React.ReactNode }) {
-  const { lang } = useLang(), i = lang === "ms" ? 1 : 0;
-  const day = (d: string) => new Date(d).toLocaleDateString(lang === "ms" ? "ms-MY" : "en-MY", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kuala_Lumpur" });
+/** Bars with their names and numbers beside them, so that nothing depends on length or colour alone. */
+function Bars({ rows, tint }: { rows: { id: string; name: string; n: number }[]; tint?: boolean }) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  return <ul className="bars">{rows.map((r) => <li key={r.id} className={tint ? r.id : undefined}><span>{r.name}</span><b>{r.n}</b><i aria-hidden="true"><em style={{ width: `${(r.n / max) * 100}%` }} /></i></li>)}</ul>;
+}
+
+export function AccountView({ first, b, children }: { first: Dashboard; b: Billing; children?: React.ReactNode }) {
+  const { lang } = useLang(), i = lang === "ms" ? 1 : 0, place = lang === "ms" ? "ms-MY" : "en-MY", zone = { timeZone: "Asia/Kuala_Lumpur" } as const;
+  const [a, setA] = useState(first), [seen, setSeen] = useState<Date | null>(null), [old, setOld] = useState(false), [busy, setBusy] = useState(false), [sure, setSure] = useState(false);
+  const day = (d: string) => new Date(d).toLocaleDateString(place, { day: "numeric", month: "long", year: "numeric", ...zone }), short = (d: string) => new Date(d).toLocaleDateString(place, { day: "numeric", month: "short", ...zone });
+  const time = (d: Date) => d.toLocaleTimeString(place, { hour: "numeric", minute: "2-digit", ...zone });
+  const load = useCallback(async () => {
+    setBusy(true);
+    try { const r = await fetch("/api/dashboard", { cache: "no-store" }); if (!r.ok) throw 0; setA(await r.json()); setSeen(new Date()); setOld(false); } catch { setOld(true); }
+    setBusy(false);
+  }, []);
+  // Asks again when the person comes back to this page and while it stays open, so a check on the phone appears here by itself.
+  useEffect(() => {
+    setSeen(new Date());
+    const look = () => { if (document.visibilityState === "visible") load(); }, t = setInterval(look, EVERY);
+    document.addEventListener("visibilitychange", look); addEventListener("focus", look); addEventListener("online", look);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", look); removeEventListener("focus", look); removeEventListener("online", look); };
+  }, [load]);
+  const send = async (c: Parameters<typeof change>[0]) => { if (await change(c)) await load(); else setOld(true); };
+
+  const top = Math.max(1, ...a.days.map((d) => d.n)), lastDay = a.days.length - 1, some = a.total > 0, used = a.limit - a.left;
   return (
-    <section className="page"><div className="wrap narrow">
+    <section className="page"><div className="wrap dash">
       <div className="split"><h1><T en="Your account" ms="Akaun anda" /></h1>{children}</div>
-      {a.justPaid && !a.plus && <p className="notice"><T en="Stripe is confirming your payment. Refresh this page in a moment." ms="Stripe sedang mengesahkan pembayaran anda. Muat semula halaman ini sebentar lagi." /></p>}
-      {a.pastDue && <p className="notice bad"><T en="Your last payment did not go through. Please update your card to keep Plus." ms="Pembayaran terakhir anda tidak berjaya. Sila kemas kini kad anda untuk mengekalkan Plus." /></p>}
-      <h2>{a.plus ? <T en="Plus plan" ms="Pelan Plus" /> : <T en="Free plan" ms="Pelan percuma" />}</h2>
-      <p>{!a.plus ? <T en="Unlimited checks in your browser." ms="Semakan tanpa had dalam pelayar anda." /> : a.ending ? <T en={`You have cancelled. Plus stays on until ${a.until ? day(a.until) : "the end of the month you paid for"}.`} ms={`Anda telah membatalkan. Plus kekal aktif sehingga ${a.until ? day(a.until) : "akhir bulan yang telah dibayar"}.`} /> : <T en={`${a.price} a month.${a.until ? ` It renews on ${day(a.until)}.` : ""}`} ms={`${a.price} sebulan.${a.until ? ` Ia diperbaharui pada ${day(a.until)}.` : ""}`} />}{a.plus && a.test && <T en=" Test mode: no real card is charged." ms=" Mod ujian: tiada kad sebenar dicaj." />}</p>
-      <p className="meter"><b>{a.left}</b> <T en={`of ${a.limit} second opinions left this month`} ms={`daripada ${a.limit} pendapat kedua berbaki bulan ini`} /></p>
-      <div className="use" aria-hidden="true"><i style={{ width: `${(a.left / a.limit) * 100}%` }} /></div>
-      <div className="pair">{a.hasCustomer && a.open && <Go to="/api/portal" track="manage plan" quiet>{a.plus ? <T en="Change card or cancel" ms="Tukar kad atau batalkan" /> : <T en="Past receipts" ms="Resit terdahulu" />}</Go>}{!a.plus && <Link className="button main" href="/plans" data-track="see plus"><T en="See Plus" ms="Lihat Plus" /></Link>}</div>
-      <h2><T en="Second opinions" ms="Pendapat kedua" /></h2>
-      {a.history.length ? <table className="history"><thead><tr><th scope="col"><T en="Date" ms="Tarikh" /></th><th scope="col"><T en="Checked" ms="Disemak" /></th><th scope="col"><T en="Result" ms="Keputusan" /></th></tr></thead><tbody>{a.history.map((h, n) => <tr key={n}><td>{day(h.at)}</td><td>{KIND[h.kind]?.[i]}</td><td>{LEVEL[h.level]?.[i]}, {h.score}</td></tr>)}</tbody></table>
-        : <p><T en={<>None yet. <Link href="/" data-track="first check">Check something</Link>, then choose “Ask scam.ai”.</>} ms={<>Belum ada. <Link href="/" data-track="first check">Semak sesuatu</Link>, kemudian pilih “Tanya scam.ai”.</>} /></p>}
-      <p className="fine">{a.history.length >= 20 && <T en="Showing the latest 20. " ms="Memaparkan 20 yang terkini. " />}<T en="We keep the date and result, but not what you checked." ms="Kami menyimpan tarikh dan keputusan, bukan apa yang anda semak." /></p>
-      {a.phones > 0 && <><h2><T en="Android app" ms="Aplikasi Android" /></h2><p>{a.phones === 1 ? <T en="Signed in on 1 phone." ms="Dilog masuk pada 1 telefon." /> : <T en={`Signed in on ${a.phones} phones.`} ms={`Dilog masuk pada ${a.phones} telefon.`} />} <T en="If you lost one, sign the app out from here." ms="Jika telefon anda hilang, log keluar aplikasi dari sini." /></p><EndPhones /></>}
-      <h2><T en="Delete account" ms="Padam akaun" /></h2>
-      <DeleteAccount />
+      <p className="fresh"><span role="status">{old ? <T en="Could not update. Showing the last numbers we got." ms="Tidak dapat dikemas kini. Memaparkan angka terakhir yang diterima." /> : seen && <T en={`Up to date at ${time(seen)}`} ms={`Terkini pada ${time(seen)}`} />}</span> <button type="button" onClick={load} disabled={busy} data-track="refresh account"><T en="Update now" ms="Kemas kini" /></button></p>
+      {b.justPaid && !a.plus && <p className="notice"><T en="Stripe is confirming your payment. This page will change by itself in a moment." ms="Stripe sedang mengesahkan pembayaran anda. Halaman ini akan berubah sendiri sebentar lagi." /></p>}
+      {b.pastDue && <p className="notice bad"><T en="Your last payment did not go through. Please update your card to keep Plus." ms="Pembayaran terakhir anda tidak berjaya. Sila kemas kini kad anda untuk mengekalkan Plus." /></p>}
+      {a.sync === null && <SaveOffer onAnswer={load} />}
+
+      <div className="tiles">
+        <div className="tile"><h2><T en="Second opinions" ms="Pendapat kedua" /></h2>
+          <p className="big-number"><b>{a.left}</b> <T en={`of ${a.limit} left this month`} ms={`daripada ${a.limit} berbaki bulan ini`} /></p>
+          <div className="use" aria-hidden="true"><i style={{ width: `${(a.left / a.limit) * 100}%` }} /></div>
+          <p className="fine"><T en={`${used} used. You get ${a.limit} again on ${day(a.resets)}.`} ms={`${used} digunakan. Anda mendapat ${a.limit} semula pada ${day(a.resets)}.`} /></p></div>
+        <div className="tile"><h2><T en="Your checks" ms="Semakan anda" /></h2>
+          <p className="big-number"><b>{a.month}</b> <T en="this month" ms="bulan ini" /></p>
+          <dl><div><dt><T en="Looked risky" ms="Kelihatan berisiko" /></dt><dd>{a.risky}</dd></div><div><dt><T en="In the app" ms="Dalam aplikasi" /></dt><dd>{a.app}</dd></div><div><dt><T en="On this website" ms="Di laman web ini" /></dt><dd>{a.web}</dd></div><div><dt><T en="All saved checks" ms="Semua semakan disimpan" /></dt><dd>{a.total}</dd></div></dl></div>
+        <div className="tile"><h2>{a.plus ? <T en="Plus plan" ms="Pelan Plus" /> : <T en="Free plan" ms="Pelan percuma" />}</h2>
+          <p>{!a.plus ? <T en="Unlimited checks in your browser and in the app." ms="Semakan tanpa had dalam pelayar dan aplikasi." /> : b.ending ? <T en={`You have cancelled. Plus stays on until ${b.until ? day(b.until) : "the end of the month you paid for"}.`} ms={`Anda telah membatalkan. Plus kekal aktif sehingga ${b.until ? day(b.until) : "akhir bulan yang telah dibayar"}.`} /> : <T en={`${b.price} a month.${b.until ? ` It renews on ${day(b.until)}.` : ""}`} ms={`${b.price} sebulan.${b.until ? ` Ia diperbaharui pada ${day(b.until)}.` : ""}`} />}{a.plus && b.test && <T en=" Test mode: no real card is charged." ms=" Mod ujian: tiada kad sebenar dicaj." />}</p>
+          <p className="fine"><T en={`Member since ${day(a.since)}.`} ms={`Ahli sejak ${day(a.since)}.`} /></p>
+          <div className="pair">{b.hasCustomer && b.open && <Go to="/api/portal" track="manage plan" quiet>{a.plus ? <T en="Change card or cancel" ms="Tukar kad atau batalkan" /> : <T en="Past receipts" ms="Resit terdahulu" />}</Go>}{!a.plus && <Link className="button" href="/plans" data-track="see plus"><T en="See Plus" ms="Lihat Plus" /></Link>}</div></div>
+      </div>
+
+      {some && <>
+        <div className="tile"><h2><T en="Checks in the last 14 days" ms="Semakan dalam 14 hari lepas" /></h2>
+          <ol className="days">{a.days.map((d, n) => <li key={d.day} className={d.n === top || n === lastDay ? "say" : undefined}>
+            <span className="tip"><b>{short(d.day)}</b><span className="hidden">: </span> <T en={`${d.n} ${d.n === 1 ? "check" : "checks"}, ${d.risky} risky`} ms={`${d.n} semakan, ${d.risky} berisiko`} /></span>
+            <i aria-hidden="true">{d.n > 0 && <><b>{d.n}</b><em style={{ height: `${(d.n / top) * 100}%` }} /></>}</i><small aria-hidden="true">{n === 0 || n === 7 || n === lastDay ? short(d.day) : ""}</small></li>)}</ol></div>
+        <div className="tiles two">
+          <div className="tile"><h2><T en="How risky they looked" ms="Tahap risikonya" /></h2><Bars tint rows={Object.keys(LEVEL).map((l) => ({ id: l, name: LEVEL[l][i], n: a.levels[l] ?? 0 }))} /></div>
+          <div className="tile"><h2><T en="What you checked" ms="Apa yang anda semak" /></h2><Bars rows={Object.keys(KIND).map((k) => ({ id: k, name: KIND[k][i], n: a.kinds[k] ?? 0 }))} /></div>
+          {a.types.length > 0 && <div className="tile"><h2><T en="Scam types you met most" ms="Jenis penipuan paling kerap ditemui" /></h2><Bars rows={a.types.map((x) => ({ ...x, name: (names as Record<string, { en: string; ms: string }>)[x.id]?.[lang] ?? x.id }))} /></div>}
+        </div></>}
+
+      <div className="tile"><h2><T en="Recent activity" ms="Aktiviti terkini" /></h2>
+        {a.recent.length ? <ul className="feed">{a.recent.map((r) => <li key={r.id} className={r.level ?? ""}><Icon name={KIND_ICON[r.kind as keyof typeof KIND_ICON] ?? "message"} />
+          <div><strong>{r.what === "opinion" ? <T en={`Second opinion: ${KIND[r.kind]?.[0].toLowerCase()}`} ms={`Pendapat kedua: ${KIND[r.kind]?.[1].toLowerCase()}`} /> : KIND[r.kind]?.[i]}</strong><span>{short(r.at)}, {time(new Date(r.at))}, {r.source === "app" ? <T en="app" ms="aplikasi" /> : <T en="website" ms="laman web" />}</span></div>
+          <p>{r.level ? <><b>{r.score}</b><span>{LEVEL[r.level]?.[i]}</span></> : <span><T en="No answer, not counted" ms="Tiada jawapan, tidak dikira" /></span>}</p></li>)}</ul>
+          : <p><T en={<>Nothing yet. <Link href="/" data-track="first check">Check something</Link> to start.</>} ms={<>Belum ada. <Link href="/" data-track="first check">Semak sesuatu</Link> untuk bermula.</>} /></p>}
+        <p className="fine">{a.recent.length >= 25 && <T en="Showing the latest 25. " ms="Memaparkan 25 yang terkini. " />}<T en="We keep the date, type and result, but not what you checked." ms="Kami menyimpan tarikh, jenis dan keputusan, bukan apa yang anda semak." /></p></div>
+
+      <div className="tiles two">
+        {a.sync !== null && <div className="tile"><h2><T en="Saving your checks" ms="Penyimpanan semakan" /></h2>
+          <p>{a.sync ? <T en="On. New checks from this website and every phone where you are signed in are added here." ms="Dihidupkan. Semakan baharu daripada laman web ini dan setiap telefon yang dilog masuk ditambah di sini." /> : <T en="Off. Only second opinions are listed." ms="Dimatikan. Hanya pendapat kedua disenaraikan." />}</p>
+          <div className="pair"><button type="button" className="button" onClick={() => send({ sync: !a.sync })} data-track="toggle saving">{a.sync ? <T en="Stop saving" ms="Berhenti menyimpan" /> : <T en="Save my checks" ms="Simpan semakan saya" />}</button>
+            {a.recent.length > 0 && !sure && <button type="button" className="button" onClick={() => setSure(true)} data-track="clear history"><T en="Clear the list" ms="Kosongkan senarai" /></button>}</div>
+          {sure && <><p><T en="This removes every check and second opinion listed here. Second opinions you have used stay counted. It cannot be undone." ms="Tindakan ini membuang setiap semakan dan pendapat kedua yang disenaraikan di sini. Pendapat kedua yang telah digunakan tetap dikira. Ia tidak boleh dibuat asal." /></p>
+            <div className="pair"><button type="button" className="button danger" onClick={async () => { await send({ clear: true }); setSure(false); }}><T en="Clear it" ms="Kosongkan" /></button><button type="button" className="button" onClick={() => setSure(false)}><T en="Keep it" ms="Jangan padam" /></button></div></>}</div>}
+        <div className="tile"><h2><T en="Android app" ms="Aplikasi Android" /></h2>{a.phones > 0 ? <><p>{a.phones === 1 ? <T en="Signed in on 1 phone." ms="Dilog masuk pada 1 telefon." /> : <T en={`Signed in on ${a.phones} phones.`} ms={`Dilog masuk pada ${a.phones} telefon.`} />} <T en="If you lost one, sign the app out from here." ms="Jika telefon anda hilang, log keluar aplikasi dari sini." /></p><EndPhones /></>
+          : <><p><T en="Not signed in on any phone." ms="Tidak dilog masuk pada mana-mana telefon." /></p><div className="pair"><Link className="button" href="/download" data-track="account app"><T en="Get the app" ms="Dapatkan aplikasi" /></Link></div></>}</div>
+        <div className="tile"><h2><T en="Delete account" ms="Padam akaun" /></h2><DeleteAccount /></div>
+      </div>
     </div></section>
   );
 }

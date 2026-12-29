@@ -63,4 +63,33 @@ class AccountTest {
         for ((status, f) in listOf(429 to OpinionResult.Failed.WAIT, 503 to OpinionResult.Failed.NO_ANSWER, 402 to OpinionResult.Failed.USED_UP, 401 to OpinionResult.Failed.SIGNED_OUT)) { w.enqueue(json("{}", status)); assertEquals(f, a.opinion(scan, "en", "MY", site)) }
         val n = w.requestCount; assertEquals(OpinionResult.Failed.SIGNED_OUT, a.opinion(scan, "en", "MY", site)); assertEquals("signed out, so nothing is sent", n, w.requestCount)
     } }
+
+    private fun row(id: String, origin: String = "DEVICE", at: Long = 1_000) = ScanEntity(id, "message", "high", 66, "phishing", at, true, origin, "secret text".toByteArray(), ByteArray(0))
+    private fun saving(sync: Boolean?) = FakeAccounts(SavedAccount(key, Member("Aina", "aina@example.com", left = 2, limit = 3, sync = sync)))
+    @Test fun checksReachTheAccountOnceAndWithoutTheText() { val store = saving(true); with(store) { a, w, site ->
+        val dao = FakeScanDao(); val sync = ActivitySync(dao, a); dao.put(row("a")); dao.put(row("b", at = 2_000)); dao.put(row("g", "GUARD")); assertEquals(2, sync.waiting.first())
+        assertFalse("no internet", sync.flush("http://127.0.0.1:9/")); assertEquals("nothing is lost", 2, sync.waiting.first())
+        w.enqueue(json("{}", 503)); assertFalse(sync.flush(site)); w.takeRequest(); assertEquals(2, sync.waiting.first())
+        w.enqueue(json("""{"sync":true}""")); assertTrue(sync.flush(site)); val r = w.takeRequest(); assertEquals("/api/app/activity", r.path); assertEquals("Bearer $key", r.getHeader("Authorization"))
+        assertEquals("""{"sync":null,"clear":false,"gone":[],"add":[{"id":"a","kind":"message","level":"high","score":66,"category":"phishing","at":1000},{"id":"b","kind":"message","level":"high","score":66,"category":"phishing","at":2000}]}""", r.body.readUtf8())
+        assertEquals(0, sync.waiting.first()); val n = w.requestCount; assertTrue(sync.flush(site)); assertEquals(n, w.requestCount)
+        dao.put(row("a").copy(score = 90)); assertEquals("a second opinion is a new result", 1, sync.waiting.first()); w.enqueue(json("""{"sync":true}""")); assertTrue(sync.flush(site)); assertTrue(w.takeRequest().body.readUtf8().contains("\"score\":90"))
+        dao.delete("b"); dao.delete("g"); assertEquals(1, sync.waiting.first()); w.enqueue(json("""{"sync":true}""")); assertTrue(sync.flush(site)); assertTrue(w.takeRequest().body.readUtf8().contains(""""gone":["b"],"add":[]""")); assertEquals(0, sync.waiting.first())
+    } }
+    @Test fun nothingIsSentWithoutAYes() { for (answer in listOf(null, false)) with(saving(answer)) { a, w, site ->
+        val dao = FakeScanDao(); val sync = ActivitySync(dao, a); dao.put(row("a")); dao.put(row("b")); dao.delete("b")
+        assertEquals(0, sync.waiting.first()); assertTrue(sync.flush(site)); assertEquals(0, w.requestCount); assertTrue(dao.gone().isEmpty())
+        w.enqueue(json("""{"sync":true}""")); w.enqueue(json(member.dropLast(1) + ""","sync":true,"since":"2026-12-28T18:12:36.336Z","total":4}""")); assertTrue(a.change(sync = true, site = site)); assertEquals("""{"sync":true,"clear":false,"gone":[],"add":[]}""", w.takeRequest().body.readUtf8())
+        assertEquals(4, a.state.first().member?.total); assertEquals("the scan that was already there is next", 1, sync.waiting.first())
+    } }
+    @Test fun savingThatWasSwitchedOffElsewhereStopsHere() { val store = saving(true); with(store) { a, w, site ->
+        val dao = FakeScanDao(); val sync = ActivitySync(dao, a); dao.put(row("a")); w.enqueue(json("""{"sync":false}""")); assertTrue(sync.flush(site)); assertEquals(false, store.account.value.member.sync); assertEquals(0, sync.waiting.first())
+        store.update { it.copy(member = it.member.copy(sync = true)) }; w.enqueue(json("{}", 401)); assertTrue(sync.flush(site)); assertNull(a.state.first().member)
+    } }
+    @Test fun oldNumbersAreCalledOld() { val store = saving(true); with(store) { a, w, site ->
+        a.refresh("http://127.0.0.1:9/"); assertTrue(a.state.first().stale); assertEquals(2, a.state.first().member?.left)
+        w.enqueue(json("{}", 503)); a.refresh(site); assertTrue(a.state.first().stale)
+        w.enqueue(json(member.replace("\"left\":3", "\"left\":1").dropLast(1) + ""","recent":[{"id":"o1","what":"opinion","source":"web","kind":"url","level":null,"score":null,"category":null,"at":"2026-12-29T14:57:04.659Z"}]}""")); a.refresh(site)
+        val s = a.state.first(); assertFalse(s.stale); assertTrue(s.updatedAt > 0); assertEquals(1, s.member?.left); assertNull(s.member?.recent?.single()?.level)
+    } }
 }

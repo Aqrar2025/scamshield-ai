@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.scamshield.ai.data.Settings
 import com.scamshield.ai.data.SettingsStore
@@ -31,7 +33,9 @@ import com.scamshield.ai.ui.screens.LockScreen
 import com.scamshield.ai.ui.screens.TermsGate
 import com.scamshield.ai.ui.theme.ScamShieldTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
@@ -45,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var updates: com.scamshield.ai.guard.Updates
     /** The emulator tests reach the saved account through this. */
     @Inject lateinit var account: com.scamshield.ai.data.AccountRepository
+    @Inject lateinit var sync: com.scamshield.ai.data.ActivitySync
+    @Inject lateinit var work: com.scamshield.ai.work.WorkScheduler
     private val shared = MutableStateFlow<Shared?>(null)
     private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -59,6 +65,8 @@ class MainActivity : AppCompatActivity() {
             store.settings.first { it.accepted && it.onboarded && !it.askedNotify }; store.update { it.copy(askedNotify = true) }
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        // A new check reaches the account within a second. Without internet it is sent later, also if the app is closed by then.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { sync.waiting.conflate().collect { n -> if (n > 0) { delay(700); if (sync.flush()) account.refresh() else work.sendActivity() } } } }
         setContent {
             val s by state.collectAsStateWithLifecycle()
             val settings = s ?: return@setContent
@@ -80,7 +88,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Android can refuse to start the service while the app is in the background, so make sure it runs once the app is open. */
-    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() }; lifecycleScope.launch { updates.check() } }
+    override fun onStart() { super.onStart(); lifecycleScope.launch { guard.restore() }; lifecycleScope.launch { updates.check() }; lifecycleScope.launch { account.refresh() } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); read(intent) }
 
     private fun read(i: Intent?) {

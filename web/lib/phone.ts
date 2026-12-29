@@ -1,9 +1,9 @@
 import "server-only";
 import { clerkClient } from "@clerk/nextjs/server";
 import { createHash, randomBytes } from "node:crypto";
-import { appCode, appEnd, appMember, appStart, endPhones, member } from "./db";
+import { appCode, appEnd, appMember, appStart, endPhones } from "./db";
+import { dashboard } from "./activity";
 import { fromApp } from "./http";
-import { OPINIONS } from "./plans";
 
 // How the Android app signs in. The person signs in on the app's own screens, and the app shows us the session Clerk gave it. Or they sign in
 // here, in their own browser, and say yes, and the app gets a code through its own link. Either way the app gets a one-time code and swaps it for a key together with a secret only that phone knows (PKCE). We keep hashes of codes and keys, never the values.
@@ -41,8 +41,5 @@ export async function person(userId: string): Promise<Who | null> {
   await endPhones(userId);
   return null;
 }
-/** What the app shows about the account. */
-export async function profile(w: Who) {
-  const m = await member(w.userId), limit = OPINIONS[m.plan];
-  return { name: w.name, email: w.email, plus: m.plan === "plus", left: Math.max(limit - m.used, 0), limit };
-}
+/** What the app shows about the account: the same dashboard as on the website. */
+export const profile = async (w: Who) => ({ name: w.name, email: w.email, ...(await dashboard(w.userId)) });

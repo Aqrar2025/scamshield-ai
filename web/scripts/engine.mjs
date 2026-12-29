@@ -21,4 +21,5 @@ await writeFile(resolve(web, "generated/example.json"), JSON.stringify(check(EXA
 // Facts the pages show, taken from the engine itself so that they can never be out of date.
 const shared = async (f) => JSON.parse(await readFile(resolve(web, "../shared", f), "utf8"));
 await writeFile(resolve(web, "generated/about.json"), JSON.stringify({ signs: (await shared("detection.json")).rules.length, model: (await shared("model.json")).version }));
+await writeFile(resolve(web, "generated/names.json"), JSON.stringify((await shared("detection.json")).categories));
 await writeFile(resolve(web, "generated/practice.json"), JSON.stringify(await shared("practice.json")));

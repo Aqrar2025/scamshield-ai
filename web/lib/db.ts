@@ -40,11 +40,42 @@ export async function useOne(userId: string, limit: number): Promise<boolean> {
   return r.length > 0;
 }
 export const giveBack = (userId: string) => asMember(userId, (q) => [q`update scamshield_web.monthly_use set used = greatest(used - 1, 0) where user_id = ${userId} and month = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')::date`]);
-export const remember = (userId: string, o: { kind: string; level: string; score: number; category: string }) =>
-  asMember(userId, (q) => [q`insert into scamshield_web.opinions (user_id, kind, level, score, category) values (${userId}, ${o.kind}, ${o.level}, ${Math.round(o.score)}, ${o.category})`]);
-export async function opinions(userId: string) {
-  const [r] = await asMember(userId, (q) => [q`select kind, level, score, category, checked_at from scamshield_web.opinions where user_id = ${userId} order by checked_at desc limit 20`]);
-  return r as { kind: string; level: string; score: number; category: string; checked_at: string }[];
+export type Source = "web" | "app";
+/** One second opinion for the history. Without [r], scam.ai gave no answer and nothing was counted. */
+export const remember = (userId: string, source: Source, kind: string, r: { level: string; score: number; category: string } | null) =>
+  asMember(userId, (q) => [q`insert into scamshield_web.opinions (user_id, source, kind, level, score, category) values (${userId}, ${source}, ${kind}, ${r?.level ?? null}, ${r ? Math.round(r.score) : null}, ${r?.category ?? null})`]);
+
+// The dashboard and the list of checks (neon/migrations/004_dashboard.sql). A check is a date, a kind and a result, never the text.
+export type Check = { id: string; kind: string; level: string; score: number; category: string; at: string };
+export const setSync = (userId: string, on: boolean) => asMember(userId, (q) => [
+  q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`update scamshield_web.members set sync = ${on} where user_id = ${userId}`]);
+export async function syncOn(userId: string): Promise<boolean | null> { return (await asMember(userId, (q) => [q`select sync from scamshield_web.members where user_id = ${userId}`]))[0][0]?.sync ?? null; }
+/** Kept for a year, and 5,000 at most. A check that is sent again, for example after a second opinion, replaces the earlier result. */
+export const addChecks = (userId: string, source: Source, list: Check[]) => asMember(userId, (q) => [
+  q`insert into scamshield_web.checks (user_id, id, source, kind, level, score, category, checked_at)
+    select ${userId}, (x->>'id')::uuid, ${source}, x->>'kind', x->>'level', (x->>'score')::int, x->>'category', (x->>'at')::timestamptz from jsonb_array_elements(${JSON.stringify(list)}::jsonb) x
+    on conflict (user_id, id) do update set level = excluded.level, score = excluded.score, category = excluded.category`,
+  q`delete from scamshield_web.checks where user_id = ${userId} and (checked_at < now() - interval '1 year' or id in (select id from scamshield_web.checks where user_id = ${userId} order by checked_at desc offset 5000))`]);
+export const dropChecks = (userId: string, ids: string[]) => asMember(userId, (q) => [q`delete from scamshield_web.checks where user_id = ${userId} and id = any(${ids}::uuid[])`]);
+/** Empties the list. What was used this month stays counted. */
+export const clearChecks = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.checks where user_id = ${userId}`, q`delete from scamshield_web.opinions where user_id = ${userId}`]);
+
+export type Recent = { id: string; what: "check" | "opinion"; source: Source; kind: string; level: string | null; score: number | null; category: string | null; at: string };
+export type Activity = { since: string; resets: string; sync: boolean | null; phones: number; month: number; total: number; risky: number; app: number; web: number; levels: Record<string, number>; kinds: Record<string, number>; days: { day: string; n: number; risky: number }[]; types: { id: string; n: number }[]; recent: Recent[] };
+export async function activity(userId: string): Promise<Activity> {
+  const [[m], groups, days, types, recent] = await asMember(userId, (q) => [
+    q`select joined_at since, sync, ((date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur') + interval '1 month')::date)::text resets, (select count(created_at)::int from scamshield_web.app_sessions where user_id = ${userId} and expires_at > now()) phones from scamshield_web.members where user_id = ${userId}`,
+    q`select source, kind, level, count(*)::int n, (count(*) filter (where date_trunc('month', checked_at at time zone 'Asia/Kuala_Lumpur') = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')))::int as "month" from scamshield_web.checks where user_id = ${userId} group by 1, 2, 3`,
+    q`select d::date::text "day", count(c.id)::int n, (count(c.id) filter (where c.level in ('high', 'critical')))::int risky from generate_series((now() at time zone 'Asia/Kuala_Lumpur')::date - 13, (now() at time zone 'Asia/Kuala_Lumpur')::date, interval '1 day') d
+      left join scamshield_web.checks c on c.user_id = ${userId} and (c.checked_at at time zone 'Asia/Kuala_Lumpur')::date = d::date group by d order by d`,
+    q`select category id, count(*)::int n from scamshield_web.checks where user_id = ${userId} and category <> 'none' group by 1 order by 2 desc, 1 limit 5`,
+    q`select * from (select id::text, 'check' what, source, kind, level, score, category, checked_at as "at" from scamshield_web.checks where user_id = ${userId}
+      union all select 'o' || id, 'opinion', source, kind, level, score, category, checked_at from scamshield_web.opinions where user_id = ${userId}) a order by "at" desc, id desc limit 25`,
+  ]);
+  const sum = (f: (g: Row) => boolean, k = "n") => groups.reduce((t, g) => t + (f(g) ? g[k] : 0), 0), by = (field: string, names: string[]) => Object.fromEntries(names.map((x) => [x, sum((g) => g[field] === x)]));
+  const iso = (d: string | Date) => new Date(d).toISOString();
+  return { since: iso(m.since), resets: m.resets, sync: m.sync, phones: m.phones, month: sum(() => true, "month"), total: sum(() => true), risky: sum((g) => g.level === "high" || g.level === "critical"), app: sum((g) => g.source === "app"), web: sum((g) => g.source === "web"),
+    levels: by("level", ["low", "caution", "high", "critical"]), kinds: by("kind", ["message", "url", "phone", "qr"]), days: days as Activity["days"], types: types as Activity["types"], recent: recent.map((r) => ({ ...r, at: iso(r.at) })) as Recent[] };
 }
 export const setCustomer = (userId: string, customer: string) => asMember(userId, (q) => [
   q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`update scamshield_web.members set customer = ${customer} where user_id = ${userId}`]);
@@ -70,5 +101,4 @@ export const appCode = (userId: string, code: string, challenge: string) => asMe
 export async function appStart(code: string, challenge: string, key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_start(${code}, ${challenge}, ${key}) who`)[0].who; }
 export async function appMember(key: string): Promise<string | null> { return (await sql()`select scamshield_web.app_member(${key}) who`)[0].who; }
 export async function appEnd(key: string): Promise<void> { await sql()`select scamshield_web.app_end(${key})`; }
-export async function phones(userId: string): Promise<number> { return (await asMember(userId, (q) => [q`select count(created_at)::int n from scamshield_web.app_sessions where user_id = ${userId} and expires_at > now()`]))[0][0].n; }
 export const endPhones = (userId: string) => asMember(userId, (q) => [q`delete from scamshield_web.app_sessions where user_id = ${userId}`]);

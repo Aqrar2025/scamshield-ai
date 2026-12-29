@@ -3,6 +3,7 @@ package com.scamshield.ai.work
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
+import com.scamshield.ai.data.ActivitySync
 import com.scamshield.ai.data.IntelRepository
 import com.scamshield.ai.data.ReportRepository
 import com.scamshield.ai.data.SettingsStore
@@ -44,6 +45,12 @@ class UpdateWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted
     override suspend fun doWork() = if (updates.check()) Result.success() else Result.retry()
 }
 
+/** Sends what the account has not heard about yet, for example checks made without internet. */
+@HiltWorker
+class ActivityWorker @AssistedInject constructor(@Assisted ctx: Context, @Assisted p: WorkerParameters, private val sync: ActivitySync) : CoroutineWorker(ctx, p) {
+    override suspend fun doWork() = if (sync.flush()) Result.success() else if (runAttemptCount < 8) Result.retry() else Result.failure()
+}
+
 @Singleton
 class WorkScheduler @Inject constructor(@ApplicationContext private val ctx: Context, private val store: SettingsStore) {
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -58,5 +65,6 @@ class WorkScheduler @Inject constructor(@ApplicationContext private val ctx: Con
         if (on) wm.enqueueUniquePeriodicWork("app-update", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<UpdateWorker>(1, TimeUnit.DAYS).setConstraints(online).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES).build())
         else wm.cancelUniqueWork("app-update")
     }
+    fun sendActivity() { wm.enqueueUniqueWork("activity", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<ActivityWorker>().setConstraints(online).build()) }
     fun uploadReports() { wm.enqueueUniqueWork("reports", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<ReportUploadWorker>().setConstraints(online).build()) }
 }

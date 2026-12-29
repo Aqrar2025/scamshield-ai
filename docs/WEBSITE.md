@@ -44,6 +44,12 @@ Accounts that need something these screens do not have use the website:
 
 Codes and keys are stored as SHA-256 only (`neon/migrations/003_app_sign_in.sql`). A key ends after 180 days, on signing out, from the account page, or when the account is deleted. Ten phones at most.
 
+## The dashboard
+
+`/account` and the account page in the app show the same thing, because both ask `lib/activity.ts` for it: second opinions left, checks this month, the last 14 days, risk levels, kinds, scam types and recent activity. The website asks again when the page is opened or looked at, and every half minute. The app asks when it opens, and every half minute on its account page. Each says when its numbers are old.
+
+Checks run on the person's own device, so the account only learns about them after a yes to "Save my checks", asked once for the whole account (`members.sync`). Then `/api/activity` and `/api/app/activity` receive a random id, date, kind, score, level and scam type, never the text, and refuse anything else. In the app, `ActivitySync.kt` sends what is new or deleted within a second, and keeps it in the phone's database until the website has it. Nothing from live protection is sent. Checks are kept for a year (`neon/migrations/004_dashboard.sql`). A second opinion that scam.ai did not give is listed without a result and is not counted.
+
 ## Was this right?
 
 The buttons under a result write to `scamshield_web.feedback`: kind, score, level, scam type, answer, model and date. Never the text or who answered. The site can add rows but not read them, so look at them in the Neon console. From version 3.0.0 the Android app sends the same answers to `/api/feedback`, with an `X-ScamShield-App` header.

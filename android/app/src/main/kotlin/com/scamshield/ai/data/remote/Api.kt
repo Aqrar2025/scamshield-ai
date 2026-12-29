@@ -24,7 +24,20 @@ import retrofit2.http.Url
 @Serializable data class TokenRequest(val code: String, val verifier: String)
 @Serializable data class TokenResponse(val key: String, val member: Member)
 /** What the app shows about an account. The key is never part of it. */
-@Serializable data class Member(val name: String = "", val email: String = "", val plus: Boolean = false, val left: Int = 0, val limit: Int = 0)
+@Serializable data class Member(
+    val name: String = "", val email: String = "", val plus: Boolean = false, val left: Int = 0, val limit: Int = 0,
+    /** The rest is the dashboard, the same as on the website (web/lib/activity.ts). [sync] is null until the person has said whether checks may be saved. */
+    val since: String = "", val resets: String = "", val sync: Boolean? = null, val phones: Int = 0, val month: Int = 0, val total: Int = 0, val risky: Int = 0, val app: Int = 0, val web: Int = 0,
+    val levels: Map<String, Int> = emptyMap(), val kinds: Map<String, Int> = emptyMap(), val days: List<DayCount> = emptyList(), val types: List<TypeCount> = emptyList(), val recent: List<RecentItem> = emptyList(),
+)
+@Serializable data class DayCount(val day: String, val n: Int, val risky: Int = 0)
+@Serializable data class TypeCount(val id: String, val n: Int)
+/** [level] and [score] are missing when scam.ai gave no answer. */
+@Serializable data class RecentItem(val id: String, val what: String, val source: String, val kind: String, val level: String? = null, val score: Int? = null, val at: String)
+/** What the account learns about one check. There is no field for what was checked. */
+@Serializable data class Outcome(val id: String, val kind: String, val level: String, val score: Int, val category: String, val at: Long)
+@Serializable data class ActivityRequest(val sync: Boolean? = null, val clear: Boolean = false, val gone: List<String> = emptyList(), val add: List<Outcome> = emptyList())
+@Serializable data class ActivityResponse(val sync: Boolean? = null)
 @Serializable data class OpinionRequest(val kind: String, val content: String, val language: String, val home: String)
 @Serializable data class OpinionResponse(val result: Analysis, val left: Int = 0)
 @Serializable data class Message(val message: String = "")
@@ -52,6 +65,7 @@ interface SiteApi {
     @POST("api/connect") suspend fun connect(@Header("X-ScamShield-App") version: String, @Header("Authorization") session: String, @Body body: ConnectRequest): ConnectResponse
     @POST("api/app/token") suspend fun token(@Header("X-ScamShield-App") version: String, @Body body: TokenRequest): TokenResponse
     @GET("api/app/me") suspend fun me(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): Member
+    @POST("api/app/activity") suspend fun activity(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: ActivityRequest): ActivityResponse
     @POST("api/app/opinion") suspend fun opinion(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String, @Body body: OpinionRequest): OpinionResponse
     @POST("api/app/sign-out") suspend fun signOut(@Header("X-ScamShield-App") version: String, @Header("Authorization") key: String): Message
 }

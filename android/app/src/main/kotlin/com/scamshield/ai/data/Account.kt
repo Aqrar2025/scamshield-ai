@@ -26,7 +26,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** [key] signs this phone in. [verifier] is the secret of a sign-in that is under way in the browser. */
-@Serializable data class SavedAccount(val key: String = "", val member: Member = Member(), val verifier: String = "", val startedAt: Long = 0)
+@Serializable data class SavedAccount(val key: String = "", val member: Member = Member(), val verifier: String = "", val startedAt: Long = 0, val updatedAt: Long = 0)
 
 interface AccountStore {
     val account: Flow<SavedAccount>
@@ -49,8 +49,8 @@ class SealedAccountStore @Inject constructor(@ApplicationContext private val ctx
     }
 }
 
-/** What the screens show. [member] is null while nobody is signed in. */
-data class AccountState(val member: Member? = null, val busy: Boolean = false, val error: AccountError? = null)
+/** What the screens show. [member] is null while nobody is signed in. [stale] means that the last try to update it failed, and that it is from [updatedAt]. */
+data class AccountState(val member: Member? = null, val busy: Boolean = false, val error: AccountError? = null, val updatedAt: Long = 0, val stale: Boolean = false)
 enum class AccountError { EXPIRED, OFFLINE, SIGNED_OUT }
 sealed interface OpinionResult {
     data class Done(val analysis: Analysis, val left: Int) : OpinionResult
@@ -65,8 +65,8 @@ sealed interface OpinionResult {
  */
 @Singleton
 class AccountRepository @Inject constructor(internal val store: AccountStore, private val api: ApiProvider) {
-    private val busy = MutableStateFlow(false); private val error = MutableStateFlow<AccountError?>(null)
-    val state: Flow<AccountState> = combine(store.account, busy, error) { a, b, e -> AccountState(a.member.takeIf { a.key.isNotEmpty() }, b, e) }
+    private val busy = MutableStateFlow(false); private val error = MutableStateFlow<AccountError?>(null); private val stale = MutableStateFlow(false)
+    val state: Flow<AccountState> = combine(store.account, busy, error, stale) { a, b, e, o -> AccountState(a.member.takeIf { a.key.isNotEmpty() }, b, e, a.updatedAt, o) }
     private val version = BuildConfig.VERSION_NAME.substringBefore('-')
 
     /** The page to open in the browser. Starting again replaces an earlier try. */
@@ -82,7 +82,7 @@ class AccountRepository @Inject constructor(internal val store: AccountStore, pr
         store.update { it.copy(verifier = "", startedAt = 0) }
         if (code == null || !SHAPE.matches(code) || System.currentTimeMillis() - a.startedAt !in 0..WAIT) { error.value = AccountError.EXPIRED; return }
         busy.value = true
-        try { api.site(site).token(version, TokenRequest(code, a.verifier)).let { t -> store.update { it.copy(key = t.key, member = t.member) }; error.value = null } }
+        try { api.site(site).token(version, TokenRequest(code, a.verifier)).let { t -> store.update { it.copy(key = t.key, member = t.member, updatedAt = System.currentTimeMillis()) }; error.value = null } }
         catch (_: IOException) { error.value = AccountError.OFFLINE } catch (e: HttpException) { error.value = if (e.code() >= 500) AccountError.OFFLINE else AccountError.EXPIRED } catch (_: SerializationException) { error.value = AccountError.OFFLINE }
         finally { busy.value = false }
     }
@@ -91,15 +91,25 @@ class AccountRepository @Inject constructor(internal val store: AccountStore, pr
     suspend fun adopt(session: String, site: String = BuildConfig.SITE_URL) {
         val v = secret(); val s = api.site(site)
         val t = s.token(version, TokenRequest(s.connect(version, "Bearer $session", ConnectRequest(challenge(v))).code, v))
-        store.update { SavedAccount(t.key, t.member) }; error.value = null
+        store.update { SavedAccount(t.key, t.member, updatedAt = System.currentTimeMillis()) }; error.value = null
     }
 
-    /** Fetches the plan and what is left this month. Without internet the last known values stay. */
+    /** Fetches the dashboard. Without internet the last known values stay, and [AccountState.stale] says so. */
     suspend fun refresh(site: String = BuildConfig.SITE_URL) {
         val key = store.account.first().key.ifEmpty { return }
-        try { val m = api.site(site).me(version, "Bearer $key"); store.update { if (it.key == key) it.copy(member = m) else it } }
-        catch (e: HttpException) { if (e.code() == 401) expired(key) } catch (_: IOException) { } catch (_: SerializationException) { }
+        stale.value = try { val m = api.site(site).me(version, "Bearer $key"); store.update { if (it.key == key) it.copy(member = m, updatedAt = System.currentTimeMillis()) else it }; false }
+        catch (e: HttpException) { if (e.code() == 401) expired(key); e.code() != 401 } catch (_: IOException) { true } catch (_: SerializationException) { true }
     }
+
+    /** Tells the account about checks, deletions or a choice, and learns whether checks may be saved. Failures go to the caller, except that an ended key signs out. */
+    suspend fun tell(b: ActivityRequest, site: String = BuildConfig.SITE_URL): Boolean? {
+        val key = store.account.first().key.ifEmpty { return null }
+        try { val r = api.site(site).activity(version, "Bearer $key", b); store.update { if (it.key == key) it.copy(member = it.member.copy(sync = r.sync)) else it }; return r.sync }
+        catch (e: HttpException) { if (e.code() == 401) { expired(key); return null }; throw e }
+    }
+    /** The answer to "Save my checks?", or an empty list. False when the website did not hear it. */
+    suspend fun change(sync: Boolean? = null, clear: Boolean = false, site: String = BuildConfig.SITE_URL): Boolean =
+        try { tell(ActivityRequest(sync, clear), site); refresh(site); true } catch (_: HttpException) { false } catch (_: IOException) { false } catch (_: SerializationException) { false }
 
     /** Signs out here at once. The website is told too, so the key stops working; without internet it runs out by itself. */
     suspend fun signOut(site: String = BuildConfig.SITE_URL) {

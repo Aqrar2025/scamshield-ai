@@ -117,12 +117,39 @@ class AppTest {
         link("?code=nonsense"); await(hasTestTag("account_error")); c.onNodeWithText(s(R.string.acc_e_expired)).assertExists(); assertEquals("", saved().verifier)
         kotlinx.coroutines.runBlocking { c.activity.account.begin("en") }; link("?code=$code"); await(hasText(s(R.string.acc_e_offline)), 40_000); assertEquals("", saved().key); back()
         // Signed in, but without internet: nothing is lost, and a second opinion says that it was not sent.
-        kotlinx.coroutines.runBlocking { accounts.update { com.scamshield.ai.data.SavedAccount("k".repeat(43), com.scamshield.ai.data.remote.Member("Aina Example", "aina@example.com", left = 2, limit = 3)) } }
+        kotlinx.coroutines.runBlocking { accounts.update { com.scamshield.ai.data.SavedAccount("k".repeat(43), com.scamshield.ai.data.remote.Member("Aina Example", "aina@example.com", left = 2, limit = 3, since = "2026-12-28T18:12:36.336Z", resets = "2027-01-01", sync = null, phones = 1, month = 23, total = 23, risky = 11, app = 17, web = 6,
+            levels = mapOf("low" to 9, "caution" to 3, "high" to 4, "critical" to 7), kinds = mapOf("message" to 14, "url" to 6, "phone" to 2, "qr" to 1), days = listOf(0, 2, 0, 1, 4, 0, 0, 3, 1, 0, 6, 2, 1, 3).mapIndexed { i, n -> com.scamshield.ai.data.remote.DayCount("2026-12-${16 + i}", n, n / 2) },
+            types = listOf(com.scamshield.ai.data.remote.TypeCount("delivery", 4), com.scamshield.ai.data.remote.TypeCount("bank_impersonation", 3), com.scamshield.ai.data.remote.TypeCount("family", 2)),
+            recent = listOf(com.scamshield.ai.data.remote.RecentItem("o2", "opinion", "app", "url", null, null, "2026-12-29T14:58:00Z"), com.scamshield.ai.data.remote.RecentItem("o1", "opinion", "web", "message", "critical", 100, "2026-12-29T14:57:04Z"), com.scamshield.ai.data.remote.RecentItem("a", "check", "app", "phone", "caution", 31, "2026-12-29T12:00:00Z"))), updatedAt = System.currentTimeMillis() - 3_600_000) } }
         val raw = java.io.File(c.activity.filesDir, "datastore/account.preferences_pb").readBytes().toString(Charsets.ISO_8859_1); assertFalse(raw.contains("k".repeat(43))); assertFalse(raw.contains("aina@example.com"))
-        await(hasTestTag("scan_now")); await(hasContentDescription(s(R.string.acc_title))); shot("34_home_signed_in"); c.onNodeWithTag("account").performClick(); await(hasTestTag("member")); shot("35_account"); back()
+        await(hasTestTag("scan_now")); await(hasContentDescription(s(R.string.acc_title))); shot("34_home_signed_in"); c.onNodeWithTag("account").performClick(); await(hasTestTag("member")); shot("35_account")
+        // The website cannot be reached, so the page says how old its numbers are, and a "yes" that was not heard is not shown as one.
+        await(hasTestTag("stale"), 40_000); c.onNodeWithTag("save_yes").performScrollTo().performClick(); await(hasTestTag("change_failed"), 40_000); assertTrue(has("save_offer")); assertNull(saved().member.sync); shot("35b_account_offline")
+        c.onNodeWithTag("checks").performScrollTo(); shot("35c_dashboard"); c.onNodeWithText("29 December 2026", substring = true).assertExists(); c.onNodeWithTag("days").performScrollTo(); shot("35f_days"); c.onNodeWithTag("recent").performScrollTo(); shot("35d_dashboard")
+        kotlinx.coroutines.runBlocking { accounts.update { it.copy(member = it.member.copy(sync = true)) } }; await(hasTestTag("saving")); c.onNodeWithTag("saving").performScrollTo(); shot("35e_saving"); back()
         quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_ask").performScrollTo(); shot("36_second_opinion"); c.onNodeWithTag("opinion_ask").performClick(); await(hasTestTag("opinion_failed"), 40_000); assertFalse(has("opinion_done")); back()
+        // Saving is on, so that scan is waiting for the internet. Signed out, nothing waits.
+        kotlinx.coroutines.runBlocking { assertTrue(c.activity.sync.waiting.first() > 0); assertFalse(c.activity.sync.flush()); assertTrue(c.activity.sync.waiting.first() > 0) }
         await(hasTestTag("scan_now")); c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("sign_out")); c.onNodeWithTag("sign_out").performScrollTo().performClick(); await(hasTestTag("sign_in")); assertEquals("", saved().key); back()
         quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_sign_in").performScrollTo().assertIsDisplayed(); assertFalse(has("opinion_ask"))
+    }
+    /** A database from version 3.3.0 or older opens with every scan still in it. Room itself checks that the new tables are right. */
+    @Test fun g2a_olderDatabaseIsKept() {
+        val ctx = c.activity; ctx.deleteDatabase("old.db")
+        ctx.openOrCreateDatabase("old.db", 0, null).use { d ->
+            // The tables exactly as version 2 made them.
+            d.execSQL("CREATE TABLE `scans` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `level` TEXT NOT NULL, `score` INTEGER NOT NULL, `category` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `saved` INTEGER NOT NULL, `origin` TEXT NOT NULL, `content` BLOB NOT NULL, `analysis` BLOB NOT NULL, PRIMARY KEY(`id`))")
+            d.execSQL("CREATE INDEX `index_scans_createdAt` ON `scans` (`createdAt`)"); d.execSQL("CREATE INDEX `index_scans_saved` ON `scans` (`saved`)")
+            d.execSQL("CREATE TABLE `alerts` (`key` TEXT NOT NULL, `name` TEXT NOT NULL, `website` TEXT NOT NULL, `siteKey` TEXT NOT NULL, `source` TEXT NOT NULL, `addedOn` TEXT NOT NULL, `fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))")
+            d.execSQL("CREATE INDEX `index_alerts_siteKey` ON `alerts` (`siteKey`)"); d.execSQL("CREATE INDEX `index_alerts_name` ON `alerts` (`name`)")
+            d.execSQL("CREATE TABLE `reports` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `value` BLOB NOT NULL, `category` TEXT NOT NULL, `note` BLOB NOT NULL, `region` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `state` TEXT NOT NULL, PRIMARY KEY(`id`))")
+            d.execSQL("CREATE TABLE `events` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `label` TEXT NOT NULL, `ref` TEXT NOT NULL, `category` TEXT NOT NULL, `level` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))"); d.execSQL("CREATE INDEX `index_events_createdAt` ON `events` (`createdAt`)")
+            d.execSQL("INSERT INTO scans VALUES ('one','message','high',66,'phishing',5,1,'DEVICE',x'01',x'02'),('two','message','high',66,'phishing',6,0,'GUARD',x'01',x'02')"); d.version = 2
+        }
+        val db = androidx.room.Room.databaseBuilder(ctx, com.scamshield.ai.data.AppDatabase::class.java, "old.db").addMigrations(com.scamshield.ai.data.MIGRATION_1_2, com.scamshield.ai.data.MIGRATION_2_3).build()
+        kotlinx.coroutines.runBlocking { val d = db.scans(); assertEquals(1, d.pending().first()); assertEquals(listOf("one"), d.unsent().map { it.id }); d.markSent(listOf("one")); assertEquals(0, d.pending().first()); assertNotNull(d.get("two"))
+            d.delete("two"); assertEquals(0, d.pending().first()); d.delete("one"); assertEquals(listOf("one"), d.gone()); d.clearGone(listOf("one")); assertEquals(0, d.pending().first()) }
+        db.close(); ctx.deleteDatabase("old.db")
     }
     /** The form belongs to the app and never leaves it. This emulator has no internet, so it stops where Clerk would answer. */
     @Test fun g2b_signInFormIsInsideTheApp() {

@@ -13,6 +13,7 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.scamshield.ai.data.remote.Outcome
 import kotlinx.coroutines.flow.Flow
 
 /** content and analysis are AES-GCM sealed; only the score and labels needed for lists are readable. */
@@ -20,10 +21,15 @@ import kotlinx.coroutines.flow.Flow
 data class ScanEntity(
     @PrimaryKey val id: String, val type: String, val level: String, val score: Int, val category: String, val createdAt: Long, val saved: Boolean, val origin: String,
     @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val content: ByteArray, @ColumnInfo(typeAffinity = ColumnInfo.BLOB) val analysis: ByteArray,
+    /** True once the account has this result. A new result for the same scan starts again at false. */
+    @ColumnInfo(defaultValue = "0") val synced: Boolean = false,
 ) {
     override fun equals(other: Any?) = other is ScanEntity && other.id == id && other.saved == saved
     override fun hashCode() = id.hashCode()
 }
+
+/** A scan that was deleted here and still has to be deleted from the account. */
+@Entity(tableName = "gone") data class GoneEntity(@PrimaryKey val id: String)
 
 /** A row from an official public alert list. siteKey is a site, or "tel:" and an international number. */
 @Entity(tableName = "alerts", indices = [Index("siteKey"), Index("name")])
@@ -52,8 +58,18 @@ interface ScanDao {
     @Query("SELECT * FROM scans WHERE id = :id") suspend fun get(id: String): ScanEntity?
     @Query("SELECT * FROM scans WHERE saved = 1 ORDER BY createdAt DESC LIMIT :limit") fun saved(limit: Int): Flow<List<ScanEntity>>
     @Query("UPDATE scans SET saved = :saved WHERE id = :id") suspend fun setSaved(id: String, saved: Boolean)
-    @Query("DELETE FROM scans WHERE id = :id") suspend fun delete(id: String)
-    @Query("DELETE FROM scans") suspend fun deleteAll()
+    @Query("DELETE FROM scans WHERE id = :id") suspend fun drop(id: String)
+    @Query("DELETE FROM scans") suspend fun dropAll()
+    @Query("INSERT OR IGNORE INTO gone SELECT id FROM scans WHERE id = :id AND origin != 'GUARD'") suspend fun markGone(id: String)
+    @Query("INSERT OR IGNORE INTO gone SELECT id FROM scans WHERE origin != 'GUARD'") suspend fun markAllGone()
+    @Transaction suspend fun delete(id: String) { markGone(id); drop(id) }
+    @Transaction suspend fun deleteAll() { markAllGone(); dropAll() }
+    // What the account still has to hear about (data/ActivitySync.kt). What live protection found is never part of it.
+    @Query("SELECT id, type AS kind, level, score, category, createdAt AS at FROM scans WHERE synced = 0 AND origin != 'GUARD' ORDER BY createdAt LIMIT 50") suspend fun unsent(): List<Outcome>
+    @Query("UPDATE scans SET synced = 1 WHERE id IN (:ids)") suspend fun markSent(ids: List<String>)
+    @Query("SELECT id FROM gone LIMIT 200") suspend fun gone(): List<String>
+    @Query("DELETE FROM gone WHERE id IN (:ids)") suspend fun clearGone(ids: List<String>)
+    @Query("SELECT (SELECT COUNT(*) FROM scans WHERE synced = 0 AND origin != 'GUARD') + (SELECT COUNT(*) FROM gone)") fun pending(): Flow<Int>
     @Query("DELETE FROM scans WHERE saved = 0 AND createdAt < CASE WHEN origin = 'GUARD' THEN :alertsBefore ELSE :before END") suspend fun purge(before: Long, alertsBefore: Long)
     @Query("SELECT level, COUNT(*) AS n FROM scans WHERE saved = 1 GROUP BY level") fun levels(): Flow<List<LevelCount>>
     @Query("SELECT category, COUNT(*) AS n FROM scans WHERE saved = 1 AND category != 'none' GROUP BY category ORDER BY n DESC") fun categories(): Flow<List<CategoryCount>>
@@ -95,7 +111,15 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [ScanEntity::class, AlertEntity::class, ReportEntity::class, EventEntity::class], version = 2, exportSchema = true)
+/** Version 3 added what the account still has to hear about. Nothing on the phone is lost. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `scans` ADD COLUMN `synced` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `gone` (`id` TEXT NOT NULL, PRIMARY KEY(`id`))")
+    }
+}
+
+@Database(entities = [ScanEntity::class, AlertEntity::class, ReportEntity::class, EventEntity::class, GoneEntity::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun scans(): ScanDao
     abstract fun alerts(): AlertDao

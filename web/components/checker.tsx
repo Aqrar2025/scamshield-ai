@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { type Lang, useLang } from "@/components/lang";
 import { Shield } from "@/components/frame";
+import { change, SaveOffer } from "@/components/save-offer";
 import type { View } from "@/lib/view";
 
 type Say = { en: string; ms: string };
@@ -22,6 +23,7 @@ const T = {
   why: { en: "Why", ms: "Sebab" }, todo: { en: "What to do", ms: "Apa yang perlu dibuat" }, more: { en: "more signs", ms: "tanda lagi" }, one: { en: "more sign", ms: "tanda lagi" }, sent: { en: "Already paid or shared a code? Call your bank, then 997.", ms: "Sudah membayar atau berkongsi kod? Hubungi bank anda, kemudian 997." },
   right: { en: "Was this right?", ms: "Adakah ini betul?" }, yes: { en: "Yes", ms: "Ya" }, high: { en: "Too high, it’s genuine", ms: "Terlalu tinggi, ia tulen" }, low: { en: "Too low, it’s a scam", ms: "Terlalu rendah, ia penipuan" },
   copy: { en: "Copy a summary", ms: "Salin ringkasan" }, copied: { en: "Copied. It leaves out the message itself, so no private details go with it.", ms: "Disalin. Mesej itu sendiri tidak disertakan, jadi tiada butiran peribadi yang turut dikongsi." }, noCopy: { en: "Your browser did not allow copying.", ms: "Pelayar anda tidak membenarkan teks disalin." },
+  saved: { en: "The date, type and result are in your account. The text is not.", ms: "Tarikh, jenis dan keputusan ada dalam akaun anda. Teksnya tidak disimpan." }, see: { en: "See your account", ms: "Lihat akaun anda" },
   second: { en: "Want a second opinion?", ms: "Mahu pendapat kedua?" }, sends: { en: "This sends the text to our server and to scam.ai. Card, IC and account numbers and one-time codes are blanked before scam.ai sees them.", ms: "Teks ini akan dihantar ke pelayan kami dan ke scam.ai. Nombor kad, IC dan akaun serta kod sekali guna disembunyikan sebelum teks itu dilihat oleh scam.ai." },
   ask: { en: "Ask scam.ai", ms: "Tanya scam.ai" }, asking: { en: "Asking", ms: "Sedang bertanya" }, free: { en: "Create a free account", ms: "Buka akaun percuma" }, wait: { en: "Asking scam.ai. This can take up to a minute.", ms: "Sedang mendapatkan pendapat scam.ai. Ini mungkin mengambil masa sehingga seminit." }, failed: { en: "That did not work. Please try again.", ms: "Tidak berjaya. Sila cuba lagi." },
 } satisfies Record<string, Say>;
@@ -118,6 +120,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
   const { isSignedIn } = useAuth(), { lang } = useLang();
   const [text, setText] = useState(""), [view, setView] = useState<View>(blank), [mine, setMine] = useState(0), [canPaste, setCanPaste] = useState(false);
   const [busy, setBusy] = useState<"" | "check" | "opinion">(""), [note, setNote] = useState<Say | null>(null), [opinion, setOpinion] = useState<Say | null>(null);
+  const [saving, setSaving] = useState<"" | "offer" | "saved">(""), current = useRef<{ id: string; at: number } | null>(null);
   const worker = useRef<Worker | null>(null), turn = useRef(0), box = useRef<HTMLTextAreaElement>(null), out = useRef<HTMLDivElement>(null);
   useEffect(() => { setCanPaste(!!navigator.clipboard?.readText); return () => worker.current?.terminate(); }, []);
 
@@ -130,6 +133,16 @@ export function Checker({ blank, children, art }: { blank: View; children: React
     const t = setTimeout(bad, 30_000);
     w.addEventListener("message", hear); w.addEventListener("error", bad); w.postMessage({ id, ...message });
   });
+  /** For members: adds the outcome to their account, if they have said yes to that. Until then only the question is asked, and nothing about the check is sent. */
+  async function keep(v: View, fresh: boolean) {
+    if (!isSignedIn) return;
+    if (fresh) { current.current = { id: crypto.randomUUID(), at: Date.now() }; setSaving(""); }
+    const c = current.current, s = await change({});
+    if (!c || !s) return;
+    if (s.sync === null) { setSaving("offer"); return; }
+    const r = s.sync ? await change({ add: [{ ...c, kind: v.kind, level: v.result.level, score: Math.round(v.result.score), category: v.result.category }] }) : null;
+    if (r?.sync && current.current === c) setSaving("saved");
+  }
   async function check(content: string) {
     if (busy) return;
     if (!content.trim()) { setNote(T.empty); box.current?.focus(); return; }
@@ -138,7 +151,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
       const a = await run({ content });
       if (a.unknown) setNote(T[a.unknown]);
       else {
-        setView(a.view); setMine((n) => n + 1);
+        setView(a.view); setMine((n) => n + 1); void keep(a.view, true);
         requestAnimationFrame(() => { if (out.current && out.current.getBoundingClientRect().top > innerHeight * .6) out.current.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
       }
     } catch { setNote(T.broken); }
@@ -153,7 +166,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
     try {
       const a = await fetch("/api/opinion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: view.kind, content: view.content, language: lang }) }), d = await a.json();
       if (!a.ok) setOpinion(d.message ? { en: d.message, ms: d.ms } : T.failed);
-      else { setView((await run({ content: view.content, kind: view.kind, result: d.result })).view); setOpinion({ en: `scam.ai has answered. You have ${d.left} second ${d.left === 1 ? "opinion" : "opinions"} left this month.`, ms: `scam.ai telah menjawab. Baki pendapat kedua anda bulan ini: ${d.left}.` }); }
+      else { const v = (await run({ content: view.content, kind: view.kind, result: d.result })).view; setView(v); void keep(v, false); setOpinion({ en: `scam.ai has answered. You have ${d.left} second ${d.left === 1 ? "opinion" : "opinions"} left this month.`, ms: `scam.ai telah menjawab. Baki pendapat kedua anda bulan ini: ${d.left}.` }); }
     } catch { setOpinion(T.failed); }
     setBusy("");
   }
@@ -179,6 +192,8 @@ export function Checker({ blank, children, art }: { blank: View; children: React
             {isSignedIn ? <button type="button" className="button" onClick={second} disabled={busy !== ""} data-track="second opinion">{busy === "opinion" ? T.asking[lang] : T.ask[lang]}</button> : <Link className="button" href="/sign-up" data-track="second opinion sign up">{T.free[lang]}</Link>}
           </div>}
           <p className="fine" aria-live="polite">{opinion?.[lang]}</p>
+          {saving === "offer" && <SaveOffer onAnswer={(yes) => { setSaving(""); if (yes) void keep(view, false); }} />}
+          {saving === "saved" && <p className="fine">{T.saved[lang]} <Link href="/account" data-track="see account">{T.see[lang]}</Link></p>}
         </Result>
       </div>}</div>
     </div>

@@ -32,7 +32,7 @@ ScamShield AI ialah prototaip penyelidikan bebas untuk Global Innovation Hackath
 # Penghargaan
 
 Amaran Pengguna Kewangan oleh Bank Negara Malaysia dan Senarai Amaran Pelabur oleh Suruhanjaya Sekuriti Malaysia, salinan oleh OpenSanctions (CC BY-NC 4.0). Atkinson Hyperlegible Next oleh Braille Institute dan Figtree oleh Erik Kennedy (SIL OFL 1.1). SMS Spam Collection oleh Almeida dan Hidalgo (CC BY 4.0). Malaya-Dataset (Apache 2.0). libphonenumber oleh Google (Apache 2.0).""")
-TERMS = ("""Version 7, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
+TERMS = ("""Version 8, 29 December 2026. This is a draft for a hackathon prototype. A lawyer has not reviewed it yet.
 
 # 1. What you are agreeing to
 
@@ -88,7 +88,7 @@ If these terms change in a way that matters, the app shows the new version and a
 
 # 14. Law
 
-The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 7, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
+The laws of Malaysia apply to these terms, and Malaysian courts decide disputes about them.""", """Versi 8, 29 Disember 2026. Ini draf untuk prototaip hackathon. Peguam belum menyemaknya.
 
 # 1. Apa yang anda persetujui
 
@@ -145,7 +145,7 @@ Jika terma ini berubah dengan cara yang penting, aplikasi memaparkan versi bahar
 # 14. Undang-undang
 
 Undang-undang Malaysia terpakai kepada terma ini, dan mahkamah Malaysia memutuskan pertikaian mengenainya.""")
-POLICY = ("""Version 7, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
+POLICY = ("""Version 8, 29 December 2026. This is a draft for a hackathon prototype, written with Malaysia's Personal Data Protection Act 2010 in mind. A lawyer has not reviewed it yet.
 
 # In short
 
@@ -179,7 +179,9 @@ An account is optional, and it is the same one as on the ScamShield website. You
 
 If you press "Ask scam.ai" under a result, the item you checked, its type, your country setting and your app language go to the website, which passes them to the ScamShield server and to scam.ai as described above. The website counts it and keeps the date, the type of item, the score and the type of scam in your account history, never the item itself.
 
-When you open the account page in the app, it asks the website for your current plan. The website runs on Vercel, in the United States, which sees your internet address. Signing out, or 180 days, ends the key. You can delete the account on the website. The website's own privacy policy covers the account in full.
+Under your account the app asks once whether to save your checks. Only if you say yes, it sends the website the date, the type of item, the score, the risk level, the type of scam and a random number for each check, including the ones already kept on this phone. That way the app and the website show the same list. The text, link, number or code itself is not sent for this, and nothing that live protection finds is sent. If you delete a scan here, it is removed from the list too. You can stop this or clear the list at any time under your account. The list is kept for up to a year.
+
+While you are signed in, the app asks the website for your current plan, count and list when it opens and while the account page is open. The website runs on Vercel, in the United States, which sees your internet address. Signing out, or 180 days, ends the key. You can delete the account on the website. The website's own privacy policy covers the account in full.
 
 # Reports
 
@@ -217,7 +219,7 @@ Data on the phone is encrypted, connections must use HTTPS, and reports are encr
 
 # Changes
 
-If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 7, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
+If this policy changes in a way that matters, the app shows it and asks you to agree again.""", """Versi 8, 29 Disember 2026. Ini draf untuk prototaip hackathon, ditulis dengan mengambil kira Akta Perlindungan Data Peribadi 2010. Peguam belum menyemaknya.
 
 # Ringkasnya
 
@@ -251,7 +253,9 @@ Akaun adalah pilihan anda, dan ia akaun yang sama dengan laman web ScamShield. A
 
 Jika anda menekan "Tanya scam.ai" di bawah keputusan, perkara yang anda semak, jenisnya, tetapan negara dan bahasa aplikasi anda dihantar ke laman web, yang menyerahkannya kepada pelayan ScamShield dan scam.ai seperti yang diterangkan di atas. Laman web mengiranya dan menyimpan tarikh, jenis perkara, skor dan jenis penipuan dalam sejarah akaun anda, bukan perkara itu sendiri.
 
-Apabila anda membuka halaman akaun dalam aplikasi, ia meminta pelan semasa anda daripada laman web. Laman web itu berjalan di Vercel, di Amerika Syarikat, yang melihat alamat internet anda. Kunci itu tamat apabila anda log keluar, atau selepas 180 hari. Anda boleh memadam akaun di laman web. Dasar privasi laman web itu meliputi akaun anda sepenuhnya.
+Di halaman akaun anda, aplikasi bertanya sekali sama ada semakan anda patut disimpan. Hanya jika anda bersetuju, ia menghantar kepada laman web tarikh, jenis perkara, skor, tahap risiko, jenis penipuan dan satu nombor rawak bagi setiap semakan, termasuk yang sudah disimpan di telefon ini. Dengan cara itu, aplikasi dan laman web memaparkan senarai yang sama. Teks, pautan, nombor atau kod itu sendiri tidak dihantar untuk tujuan ini, dan tiada apa-apa yang ditemui oleh perlindungan langsung dihantar. Jika anda memadam imbasan di sini, ia turut dibuang dari senarai itu. Anda boleh menghentikannya atau mengosongkan senarai pada bila-bila masa di halaman akaun anda. Senarai itu disimpan sehingga setahun.
+
+Semasa anda dilog masuk, aplikasi meminta pelan, baki dan senarai semasa anda daripada laman web apabila ia dibuka dan semasa halaman akaun dibuka. Laman web itu berjalan di Vercel, di Amerika Syarikat, yang melihat alamat internet anda. Kunci itu tamat apabila anda log keluar, atau selepas 180 hari. Anda boleh memadam akaun di laman web. Dasar privasi laman web itu meliputi akaun anda sepenuhnya.
 
 # Laporan
 
