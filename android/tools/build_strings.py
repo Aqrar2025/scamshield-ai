@@ -157,6 +157,36 @@ S = {
     "right_low": ("Too low, it's a scam", "Terlalu rendah, ia penipuan"),
     "right_thanks": ("Thank you. This helps to improve the checker.", "Terima kasih. Ini membantu memperbaiki penyemak."),
     "right_failed": ("Your answer was not sent. Check your internet, or try again later.", "Jawapan anda tidak dihantar. Semak internet anda, atau cuba lagi nanti."),
+    "check_selected": ("Check for scams", "Semak penipuan"),
+    "widget_check": ("Check a message", "Semak mesej"),
+    "widget_qr": ("Scan a QR code", "Imbas kod QR"),
+    "widget_about": ("Check a message or a QR code with one tap.", "Semak mesej atau kod QR dengan satu ketikan."),
+    "week": ("This week", "Minggu ini"),
+    "week_risky": ("Checked: %1$d. Looked risky: %2$d.", "Disemak: %1$d. Kelihatan berisiko: %2$d."),
+    "week_calm": ("Checked: %1$d. None of them stood out.", "Disemak: %1$d. Tiada yang mencurigakan."),
+    "warn_family": ("Warn my family", "Beri amaran kepada keluarga"),
+    "warn_head": ("Please be careful. I came across a scam message today.", "Hati-hati ya. Hari ini saya jumpa satu mesej penipuan."),
+    "warn_head_kind": ("Please be careful. I came across a scam today: %1$s.", "Hati-hati ya. Hari ini saya jumpa satu penipuan: %1$s."),
+    "warn_do": ("If you get something like this, do not pay, tap or share a code. Ask me first. If money has already gone, call the bank and 997.", "Jika dapat mesej seperti ini, jangan bayar, tekan pautan atau kongsi kod. Tanya saya dahulu. Jika wang sudah dihantar, hubungi bank dan 997."),
+    "warn_site": ("Check any message for free: %1$s", "Semak apa-apa mesej secara percuma: %1$s"),
+    "pr_title": ("Scam or not?", "Penipuan atau tidak?"),
+    "pr_card": ("Practise with eight messages.", "Berlatih dengan lapan mesej."),
+    "pr_intro": ("You get eight messages. Decide for each one, then see why. Your answers are not kept or sent.", "Anda akan mendapat lapan mesej. Tentukan setiap satu, kemudian lihat sebabnya. Jawapan anda tidak disimpan atau dihantar."),
+    "pr_start": ("Start", "Mula"),
+    "pr_count": ("Message %1$d of %2$d", "Mesej %1$d daripada %2$d"),
+    "pr_ask": ("Scam or not?", "Penipuan atau tidak?"),
+    "pr_scam": ("Scam", "Penipuan"),
+    "pr_fine": ("Genuine", "Tulen"),
+    "pr_right": ("That's right", "Betul"),
+    "pr_wrong": ("Not this time", "Bukan kali ini"),
+    "pr_is_scam": ("It is a scam.", "Ia penipuan."),
+    "pr_is_fine": ("It is genuine.", "Ia tulen."),
+    "pr_next": ("Next message", "Mesej seterusnya"),
+    "pr_result": ("See my result", "Lihat keputusan saya"),
+    "pr_score": ("%1$d of %2$d right", "%1$d daripada %2$d betul"),
+    "pr_all": ("Every one. Now show it to someone who gets a lot of strange messages.", "Semuanya betul. Sekarang tunjukkan kepada seseorang yang kerap menerima mesej pelik."),
+    "pr_some": ("Well done for trying. These are the ones to look at again:", "Syabas kerana mencuba. Ini mesej yang patut dilihat semula:"),
+    "pr_again": ("Play again", "Main lagi"),
     "op_title": ("Want a second opinion?", "Mahu pendapat kedua?"),
     "op_need": ("Sign in for a free second opinion from scam.ai. It is optional, and nothing is sent until you ask.", "Log masuk untuk mendapatkan pendapat kedua percuma daripada scam.ai. Ia pilihan anda, dan tiada apa-apa dihantar sehingga anda meminta."),
     "op_sends": ("This sends what you checked to the ScamShield website and then to scam.ai, a separate company. Card, IC and account numbers and one-time codes that we recognise are blanked first.", "Ini menghantar apa yang anda semak ke laman web ScamShield, kemudian ke scam.ai, sebuah syarikat lain. Nombor kad, IC dan akaun serta kod sekali guna yang kami kenali disembunyikan dahulu."),
@@ -440,5 +470,5 @@ def main():
 if __name__ == "__main__":
     import re
     main(); src = Path(__file__).resolve().parents[1] / "app/src/main"
-    used = {m for f in src.rglob("*.kt") for m in re.findall(r"R\.(?:string|plurals)\.(\w+)", f.read_text())} | {"share_target"}
+    used = {m for f in src.rglob("*.kt") for m in re.findall(r"R\.(?:string|plurals)\.(\w+)", f.read_text())} | {"share_target", "check_selected", "widget_check", "widget_qr", "widget_about"}
     print("missing:", sorted(used - set(S) - set(P)), "unused:", sorted(set(S) - used))

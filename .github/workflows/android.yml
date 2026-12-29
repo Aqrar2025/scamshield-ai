@@ -39,9 +39,17 @@ jobs:
         working-directory: android
         env: { VERSION_CODE: "${{ github.run_number }}" }
         run: ./gradlew --console=plain :app:assembleRelease :app:bundleRelease :app:lintRelease
+      - name: Smaller file for phones
+        # The same app without the parts for emulators. The emulator tests use the full file, so this checks that nothing else differs.
+        working-directory: android
+        env: { VERSION_CODE: "${{ github.run_number }}", PHONES_ONLY: "1" }
+        run: |
+          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/full.apk"; ./gradlew --console=plain :app:assembleRelease
+          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/phones.apk"; python3 ../.github/compare_apks.py "$RUNNER_TEMP/full.apk" "$RUNNER_TEMP/phones.apk"
+          rm app/build/outputs/apk/release/*.apk; cp "$RUNNER_TEMP/full.apk" app/build/outputs/apk/release/app-release.apk
       - name: Verify outputs
         run: |
-          cd android/app/build/outputs; mkdir -p "$GITHUB_WORKSPACE/out"
+          cd android/app/build/outputs; mkdir -p "$GITHUB_WORKSPACE/out"; cp "$RUNNER_TEMP/phones.apk" "$GITHUB_WORKSPACE/out/ScamShield-phones.apk"
           cp apk/debug/app-debug.apk "$GITHUB_WORKSPACE/out/ScamShield-debug.apk"; cp apk/androidTest/debug/*.apk "$GITHUB_WORKSPACE/out/test.apk"; cp apk/release/*.apk "$GITHUB_WORKSPACE/out/ScamShield-release.apk"; cp bundle/release/*.aab "$GITHUB_WORKSPACE/out/ScamShield-release.aab"
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); $BT/aapt2 dump badging "$GITHUB_WORKSPACE/out/ScamShield-release.apk" | grep -E "^package|sdkVersion|targetSdk|uses-permission"; $BT/apksigner verify --print-certs "$GITHUB_WORKSPACE/out/ScamShield-release.apk" || true; cd "$GITHUB_WORKSPACE/out"; ls -la; sha256sum *
       - uses: actions/upload-artifact@v4
@@ -100,4 +108,4 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ inputs.publish }}" }
         run: |
           cd out; rm -f test.apk; sha256sum * | tee SHA256SUMS.txt
-          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ScamShield AI $TAG" --notes "Built and tested by run $GITHUB_RUN_ID. Install ScamShield-release.apk on Android 8.0 or newer. Version code $GITHUB_RUN_NUMBER, the value for LATEST_APP_VERSION on the server. See docs/INSTALL.md."
+          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ScamShield AI $TAG" --notes "Built and tested by run $GITHUB_RUN_ID. Install ScamShield-phones.apk on Android 8.0 or newer (ScamShield-release.apk is the same app with extra parts for emulators). Version code $GITHUB_RUN_NUMBER, the value for LATEST_APP_VERSION on the server. See docs/INSTALL.md."

@@ -54,6 +54,19 @@ class ViewModelTest {
             assertFalse(reports.answer(scan, "too_high", site))
         }
     }
+    @Test fun weeklyCountStartsAgainOnMonday() {
+        val sun = Settings.thisWeek(java.time.LocalDate.of(2026, 12, 27)); val mon = Settings.thisWeek(java.time.LocalDate.of(2026, 12, 28)); assertEquals(sun + 1, mon); assertEquals(mon, Settings.thisWeek(java.time.LocalDate.of(2027, 1, 3)))
+        val a = Settings().counted(true, sun).counted(false, sun); assertEquals(2 to 1, a.weekChecked to a.weekRisky); val b = a.counted(false, mon); assertEquals(1 to 0, b.weekChecked to b.weekRisky)
+    }
+    /** Text picked in another app is checked at once on the phone, but never sent to a server without a tap. */
+    @Test fun selectedTextIsNotSentWithoutATap() = runBlocking {
+        val here = scanner(Settings()); here.text("Mum, I reached home"); here.checkNow(); withTimeout(5000) { here.state.first { it.done != null } }
+        val net = FakeRemote { _, _ -> throw IOException() }; val far = scanner(Settings(mode = ScanMode.SERVER, serverUrl = "https://x/", uploadConsent = true), remote = net); far.text("Mum, I reached home"); far.checkNow().join(); assertTrue(net.calls.isEmpty())
+    }
+    @Test fun practiceRoundsAreMixedAndComplete() {
+        val all = com.scamshield.engine.DetectionAssets.practice; assertTrue(all.all { it.text.en.isNotBlank() && it.text.ms.isNotBlank() && it.why.en.isNotBlank() && it.why.ms.isNotBlank() })
+        repeat(200) { val r = com.scamshield.ai.ui.screens.PracticeViewModel.deal(all, kotlin.random.Random(it)); assertEquals(8, r.toSet().size); assertTrue(r.count { x -> x.scam } in 4..5) }
+    }
     @Test fun overlappingHighlightsMerge() = assertEquals(listOf(0 to 8, 10 to 12), merge(listOf(Highlight(3, 8, "b"), Highlight(0, 5, "a"), Highlight(10, 12, "c"))))
 
     @Test fun severalLinksGiveSeveralResults() = runBlocking {

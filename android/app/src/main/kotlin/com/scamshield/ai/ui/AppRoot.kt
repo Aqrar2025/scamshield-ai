@@ -1,11 +1,14 @@
 package com.scamshield.ai.ui
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -16,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,12 +35,12 @@ import com.scamshield.ai.ui.theme.shield
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Something sent to ScamShield with Android's share sheet, or a screen opened from one of our notifications. */
-data class Shared(val text: String? = null, val image: Uri? = null, val route: String? = null)
+data class Shared(val text: String? = null, val image: Uri? = null, val route: String? = null, /** Check it at once instead of only filling in the box. */ val now: Boolean = false)
 
 object Route {
     const val SPLASH = "splash"; const val ONBOARDING = "onboarding"; const val HOME = "home"; const val HISTORY = "history"; const val THREATS = "threats"; const val SETTINGS = "settings"
     const val SCAN = "scan/{type}"; const val QR = "qr"; const val RESULT = "result/{id}"; const val BATCH = "batch/{ids}"; const val PROTECTION = "protection"
-    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"; const val ACCOUNT = "account"
+    const val HELP = "help"; const val SERVER = "server"; const val LEGAL = "legal/{doc}"; const val REPORTS = "reports"; const val ACCOUNT = "account"; const val PRACTICE = "practice"
     fun scan(type: String) = "scan/$type"
     fun result(id: String) = "result/$id"
     fun batch(ids: List<String>) = "batch/" + ids.joinToString(",")
@@ -47,6 +51,9 @@ object Route {
 
 private val tabs = listOf(Triple(Route.HOME, R.string.tab_home, Icons.Rounded.Home), Triple(Route.PROTECTION, R.string.tab_protection, Icons.Rounded.Shield), Triple(Route.THREATS, R.string.tab_threats, Icons.Rounded.Policy), Triple(Route.HISTORY, R.string.tab_history, Icons.Rounded.History), Triple(Route.SETTINGS, R.string.tab_settings, Icons.Rounded.Settings))
 
+/** Tabs sit side by side and only fade. Other screens open on top, so they slide a little. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.moves() = tabs.none { it.first == targetState.destination.route } || tabs.none { it.first == initialState.destination.route }
+
 @Composable
 fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostController = rememberNavController()) {
     val incoming by shared.collectAsStateWithLifecycle()
@@ -55,7 +62,7 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
     LaunchedEffect(incoming, settings.onboarded, route) {
         val x = incoming ?: return@LaunchedEffect
         if (!settings.onboarded || route == null || route == Route.SPLASH || route == Route.ONBOARDING) return@LaunchedEffect
-        if (x.route != null) { shared.value = null; if (x.route == Route.ACCOUNT) nav.navigate(x.route) { launchSingleTop = true } else if (x.route.startsWith("result/")) nav.navigate(x.route) else tab(x.route) }
+        if (x.route != null) { shared.value = null; if (tabs.any { it.first == x.route }) tab(x.route) else nav.navigate(x.route) { launchSingleTop = true } }
         else if (route != Route.SCAN) nav.navigate(Route.scan("message"))
     }
     Scaffold(
@@ -64,10 +71,10 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
     ) { pad ->
         val back: () -> Unit = { nav.popBackStack() }
         val openResult: (String) -> Unit = { nav.navigate(Route.result(it)) }
-        NavHost(nav, Route.SPLASH, Modifier.padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad), enterTransition = { fadeIn(tween(180)) }, exitTransition = { fadeOut(tween(120)) }, popEnterTransition = { fadeIn(tween(180)) }, popExitTransition = { fadeOut(tween(120)) }) {
+        NavHost(nav, Route.SPLASH, Modifier.padding(bottom = pad.calculateBottomPadding()).consumeWindowInsets(pad), enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(260)) { if (moves()) it / 10 else 0 } }, exitTransition = { fadeOut(tween(120)) }, popEnterTransition = { fadeIn(tween(200)) }, popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { if (moves()) it / 10 else 0 } }) {
             composable(Route.SPLASH, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) { SplashScreen { nav.navigate(if (settings.onboarded) Route.HOME else Route.ONBOARDING) { popUpTo(Route.SPLASH) { inclusive = true } } } }
             composable(Route.ONBOARDING) { OnboardingScreen { nav.navigate(Route.HOME) { popUpTo(Route.ONBOARDING) { inclusive = true } } } }
-            composable(Route.HOME) { HomeScreen(onScan = { nav.navigate(Route.scan(it)) }, onQr = { nav.navigate(Route.QR) }, onResults = { nav.navigate(Route.results(it)) }, onHelp = { nav.navigate(Route.HELP) }, onHistory = { tab(Route.HISTORY) }, onProtection = { tab(Route.PROTECTION) }, onAccount = { nav.navigate(Route.ACCOUNT) }, onServer = { nav.navigate(Route.SERVER) }) }
+            composable(Route.HOME) { HomeScreen(onScan = { nav.navigate(Route.scan(it)) }, onQr = { nav.navigate(Route.QR) }, onResults = { nav.navigate(Route.results(it)) }, onHelp = { nav.navigate(Route.HELP) }, onHistory = { tab(Route.HISTORY) }, onProtection = { tab(Route.PROTECTION) }, onAccount = { nav.navigate(Route.ACCOUNT) }, onPractice = { nav.navigate(Route.PRACTICE) }, onServer = { nav.navigate(Route.SERVER) }) }
             composable(Route.PROTECTION) { ProtectionScreen(openResult) }
             composable(Route.HISTORY) { HistoryScreen(openResult) { nav.navigate(Route.scan("message")) } }
             composable(Route.THREATS) { ThreatsScreen() }
@@ -79,6 +86,7 @@ fun AppRoot(settings: Settings, shared: MutableStateFlow<Shared?>, nav: NavHostC
             composable(Route.HELP) { HelpScreen(back) }
             composable(Route.SERVER) { ServerScreen(back) }
             composable(Route.LEGAL) { e -> LegalScreen(e.arguments?.getString("doc") ?: "about", back) }
+            composable(Route.PRACTICE) { PracticeScreen(back) { nav.navigate(Route.scan("message")) { popUpTo(Route.HOME) } } }
             composable(Route.ACCOUNT) { AccountScreen(back) }
             composable(Route.REPORTS) { ReportsScreen(back) }
         }

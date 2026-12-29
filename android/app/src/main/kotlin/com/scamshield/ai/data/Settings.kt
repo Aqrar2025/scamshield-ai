@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -34,12 +35,16 @@ data class Settings(
     val updateNotices: Boolean = true, val askedNotify: Boolean = false,
     /** Newest version this phone was already told about, so nobody is told twice. */
     val toldVersion: Int = 0,
+    /** How many things were checked in one week, and how many looked risky. Only these numbers are kept, and only on the phone. */
+    val week: Long = 0, val weekChecked: Int = 0, val weekRisky: Int = 0,
     /** Country assumed for numbers without a country code. */
     val homeRegion: String = "MY",
 ) {
     val accepted get() = terms >= TERMS_VERSION
     val usesServer get() = mode == ScanMode.SERVER && uploadConsent && serverUrl.isNotBlank()
     val guarding get() = accepted && guard
+    fun counted(risky: Boolean, now: Long = thisWeek()): Settings = (if (week == now) this else copy(week = now, weekChecked = 0, weekRisky = 0)).let { it.copy(weekChecked = it.weekChecked + 1, weekRisky = it.weekRisky + if (risky) 1 else 0) }
+    companion object { /** Weeks start on Monday. */ fun thisWeek(day: java.time.LocalDate = java.time.LocalDate.now()) = Math.floorDiv(day.toEpochDay() + 3, 7L) }
 }
 
 interface SettingsStore {
@@ -60,7 +65,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
         val told = intPreferencesKey("told_version"); val auto = booleanPreferencesKey("auto_save")
         val sync = booleanPreferencesKey("list_sync"); val notif = booleanPreferencesKey("notifications"); val lock = booleanPreferencesKey("app_lock")
         val guard = booleanPreferencesKey("guard"); val messages = booleanPreferencesKey("guard_messages"); val trusted = stringSetPreferencesKey("trusted_apps")
-        val updates = booleanPreferencesKey("update_notices"); val asked = booleanPreferencesKey("asked_notify"); val home = stringPreferencesKey("home_region"); val install = stringPreferencesKey("install_id")
+        val updates = booleanPreferencesKey("update_notices"); val asked = booleanPreferencesKey("asked_notify"); val home = stringPreferencesKey("home_region"); val week = longPreferencesKey("week"); val weekChecked = intPreferencesKey("week_checked"); val weekRisky = intPreferencesKey("week_risky"); val install = stringPreferencesKey("install_id")
         /** Left over from version 1, which had accounts. */
         val old = listOf(stringPreferencesKey("session"), stringPreferencesKey("edge_url"))
     }
@@ -72,7 +77,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
         terms = p[K.terms] ?: 0, onboarded = p[K.onboarded] ?: false, theme = enumOr(p[K.theme], ThemeMode.DARK),
         mode = if (p[K.mode] == "CLOUD" || p[K.mode] == "SERVER") ScanMode.SERVER else ScanMode.DEVICE, serverUrl = server(p), uploadConsent = p[K.consent] ?: false,
         autoSave = p[K.auto] ?: false, alertSync = p[K.sync] ?: true, notifications = p[K.notif] ?: false, appLock = p[K.lock] ?: false,
-        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, toldVersion = p[K.told] ?: 0, homeRegion = p[K.home] ?: simRegion,
+        guard = p[K.guard] ?: false, guardMessages = p[K.messages] ?: true, trustedApps = p[K.trusted] ?: emptySet(), updateNotices = p[K.updates] ?: true, askedNotify = p[K.asked] ?: false, toldVersion = p[K.told] ?: 0, week = p[K.week] ?: 0, weekChecked = p[K.weekChecked] ?: 0, weekRisky = p[K.weekRisky] ?: 0, homeRegion = p[K.home] ?: simRegion,
     )
     private inline fun <reified T : Enum<T>> enumOr(v: String?, d: T): T = enumValues<T>().firstOrNull { it.name == v } ?: d
     override val settings = ctx.store.data.map(::read).distinctUntilChanged()
@@ -82,7 +87,7 @@ class DataStoreSettings @Inject constructor(@ApplicationContext private val ctx:
             val n = f(read(p))
             p[K.terms] = n.terms; p[K.onboarded] = n.onboarded; p[K.theme] = n.theme.name; p[K.mode] = n.mode.name; p[K.server] = n.serverUrl; p[K.consent] = n.uploadConsent
             p[K.auto] = n.autoSave; p[K.sync] = n.alertSync; p[K.notif] = n.notifications; p[K.lock] = n.appLock
-            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify; p[K.told] = n.toldVersion
+            p[K.guard] = n.guard; p[K.messages] = n.guardMessages; p[K.trusted] = n.trustedApps; p[K.home] = n.homeRegion; p[K.updates] = n.updateNotices; p[K.asked] = n.askedNotify; p[K.told] = n.toldVersion; p[K.week] = n.week; p[K.weekChecked] = n.weekChecked; p[K.weekRisky] = n.weekRisky
             K.old.forEach { p.remove(it) }
         }
     }

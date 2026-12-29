@@ -15,7 +15,7 @@
 | 3:30 | Threats | "Only Bank Negara and the Securities Commission. No user gossip, no AI guesses." |
 | 3:50 | Home, Already sent money? | "If it is too late, 997 is one tap away." |
 | 4:10 | Settings, switch to Bahasa Melayu | "The whole app, including the reasons." |
-| 4:30 | Show the version table in the report | "On messages it never saw in training, it went from about 4 in 10 to 6 in 10. False alarms went up as well. We publish both." |
+| 4:30 | Show the version table in the report | "On messages it never saw in training, it went from about 4 in 10 scams to 7 in 10. It still misses the rest, and we publish that too." |
 
 To show the server, add one step: under Settings, Where checks run, tap the ScamShield server and agree. There is no address to type. With a scam.ai key on the server, check a link and point at the line that says what scam.ai found.
 
@@ -37,7 +37,7 @@ To show the server, add one step: under Settings, Where checks run, tap the Scam
 
 **How accurate is it?** Give both numbers from the report. Explain that the Malaysian test messages were written by the team, so a field study comes next.
 
-**Why not use a bigger AI model?** We tested one. Against version 1 it caught 79% of new scam themes where ours caught 37.5%, but its false alarms on the known set were 5.2% against 0.2%, and it is far too large for the phone. Version 2 of our small model reaches 62.5%.
+**Why not use a bigger AI model?** We tested one. Against version 1 it caught 79% of new scam themes where ours caught 37.5%, but its false alarms on the known set were 5.2% against 0.2%, and it is far too large for the phone. Our small model now reaches 70.8%.
 
 **Are you connected to PDRM or NSRC?** No, and the app says so. Semak Mule and NSRC have no public API that we found. We do use the alert lists Bank Negara and the Securities Commission publish, through a daily copy from OpenSanctions. INTERPOL publishes no list we could use.
 

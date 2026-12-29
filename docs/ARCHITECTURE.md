@@ -33,12 +33,12 @@ Live protection always runs on the phone, whatever was picked.
 
 ## One engine, two languages
 
-The rules, brand list, advice, thresholds and trained model live in `shared/`. The phone (Kotlin) and the server (Python) both read those files. `shared/parity.json` holds 244 inputs with the Python engine's outputs, and `ParityTest.kt` fails the Android build if Kotlin gives a different score, level, category, highlight or action.
+The rules, brand list, advice, thresholds and trained model live in `shared/`. The phone (Kotlin) and the server (Python) both read those files. `shared/parity.json` holds 324 inputs with the Python engine's outputs, and `ParityTest.kt` fails the Android build if Kotlin gives a different score, level, category, highlight or action.
 
 ## How a message becomes a score
 
 1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
-2. **Rules.** 33 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
+2. **Rules.** 54 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
 3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
 4. **Links.** Every address is parsed and inspected without opening it.
 5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".

@@ -52,6 +52,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- "Check for scams" in the menu over selected text. The text arrives only when the person picks it. -->
+            <intent-filter android:label="@string/check_selected">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
         <!-- The way back from signing in on the website. The code in the link only works together with a secret this phone made. -->
         <activity android:name=".SignedInActivity" android:exported="true" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.NoDisplay">
@@ -69,6 +75,10 @@
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
             <meta-data android:name="android.service.notification.default_filter_types" android:value="conversations|alerting|silent" />
         </service>
+        <receiver android:name=".CheckWidget" android:exported="false" android:label="@string/widget_check">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_check" />
+        </receiver>
         <receiver android:name=".guard.BootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

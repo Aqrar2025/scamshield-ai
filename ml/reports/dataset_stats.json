@@ -1,15 +1,16 @@
 {
  "loaded": 12054,
  "after_dedup": 8910,
+ "after_mix": 14510,
  "splits": {
   "train": {
-   "en/scam/authored": 400,
-   "en/ham/authored": 457,
-   "ms/scam/authored": 429,
-   "ms/ham/authored": 453,
+   "en/scam/authored": 894,
+   "en/ham/authored": 899,
+   "ms/scam/authored": 923,
+   "ms/ham/authored": 895,
    "en/ham/uci_sms": 2929,
    "en/scam/uci_sms": 387,
-   "ms/ham/malaya_emotion": 1104
+   "ms/ham/malaya_emotion": 4832
   },
   "val": {
    "en/scam/authored": 108,

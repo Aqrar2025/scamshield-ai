@@ -13,7 +13,7 @@ export function Shield({ size = 34 }: { size?: number }) {
     <path fill="none" stroke="url(#sl)" strokeWidth="7.500" d="M38 54v-9a12 12 0 0 1 24 0v9" /><rect x="30" y="52" width="40" height="32" rx="6" fill="url(#sl)" /><path fill="#0A1C8C" d="M50 61a5 5 0 0 1 2.600 9.300l1.400 7.200h-8l1.400-7.200A5 5 0 0 1 50 61z" />
   </svg>;
 }
-const LINKS = [["/", "Checker", "Penyemak"], ["/#features", "Features", "Ciri-ciri"], ["/download", "Get the app", "Dapatkan aplikasi"], ["/plans", "Plans", "Pelan"], ["/#questions", "Questions", "Soalan"], ["/contact", "Contact", "Hubungi kami"]] as const;
+const LINKS = [["/", "Checker", "Penyemak"], ["/scams", "Scam guide", "Panduan penipuan"], ["/practice", "Practice", "Latihan"], ["/download", "Get the app", "Dapatkan aplikasi"], ["/plans", "Plans", "Pelan"], ["/contact", "Contact", "Hubungi kami"]] as const;
 
 export function Header() {
   const { isSignedIn } = useAuth(), path = usePathname(), { lang } = useLang(), [open, setOpen] = useState(false);
@@ -38,7 +38,7 @@ export function Footer({ address }: { address: string }) {
       <div><p className="brand"><Shield size={30} /><span>ScamShield<i> AI</i></span></p><p><T en="A prototype for the Global Innovation Hackathon Malaysia 2027. It is not run by the police, a bank or the government." ms="Prototaip untuk Global Innovation Hackathon Malaysia 2027. Ia tidak dikendalikan oleh polis, bank atau kerajaan." /></p>
         <p className="address"><T en="Our only address is " ms="Satu-satunya alamat kami ialah " /><b>{address}</b><br />© 2026 ScamShield AI</p></div>
       <nav aria-label="Footer">
-        <Link href="/" data-track="footer checker"><T en="Checker" ms="Penyemak" /></Link><Link href="/download" data-track="footer app"><T en="Android app" ms="Aplikasi Android" /></Link><Link href="/plans" data-track="footer plans"><T en="Plans" ms="Pelan" /></Link><Link href="/contact" data-track="footer contact"><T en="Contact" ms="Hubungi kami" /></Link><Link href="/privacy" data-track="footer privacy"><T en="Privacy" ms="Privasi" /></Link><Link href="/terms" data-track="footer terms"><T en="Terms" ms="Terma" /></Link>
+        <Link href="/" data-track="footer checker"><T en="Checker" ms="Penyemak" /></Link><Link href="/scams" data-track="footer guide"><T en="Scam guide" ms="Panduan penipuan" /></Link><Link href="/practice" data-track="footer practice"><T en="Practice" ms="Latihan" /></Link><Link href="/download" data-track="footer app"><T en="Android app" ms="Aplikasi Android" /></Link><Link href="/plans" data-track="footer plans"><T en="Plans" ms="Pelan" /></Link><Link href="/contact" data-track="footer contact"><T en="Contact" ms="Hubungi kami" /></Link><Link href="/privacy" data-track="footer privacy"><T en="Privacy" ms="Privasi" /></Link><Link href="/terms" data-track="footer terms"><T en="Terms" ms="Terma" /></Link>
         <button type="button" onClick={() => window.dispatchEvent(new Event("ask-statistics"))}><T en="Statistics choice" ms="Pilihan statistik" /></button>
       </nav>
     </div></footer>

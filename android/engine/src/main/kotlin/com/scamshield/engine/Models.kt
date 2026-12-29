@@ -57,8 +57,12 @@ data class Analysis(
 data class ConfirmedMatch(val source: String, val name: String)
 data class Intel(val confirmed: List<ConfirmedMatch> = emptyList(), val communityReports: Int = 0, val domainAgeDays: Int? = null)
 
+/** One message of the "Scam or not?" practice, the same list the website uses. */
+@Serializable data class PracticeItem(val scam: Boolean, val text: LocalText, val why: LocalText)
+
 object DetectionAssets {
     private fun read(name: String) = (DetectionAssets::class.java.getResourceAsStream("/$name") ?: error("$name missing from the build")).bufferedReader().use { it.readText() }
     val data: DetectionData by lazy { EngineJson.decodeFromString(DetectionData.serializer(), read("detection.json")) }
     val model: ModelData by lazy { EngineJson.decodeFromString(ModelData.serializer(), read("model.json")) }
+    val practice: List<PracticeItem> by lazy { EngineJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(PracticeItem.serializer()), read("practice.json")) }
 }

@@ -1,0 +1,156 @@
+[
+ {
+  "scam": true,
+  "text": {
+   "en": "Mum, my phone is spoilt so I'm using a friend's. Can you bank in RM800 to her account? I'll pay you tonight.",
+   "ms": "Mak, telefon saya rosak jadi saya guna telefon kawan. Boleh bank in RM800 ke akaun dia? Malam ni saya bayar."
+  },
+  "why": {
+   "en": "A new number, a hurry and someone else's account. Call your child's usual number before sending anything.",
+   "ms": "Nombor baharu, tergesa-gesa dan akaun orang lain. Hubungi nombor biasa anak anda sebelum menghantar apa-apa."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "Maybank: RM128.50 was spent at a petrol station with your card ending 3381. Not you? Call the number behind your card.",
+   "ms": "Maybank: RM128.50 dibelanjakan di stesen minyak dengan kad anda yang berakhir 3381. Bukan anda? Hubungi nombor di belakang kad anda."
+  },
+  "why": {
+   "en": "It has no link, asks for nothing, and sends you to the number on your own card.",
+   "ms": "Tiada pautan, tiada permintaan, dan anda diminta menghubungi nombor pada kad anda sendiri."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Congratulations! You passed the trial task. Put in RM300 for the next order and take out RM420 in 10 minutes.",
+   "ms": "Tahniah! Awak lulus tugasan percubaan. Masukkan RM300 untuk pesanan seterusnya dan keluarkan RM420 dalam 10 minit."
+  },
+  "why": {
+   "en": "No real job asks you to pay in order to be paid. The next task always costs more.",
+   "ms": "Tiada kerja sebenar yang meminta anda membayar untuk mendapat bayaran. Tugasan seterusnya sentiasa lebih mahal."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "Your parcel is at the guardhouse. Please bring your unit number when you collect it.",
+   "ms": "Bungkusan anda di pondok pengawal. Sila beritahu nombor unit semasa mengambilnya."
+  },
+  "why": {
+   "en": "Nothing to pay, nothing to press. You can simply ask the guard.",
+   "ms": "Tiada bayaran dan tiada apa-apa untuk ditekan. Anda boleh terus bertanya pengawal."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Pos Malaysia: your item is held. Pay RM1.99 within 12 hours at pos-malaysia.parcel-help.top",
+   "ms": "Pos Malaysia: barang anda ditahan. Bayar RM1.99 dalam 12 jam di pos-malaysia.parcel-help.top"
+  },
+  "why": {
+   "en": "The small fee is only there to get your card number. The real address is what stands just before .top, and it is not Pos Malaysia.",
+   "ms": "Bayaran kecil itu hanya untuk mendapatkan nombor kad anda. Alamat sebenarnya ialah nama tepat sebelum .top, dan ia bukan Pos Malaysia."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Officer Razak here from Bukit Aman. Your name is in a case. Stay on the line and do not tell your family.",
+   "ms": "Pegawai Razak dari Bukit Aman. Nama anda terlibat dalam satu kes. Jangan letak telefon dan jangan beritahu keluarga."
+  },
+  "why": {
+   "en": "Real police never tell you to keep a call secret. Hang up, then call the station yourself.",
+   "ms": "Polis sebenar tidak pernah menyuruh anda merahsiakan panggilan. Letak telefon, kemudian hubungi sendiri balai polis."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "Hi, the clinic here. Your check-up is moved to Tuesday 10am. Reply if you cannot make it.",
+   "ms": "Hai, dari klinik. Pemeriksaan anda dipindahkan ke Selasa 10 pagi. Balas jika tidak dapat datang."
+  },
+  "why": {
+   "en": "An ordinary change of time. It asks for no money, code or card.",
+   "ms": "Pertukaran masa yang biasa. Ia tidak meminta wang, kod atau kad."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "You're invited to our wedding! Open the card here: Wedding_Card.apk",
+   "ms": "Anda dijemput ke majlis perkahwinan kami! Buka kad di sini: Kad_Kahwin.apk"
+  },
+  "why": {
+   "en": "A file that ends in .apk is an app, not a card. It can read your messages and your bank codes.",
+   "ms": "Fail yang berakhir dengan .apk ialah aplikasi, bukan kad. Ia boleh membaca mesej dan kod bank anda."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "Your TAC is 551902 for a transfer of RM200. Never share it, not even with bank staff.",
+   "ms": "TAC anda ialah 551902 untuk pindahan RM200. Jangan kongsi, walaupun dengan kakitangan bank."
+  },
+  "why": {
+   "en": "A normal code message. It becomes dangerous only if someone asks you for the number, or if you did not make a transfer.",
+   "ms": "Mesej kod yang biasa. Ia berbahaya hanya jika seseorang meminta nombor itu, atau jika anda tidak membuat pindahan."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Hi! Please help my daughter win a drawing contest. You will get an SMS with 6 numbers, just send them to me.",
+   "ms": "Hai! Tolong bantu anak saya menang pertandingan melukis. Awak akan dapat SMS dengan 6 nombor, hantar pada saya ya."
+  },
+  "why": {
+   "en": "Those 6 numbers open your own WhatsApp. No contest needs them, and your friend's account may already be stolen.",
+   "ms": "6 nombor itu membuka WhatsApp anda sendiri. Tiada pertandingan memerlukannya, dan akaun kawan anda mungkin sudah dicuri."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "Is the table still for sale? Can I come and see it on Saturday? I'll pay cash if it's good.",
+   "ms": "Meja tu ada lagi? Boleh saya datang tengok hari Sabtu? Kalau elok saya bayar tunai."
+  },
+  "why": {
+   "en": "The buyer wants to see it first and pays on the spot. That is how it should go.",
+   "ms": "Pembeli mahu melihatnya dahulu dan membayar di tempat itu. Memang begitulah sepatutnya."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Condo for rent RM700, fully furnished. I'm overseas, so pay two months first and I'll post you the keys.",
+   "ms": "Kondo untuk disewa RM700, lengkap perabot. Saya di luar negara, jadi bayar dua bulan dahulu dan saya pos kuncinya."
+  },
+  "why": {
+   "en": "A low price, an owner who is away and payment before a visit. The photos are usually taken from another advert.",
+   "ms": "Harga murah, tuan rumah tiada dan bayaran sebelum melihat rumah. Gambarnya biasanya diambil daripada iklan lain."
+  }
+ },
+ {
+  "scam": false,
+  "text": {
+   "en": "TNB: there will be planned work in your area tomorrow, 9am to 1pm. Your power will be off. Sorry for the trouble.",
+   "ms": "TNB: kerja berjadual akan dibuat di kawasan anda esok, 9 pagi hingga 1 tengah hari. Bekalan elektrik terputus. Maaf atas kesulitan."
+  },
+  "why": {
+   "en": "It only tells you something. There is nothing to pay or open.",
+   "ms": "Ia sekadar memaklumkan. Tiada apa-apa untuk dibayar atau dibuka."
+  }
+ },
+ {
+  "scam": true,
+  "text": {
+   "en": "Were you scammed before? We found your money. Pay a 5% release fee and it is yours again today.",
+   "ms": "Pernah ditipu? Kami telah menemui wang anda. Bayar yuran pelepasan 5% dan ia milik anda semula hari ini."
+  },
+  "why": {
+   "en": "Scammers sell lists of people they have cheated, then come back as helpers. Getting money back never starts with a payment.",
+   "ms": "Penipu menjual senarai mangsa mereka, kemudian kembali sebagai pembantu. Mendapatkan semula wang tidak pernah bermula dengan bayaran."
+  }
+ }
+]

@@ -29,6 +29,7 @@ adb shell am instrument -w -r -e class com.scamshield.ai.LiveServerTest -e serve
 docker exec pg psql -U scamshield -c "select (select count(*) from community_reports) reports_left, (select count(*) from information_schema.tables where table_schema='public') tables" | tee shots/live_db.txt; cp server.log shots/ 2>/dev/null
 adb logcat -d -s AndroidRuntime:E > shots/crash.txt; adb logcat -d -s UITREE > shots/uitree.txt; adb logcat -d | grep -iE "scamshield|ActivityTaskManager" | tail -400 > shots/logcat.txt
 adb pull /sdcard/Pictures shots/ui >/dev/null 2>&1
+adb exec-out run-as com.scamshield.ai.debug cat files/widget.png > shots/ui/42_widget.png 2>/dev/null
 rc=$live; grep -q "^OK (" shots/instrument.txt || rc=1; grep -q "^OK (1 test)" shots/live.txt || rc=1
 adb uninstall com.scamshield.ai.debug >/dev/null
 tap() { local b; for _ in 1 2 3 4 5 6; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oP "text=\"$1\"[^>]*?bounds=\"\K[^\"]+" | head -1); [ -n "$b" ] && break; sleep 2; done; [ -n "$b" ] || { echo "no '$1' on screen"; return 1; }; adb shell input tap $(echo "$b" | tr -c '0-9\n' ' ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); sleep 2; }

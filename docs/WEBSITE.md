@@ -20,7 +20,11 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Languages
 
-`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. Sign-in forms come from Clerk, in English.
+`components/lang.tsx` holds one choice, English or Malay, for the whole site and remembers it in the browser. Texts sit side by side as `<T en ms />`, and routes answer with `message` and `ms`. The privacy policy and terms are in both, and the English version applies if they differ. Sign-in forms come from Clerk. `components/accounts.tsx` gives it its own Malay texts, changed to say "log masuk" like the rest of the site, and they are fetched only when Malay is chosen.
+
+## Scam guide, practice and working offline
+
+`/scams` describes ten common scams. `/practice` is a quiz built from `shared/practice.json`, the same messages as in the app; answers stay in the page. `public/sw.js` keeps the checker, the guide and the practice for use without internet. It always prefers the live version and never touches accounts, payments or anything sent. The site can be added to a phone's Home Screen (`app/manifest.ts`). The number of warning signs and the model version on the home page are read from `shared/` at build time.
 
 ## Signing in from the Android app
 
@@ -39,7 +43,7 @@ The buttons under a result write to `scamshield_web.feedback`: kind, score, leve
 
 ## The Android download
 
-`/download` links to the file in a second Vercel project, `scamshield-download`, because it is too large for this repository. For a new version, deploy the new file there and change `web/lib/app.ts`: version, size, address and SHA-256, all from the GitHub release.
+`/download` links to the file in a second Vercel project, `scamshield-download`, because it is too large for this repository. For a new version, deploy the new file there and change `web/lib/app.ts`: version, size, address and SHA-256, all from the GitHub release. Use `ScamShield-phones.apk`: it is the same app without the parts for emulators, and half the size.
 
 ## The artwork
 

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "ml"))
 from app.engine.features import tokens  # noqa: E402
+import corpus_mix as X  # noqa: E402
 import corpus_templates as C  # noqa: E402
 
 SEED = 2027
@@ -110,6 +111,16 @@ def main():
         nt, nv = max(1, round(n * .2)), max(1, round(n * .15))
         for i, g in enumerate(ids): split.setdefault(g, "test" if i < nt else "val" if i < nt + nv else "train")
     for r in clean: r["split"] = split[r["group"]]
+    # Batch four is for training only, with its own random numbers, so the test and validation sets stay exactly as they were.
+    held = {" ".join(tokens(r["text"])) for r in clean if r["split"] != "train"}; known = {" ".join(tokens(r["text"])) for r in clean}
+    for r in X.build(random.Random(SEED + 4), fill, noise):
+        k = " ".join(tokens(r["text"]))
+        if k not in known: known.add(k); clean.append(r)
+    for t in random.Random(SEED + 5).sample(emo, len(emo)):   # more everyday Malay, so that ordinary words are not taken for warning signs
+        if sum(r["group"] == "M:everyday" for r in clean[-1:]) and len(clean) >= stats["after_dedup"] + 5600: break
+        k = " ".join(tokens(t))
+        if k not in known and len(k) > 2: known.add(k); clean.append(dict(text=t, label=0, lang="ms", category="none", source="malaya_emotion", group="M:everyday", split="train"))
+    stats["after_mix"] = len(clean); assert not any(" ".join(tokens(r["text"])) in held for r in clean if r["group"].startswith("M:"))
     gs = defaultdict(set)
     for r in clean: gs[r["split"]].add(r["group"])
     assert not (gs["train"] & gs["test"] or gs["train"] & gs["val"] or gs["val"] & gs["test"]), "leakage"

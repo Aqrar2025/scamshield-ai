@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Checker, Phone } from "@/components/checker";
 import { Icon } from "@/components/icons";
 import { T } from "@/components/lang";
+import about from "@/generated/about.json";
 import example from "@/generated/example.json";
 import { APP } from "@/lib/app";
 import type { View } from "@/lib/view";
@@ -26,7 +27,7 @@ const APP_TOO = [
 ] as const;
 const STEPS = [
   ["search", 240, 260, "Reads the wording", "Membaca ayat", "A model trained on scam messages weighs every word.", "Model yang dilatih dengan mesej penipuan menimbang setiap perkataan."],
-  ["alert", 240, 214, "Looks for 39 signs", "Mencari 39 tanda", "Such as rushing you, asking for a code or hiding a link.", "Seperti mendesak anda, meminta kod atau menyembunyikan pautan."],
+  ["alert", 240, 214, `Looks for ${about.signs} signs`, `Mencari ${about.signs} tanda`, "Such as rushing you, asking for a code or hiding a link.", "Seperti mendesak anda, meminta kod atau menyembunyikan pautan."],
   ["bars", 240, 298, "Adds up a score", "Mengira skor", "You see what each part added, out of 100.", "Anda nampak sumbangan setiap bahagian, daripada 100."],
   ["shield", 420, 522, "Tells you what to do", "Memberitahu tindakan", "Clear next steps, and who to call if money has gone.", "Langkah yang jelas, dan siapa perlu dihubungi jika wang sudah hilang."],
 ] as const;
@@ -42,7 +43,7 @@ export default function Home() {
           <p><T en="Paste a message, link or phone number. ScamShield shows which words gave it away, and what to do next." ms="Tampal mesej, pautan atau nombor telefon. ScamShield menunjukkan perkataan yang mencurigakan dan apa yang perlu dibuat seterusnya." /></p>
         </Checker>
         <ul className="facts-row">
-          <li><Icon name="flag" size={30} /><div><strong><T en="39 warning signs" ms="39 tanda amaran" /></strong><span><T en="each one explained" ms="setiap satunya dijelaskan" /></span></div></li>
+          <li><Icon name="flag" size={30} /><div><strong><T en={`${about.signs} warning signs`} ms={`${about.signs} tanda amaran`} /></strong><span><T en="each one explained" ms="setiap satunya dijelaskan" /></span></div></li>
           <li><Icon name="browser" size={30} /><div><strong><T en="In your browser" ms="Dalam pelayar anda" /></strong><span><T en="what you paste is not sent to us" ms="apa yang anda tampal tidak dihantar" /></span></div></li>
           <li><Icon name="speech" size={30} /><div><strong><T en="English and Malay" ms="Melayu dan Inggeris" /></strong><span><T en="and messages that mix them" ms="dan mesej yang mencampurkannya" /></span></div></li>
         </ul>
@@ -71,6 +72,14 @@ export default function Home() {
         </div>
       </div></section>
 
+      <section className="learn"><div className="wrap">
+        <h2><T en={<>Know the tricks <em>before they reach you</em></>} ms={<>Kenali helahnya <em>sebelum ia sampai kepada anda</em></>} /></h2>
+        <div>
+          <Link href="/scams" className="glass" data-track="guide from home"><Image src="/art/search.webp" width={240} height={260} sizes="110px" alt="" /><div><h3><T en="Scam guide" ms="Panduan penipuan" /></h3><p><T en="Ten common scams in Malaysia: how they sound, and what to do." ms="Sepuluh penipuan lazim di Malaysia: bunyinya, dan apa yang perlu dibuat." /></p></div></Link>
+          <Link href="/practice" className="glass" data-track="practice from home"><Image src="/art/robot.webp" width={900} height={900} sizes="110px" alt="" /><div><h3><T en="Practice" ms="Latihan" /></h3><p><T en="Eight messages. Can you tell which ones are scams?" ms="Lapan mesej. Bolehkah anda mengenal pasti yang mana satu penipuan?" /></p></div></Link>
+        </div>
+      </div></section>
+
       <section className="phone" id="app"><div className="wrap">
         <div>
           <h2><T en={<>On Android, it can <em>watch for you</em></>} ms={<>Di Android, ia boleh <em>berjaga untuk anda</em></>} /></h2>
@@ -96,11 +105,11 @@ export default function Home() {
         <table>
           <thead><tr><th scope="col"><T en="Test" ms="Ujian" /></th><th scope="col"><T en="Scams caught" ms="Penipuan dikesan" /></th><th scope="col"><T en="False alarms" ms="Amaran palsu" /></th></tr></thead>
           <tbody>
-            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="15 of 24" ms="15 / 24" /></b></td><td><b><T en="2 of 24" ms="2 / 24" /></b></td></tr>
-            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>84.0%</b></td><td><b>1.2%</b></td></tr>
+            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="17 of 24" ms="17 / 24" /></b></td><td><b><T en="1 of 24" ms="1 / 24" /></b></td></tr>
+            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>88.7%</b></td><td><b>1.0%</b></td></tr>
           </tbody>
         </table>
-        <p className="fine"><T en="Version lr-ngram-2.1.0 with 39 written rules, without scam.ai. Real messages will differ." ms="Versi lr-ngram-2.1.0 dengan 39 peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza." /></p>
+        <p className="fine"><T en={`Version ${about.model} with ${about.signs} written rules, without scam.ai. Real messages will differ.`} ms={`Versi ${about.model} dengan ${about.signs} peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza.`} /></p>
         </div>
       </div></section>
 

@@ -12,7 +12,7 @@ def emv(name, city="KUALA LUMPUR", cc="MY", amt=None):
 
 def main():
     an = get_analyzer(); lines = []
-    for f in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2"):
+    for f in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2", "challenge_frozen_v3"):
         lines += [l.split("\t")[2] for l in (ROOT / f"ml/data/{f}.tsv").read_text().splitlines()]
     extra = ["", "ok", "Tahniah! Anda menang RM5000. Klik http://maybank2u-claim.xyz/login dan masukkan TAC dalam masa 24 jam", "Y\u200bour acc\u200bount is susp\u200bended. V3rify at http://c1mb-secure.top/login", "Maybank: TAC 482913 for transfer RM200. Never share your TAC with anyone.",
              "Ｆｒｅｅ gift ﬁle’s “here” café", "Send me the 0TP n0w", "Mak, ini nombor baru saya.\nTelefon rosak. Boleh transfer RM500 dulu?", "Install JPJ.apk to view summons", "😀 Hi! Jom makan 😀 bayar RM20 dahulu", "你好，请点击 http://xn--mybank-3nf.com"]

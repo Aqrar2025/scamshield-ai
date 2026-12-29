@@ -21,7 +21,9 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.1.0"
+        versionName = "3.2.0"
+        // For the file on the website: phones use ARM chips, and the x86 parts are only for emulators. Without them the download is half the size.
+        if (System.getenv("PHONES_ONLY") == "1") ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The ScamShield server on Neon (docs/NEON.md). Not a secret: it needs no key. SCAMSHIELD_API_URL builds the app for another one.
         buildConfigField("String", "DEFAULT_API_URL", "\"${System.getenv("SCAMSHIELD_API_URL") ?: "https://br-raspy-dream-bro1ttlu-api.compute.c-6.ap-southeast-1.aws.neon.tech/"}\"")

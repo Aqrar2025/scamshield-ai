@@ -58,7 +58,7 @@ def main():
     rep["bands"] = {n: {"messages": int(m.sum()), "observed_scam_rate": round(float(yt[m].mean()), 4) if m.any() else None} for n, m in
                     {"0-24": s < 25, "25-49": (s >= 25) & (s < 50), "50-74": (s >= 50) & (s < 75), "75-100": s >= 75}.items()}
     rep["brier"] = round(float(((p - yt) ** 2).mean()), 4)
-    for cname in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2"):
+    for cname in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2", "challenge_frozen_v3"):
         ch = [l.split("\t") for l in (ROOT / f"ml/data/{cname}.tsv").read_text().splitlines()]
         rows = [dict(text=t, label=int(y), lang=l, source="authored") for l, y, t in ch]; Xc = fusion_x(an, rows); yc = np.array([r["label"] for r in rows]); lc = np.array([r["lang"] for r in rows])
         parts = {"all": lc != "", "en": lc == "en", "ms": lc == "ms"}

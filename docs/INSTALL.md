@@ -4,7 +4,7 @@
 
 Needs Android 8.0 or newer.
 
-1. Copy `ScamShield-release.apk` to the phone, for example by USB or a cloud drive.
+1. Copy `ScamShield-phones.apk` to the phone, for example by USB or a cloud drive.
 2. Open it from the Files app. Android asks for permission to install from that app. Allow it, then go back and tap Install.
 3. Play Protect may warn that it does not know the developer. That is expected for an app outside Google Play.
 4. Turn the install permission off again afterwards. ScamShield tells people to install only from trusted sources, so be ready to explain this at a demo.
@@ -16,8 +16,10 @@ Installing version 2 over version 1 keeps saved scans.
 With a cable and USB debugging on:
 
 ```bash
-adb install -r ScamShield-release.apk
+adb install -r ScamShield-phones.apk
 ```
+
+For an emulator on a computer, use `ScamShield-release.apk`. It is the same app with the parts for Intel and AMD chips added, which doubles its size.
 
 The debug and release builds have different IDs, so both can be installed.
 

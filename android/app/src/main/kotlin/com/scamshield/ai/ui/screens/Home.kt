@@ -49,7 +49,7 @@ class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsSt
 }
 
 @Composable
-fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onAccount: () -> Unit, onServer: () -> Unit) {
+fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onAccount: () -> Unit, onPractice: () -> Unit, onServer: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); val q by quick.state.collectAsStateWithLifecycle()
     LaunchedEffect(q.done) { q.done?.let { quick.opened(); quick.text(""); onResults(it) } }
     Body(Modifier.backdrop().statusBarsPadding()) {
@@ -62,10 +62,13 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
         Spacer(Modifier.height(12.dp))
         Panel(color = shield.critical.copy(alpha = .12f), border = shield.critical.copy(alpha = .6f), padding = 14.dp, onClick = onHelp, modifier = Modifier.testTag("help")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Sos, null, Modifier.size(28.dp), shield.critical); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.lost_money), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.lost_money_body)) } } }
 
+        if (s.settings.week == Settings.thisWeek() && s.settings.weekChecked > 0) { Spacer(Modifier.height(12.dp)); Panel(padding = 14.dp, modifier = Modifier.testTag("week")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Insights, null, Modifier.size(28.dp), shield.cyan); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.week), style = MaterialTheme.typography.titleMedium); Soft(stringResource(if (s.settings.weekRisky > 0) R.string.week_risky else R.string.week_calm, s.settings.weekChecked, s.settings.weekRisky)) } } } }
         if (s.recent.isNotEmpty()) {
             Heading(stringResource(R.string.recent))
             Panel(padding = 8.dp) { s.recent.forEach { ScanRow(it, vm.engine) { onResults(listOf(it.id)) } } }; TextButton(onHistory) { Text(stringResource(R.string.see_all), color = shield.cyan, style = MaterialTheme.typography.labelLarge) }
         }
+        Spacer(Modifier.height(12.dp))
+        Panel(padding = 14.dp, onClick = onPractice, modifier = Modifier.testTag("practice")) { Row(verticalAlignment = Alignment.CenterVertically) { Art(R.drawable.art_robot, Modifier.size(64.dp)); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.pr_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.pr_card)) }; Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } }
         Heading(stringResource(R.string.habits))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Row2(Icons.Rounded.Password, stringResource(R.string.habit1), stringResource(R.string.habit1b)); Row2(Icons.Rounded.PhoneCallback, stringResource(R.string.habit2), stringResource(R.string.habit2b)); Row2(Icons.Rounded.VerifiedUser, stringResource(R.string.habit3), stringResource(R.string.habit3b)) }
     }

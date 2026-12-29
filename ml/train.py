@@ -93,10 +93,13 @@ def fit_fusion(X, rows):
 
 def fit_fusion_oof(rows, C, model, k=5):
     import hashlib
+    # Batch four (groups "M:") holds whole themes, so leaving a group out would hide a theme and make the language model look weaker
+    # than it is. Those rows always teach the language model and are not used to weigh the signals.
+    mix = [r for r in rows if r["group"].startswith("M:")]; rows = [r for r in rows if not r["group"].startswith("M:")]
     fold = np.array([int(hashlib.md5(r["group"].encode()).hexdigest(), 16) % k for r in rows])
     X = np.zeros((len(rows), 4))
     for f in range(k):
-        lm = fit_language([r for r, g in zip(rows, fold) if g != f], C)
+        lm = fit_language([r for r, g in zip(rows, fold) if g != f] + mix, C)
         ix = np.where(fold == f)[0]
         X[ix] = fusion_x(build_analyzer({**model, "language": lm}), [rows[i] for i in ix])
     return fit_fusion(X, rows)
@@ -119,7 +122,7 @@ def main():
         f = (f1_score(y, p > 0) + f1_score(y[au], p[au] > 0)) / 2
         print(f"C={C} val F1(all+authored)/2={f:.4f} features={len(lm['vocab'])}")
         if best is None or f > best[0]: best = (f, C, lm)
-    model = {"version": "lr-ngram-2.1.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
+    model = {"version": "lr-ngram-2.2.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
     model["fusion"] = fit_fusion_oof(train + val, best[1], model)
     model["category"] = fit_category(train + val)
     model["meta"] = {"C": best[1], "train_messages": len(train), "val_messages": len(val), "seed": 2027, "val_f1_mean": round(best[0], 4)}

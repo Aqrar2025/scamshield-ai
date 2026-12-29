@@ -95,7 +95,7 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
     }
 
     private suspend fun keep(type: ScanType, content: String, a: Analysis, saved: Boolean, origin: Origin) =
-        Scan(UUID.randomUUID().toString(), type.api, content, a, System.currentTimeMillis(), saved, origin).also { dao.put(seal(it)) }
+        Scan(UUID.randomUUID().toString(), type.api, content, a, System.currentTimeMillis(), saved, origin).also { dao.put(seal(it)); if (origin != Origin.GUARD) store.update { s -> s.counted(a.level == "high" || a.level == "critical") } }
 
     private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)))
     /** Version 1 had more kinds of origin. They all map to one of today's. */

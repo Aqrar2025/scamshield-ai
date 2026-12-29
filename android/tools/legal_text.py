@@ -7,7 +7,7 @@ On your phone, three signals are combined: a language model trained on scam and 
 
 # What it cannot do
 
-It misses new kinds of scams and sometimes flags honest messages. In our own test on messages kept aside, it rated about 6 in 10 scams as high risk and wrongly did the same for about 1 in 10 honest messages. Use it to slow down and check, not as the final word.
+It misses new kinds of scams and sometimes flags honest messages. In our own test on messages kept aside, it rated about 7 in 10 scams as high risk and wrongly did the same for 1 honest message in 24. Use it to slow down and check, not as the final word.
 
 # Not an official service
 
@@ -23,7 +23,7 @@ Di telefon anda, tiga isyarat digabungkan: model bahasa yang dilatih dengan mese
 
 # Apa yang ia tidak boleh buat
 
-Ia terlepas jenis penipuan baharu dan kadangkala memberi amaran tentang mesej yang tulen. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 6 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai kira-kira 1 daripada 10 mesej tulen dengan cara yang sama. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
+Ia terlepas jenis penipuan baharu dan kadangkala memberi amaran tentang mesej yang tulen. Dalam ujian kami dengan mesej yang diasingkan, ia menilai kira-kira 7 daripada 10 penipuan sebagai risiko tinggi dan tersilap menilai 1 daripada 24 mesej tulen dengan cara yang sama. Gunakannya untuk berhenti seketika dan menyemak, bukan sebagai kata putus.
 
 # Bukan perkhidmatan rasmi
 
@@ -153,7 +153,7 @@ You do not need an account. There is no advertising and no tracking of what you 
 
 # What stays on your phone
 
-Scans you save, reports and warnings, encrypted with a key held by Android. Scans you do not save are deleted after a day. Warnings from live protection are deleted after 7 days. Pictures you pick are read on the phone and not stored. The app is excluded from Android backups.
+Scans you save, reports and warnings, encrypted with a key held by Android. The app also counts how many things you checked this week and how many looked risky. Scans you do not save are deleted after a day. Warnings from live protection are deleted after 7 days. Pictures you pick are read on the phone and not stored. The app is excluded from Android backups.
 
 # Live protection
 
@@ -225,7 +225,7 @@ Anda tidak memerlukan akaun. Tiada iklan dan tiada penjejakan aktiviti anda. Sem
 
 # Apa yang kekal di telefon anda
 
-Imbasan yang anda simpan, laporan dan amaran, disulitkan dengan kunci yang dipegang oleh Android. Imbasan yang tidak disimpan dipadam selepas sehari. Amaran daripada perlindungan langsung dipadam selepas 7 hari. Gambar yang anda pilih dibaca di telefon dan tidak disimpan. Aplikasi ini dikecualikan daripada sandaran Android.
+Imbasan yang anda simpan, laporan dan amaran, disulitkan dengan kunci yang dipegang oleh Android. Aplikasi ini juga mengira bilangan perkara yang anda semak minggu ini dan bilangan yang kelihatan berisiko. Imbasan yang tidak disimpan dipadam selepas sehari. Amaran daripada perlindungan langsung dipadam selepas 7 hari. Gambar yang anda pilih dibaca di telefon dan tidak disimpan. Aplikasi ini dikecualikan daripada sandaran Android.
 
 # Perlindungan langsung
 

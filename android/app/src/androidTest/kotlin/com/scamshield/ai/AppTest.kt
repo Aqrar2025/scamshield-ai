@@ -124,6 +124,30 @@ class AppTest {
         await(hasTestTag("scan_now")); c.onNodeWithTag("account").performScrollTo().performClick(); await(hasTestTag("sign_out")); c.onNodeWithTag("sign_out").performScrollTo().performClick(); await(hasTestTag("sign_in")); assertEquals("", saved().key); back()
         quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("opinion_sign_in").performScrollTo().assertIsDisplayed(); assertFalse(has("opinion_ask"))
     }
+    /** "Check for scams" on text selected in another app: it is checked at once, on the phone, with nothing to tap. */
+    @Test fun g3_selectedTextIsCheckedAtOnce() {
+        home(); val first = c.activity.intent; val pick = android.content.Intent(android.content.Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+        assertTrue(c.activity.packageManager.queryIntentActivities(pick, 0).any { it.activityInfo.packageName == c.activity.packageName && it.loadLabel(c.activity.packageManager) == s(R.string.check_selected) })
+        c.activityRule.scenario.onActivity { it.startActivity(android.content.Intent(pick).setClass(it, MainActivity::class.java).putExtra(android.content.Intent.EXTRA_PROCESS_TEXT, "CIMB: your account has been suspended. Verify within 24 hours at http://cimb-secure.top/login" as CharSequence)) }
+        await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk"); c.onNodeWithTag("warn_family").performScrollTo().assertIsDisplayed(); shot("37_selected_text"); back(); home()
+        c.onNodeWithTag("week").performScrollTo().assertIsDisplayed(); shot("38_week")
+        c.activityRule.scenario.onActivity { it.intent = first }   // the test tool looks for the activity by the intent it was started with
+    }
+    @Test fun g4_practiceRunsToTheResult() {
+        home(); c.onNodeWithTag("practice").performScrollTo().performClick(); await(hasTestTag("pr_start")); c.onNodeWithTag("pr_start").performScrollTo().performClick()
+        repeat(8) { n -> await(hasTestTag("pr_scam")); if (n == 0) shot("39_practice"); c.onNodeWithTag("pr_scam").performScrollTo().performClick(); await(hasTestTag("pr_next")); if (n == 0) shot("40_practice_answer"); c.onNodeWithTag("pr_next").performScrollTo().performClick() }
+        await(hasTestTag("pr_score")); shot("41_practice_result"); c.onNodeWithTag("pr_again").performScrollTo().performClick(); await(hasTestTag("pr_scam")); back(); await(hasTestTag("scan_now"))
+    }
+    /** The widget is drawn the way a launcher would draw it, and both of its buttons lead somewhere the app accepts. */
+    @Test fun g5_widgetDrawsAndOpensTheScanner() {
+        home(); val first = c.activity.intent; val m = android.appwidget.AppWidgetManager.getInstance(c.activity); assertTrue(m.installedProviders.any { it.provider.className == CheckWidget::class.java.name })
+        c.activityRule.scenario.onActivity { val v = android.widget.RemoteViews(it.packageName, R.layout.widget_check).apply(it, android.widget.FrameLayout(it)); assertNotNull(v.findViewById<android.view.View>(R.id.widget_check)); assertNotNull(v.findViewById<android.view.View>(R.id.widget_qr))
+            val w = (300 * it.resources.displayMetrics.density).toInt(); val h = (72 * it.resources.displayMetrics.density).toInt(); v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h)
+            val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); v.draw(android.graphics.Canvas(b)); assertTrue(android.graphics.Color.alpha(b.getPixel(w / 2, h / 2)) > 0); java.io.File(it.filesDir, "widget.png").outputStream().use { o -> b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o) } }
+        fun open(route: String) = c.activityRule.scenario.onActivity { it.startActivity(android.content.Intent(it, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN).putExtra(MainActivity.EXTRA_ROUTE, route)) }
+        open("scan/message"); await(hasTestTag("input")); back(); await(hasTestTag("scan_now")); open("scan/url"); Thread.sleep(1500); assertFalse(has("input"))   // not on the list, so it is ignored
+        c.activityRule.scenario.onActivity { it.intent = first }
+    }
     @Test fun h1_reportWithoutServerStaysLocal() { home(); quick("Your parcel is held. Pay RM5 fee at http://pos-my.icu/v"); c.onNodeWithTag("report").performScrollTo().performClick(); await(hasTestTag("report_send")); shot("23_report"); c.onNodeWithTag("report_send").performScrollTo().performClick(); await(hasText(s(R.string.report_local))) }
     /** With the server chosen and unreachable, a link gets no result at all, rather than a quiet check on the phone. */
     @Test fun h2_unreachableServerIsSaidPlainly() {

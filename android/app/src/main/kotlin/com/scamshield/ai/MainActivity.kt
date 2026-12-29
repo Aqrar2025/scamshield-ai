@@ -88,8 +88,10 @@ class MainActivity : AppCompatActivity() {
             Intent.ACTION_SEND ->
                 if (i.type?.startsWith("image/") == true) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)?.let { shared.value = Shared(image = it) }
                 else i.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000)) }
-            // From one of our own notifications. Other apps could send this too, so only a few harmless screens are accepted.
-            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|account|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
+            // Text selected in another app, then "Check for scams" in the menu that opens over it.
+            Intent.ACTION_PROCESS_TEXT -> i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()?.takeIf { it.isNotBlank() }?.let { shared.value = Shared(text = it.take(10_000), now = true) }
+            // From one of our own notifications or the widget. Other apps could send this too, so only a few harmless screens are accepted.
+            ACTION_OPEN -> i.getStringExtra(EXTRA_ROUTE)?.takeIf { Regex("protection|threats|account|practice|qr|scan/message|result/[0-9a-f-]{36}").matches(it) }?.let { shared.value = Shared(route = it) }
         }
     }
 

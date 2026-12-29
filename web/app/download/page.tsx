@@ -26,7 +26,11 @@ export default function Download() {
       <details><summary data-track="file fingerprint"><T en="Check that the file is ours" ms="Pastikan fail itu milik kami" /></summary><dl className="facts">
         <dt><T en="Comes from" ms="Sumber" /></dt><dd><code>{from}</code></dd><dt><T en="App ID" ms="ID aplikasi" /></dt><dd><code>{APP.id}</code></dd><dt><T en="SHA-256 fingerprint" ms="Cap jari SHA-256" /></dt><dd><code>{APP.sha256}</code></dd></dl></details>
       <h2><T en="On an iPhone or computer?" ms="Guna iPhone atau komputer?" /></h2>
-      <p><T en={<>There is no app for those. Use the <Link href="/" data-track="checker from download iphone">checker on this site</Link> instead.</>} ms={<>Tiada aplikasi untuk peranti itu. Gunakan <Link href="/" data-track="checker from download iphone">penyemak di laman ini</Link>.</>} /></p>
+      <p><T en={<>There is no app for those, but the <Link href="/" data-track="checker from download iphone">checker on this site</Link> works there too, even without internet once you have opened it. To keep it on your Home Screen:</>} ms={<>Tiada aplikasi untuk peranti itu, tetapi <Link href="/" data-track="checker from download iphone">penyemak di laman ini</Link> juga berfungsi di situ, termasuk tanpa internet selepas anda pernah membukanya. Untuk menyimpannya di Skrin Utama:</>} /></p>
+      <ol>
+        <li><T en="iPhone or iPad: open this site in Safari, tap Share, then Add to Home Screen." ms="iPhone atau iPad: buka laman ini dalam Safari, ketik Kongsi, kemudian Tambah ke Skrin Utama." /></li>
+        <li><T en="Computer: in Chrome or Edge, choose Install in the address bar." ms="Komputer: dalam Chrome atau Edge, pilih Pasang pada bar alamat." /></li>
+      </ol>
     </div></section>
   );
 }

@@ -1,6 +1,11 @@
 package com.scamshield.ai.ui.screens
 
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -103,11 +108,14 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
         val r = when (val x = state) { ResultState.Loading -> { SkeletonResult(); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body), R.drawable.art_robot) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
         val a = r.analysis; val color = shield.level(a.level); val levelName = d.levels.getValue(a.level).show(); val parts = a.contributions.toList()
 
+        // The number counts up once. A risky result is also felt, for someone who is not looking closely.
+        var seen by rememberSaveable { mutableStateOf(false) }; val haptic = LocalHapticFeedback.current; val counted by animateIntAsState(if (seen) a.score else 0, tween(650), label = "score")
+        LaunchedEffect(Unit) { if (!seen) { seen = true; if (a.level == "high" || a.level == "critical") haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
         Panel(border = color.copy(alpha = .55f)) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.size(72.dp).clip(CircleShape).background(color.copy(alpha = .16f)), Alignment.Center) { Icon(levelIcon(a.level), null, Modifier.size(44.dp), color) }
             Text(levelName, Modifier.padding(top = 10.dp).testTag("level"), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.displayMedium)
             if (a.category != "none") Text(d.categories[a.category]?.show().orEmpty(), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) { Text("${a.score}", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 11.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
+            Row(Modifier.padding(top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) { Text("$counted", Modifier.testTag("score"), style = MaterialTheme.typography.displayLarge); Text(stringResource(R.string.out_of), Modifier.padding(start = 8.dp, bottom = 11.dp), color = shield.soft, style = MaterialTheme.typography.titleMedium) }
             ScoreBar(a.score, parts, d.thresholds, stringResource(R.string.score_desc, a.score, levelName))
             if (parts.size > 1) { Spacer(Modifier.height(10.dp)); Legend(parts, a.score) }
         } }
@@ -137,6 +145,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QuietButton(stringResource(if (r.saved) R.string.saved else R.string.save), { vm.toggleSave() }, Modifier.testTag("save"), if (r.saved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd)
             QuietButton(stringResource(R.string.share), { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText(ctx, r, vm.engine, lg)), null)) }, icon = Icons.Rounded.Share)
+            if (a.level == "high" || a.level == "critical") QuietButton(stringResource(R.string.warn_family), { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, familyText(ctx, r, vm.engine, lg)), null)) }, Modifier.testTag("warn_family"), Icons.Rounded.Groups)
             QuietButton(stringResource(R.string.copy_summary), { clip.setText(AnnotatedString(summaryText(ctx, r, vm.engine, lg))); copied = true }, Modifier.testTag("copy"), Icons.Rounded.ContentCopy)
             QuietButton(stringResource(R.string.report), { reporting = true }, Modifier.testTag("report"), Icons.Rounded.Campaign)
             if (r.type == "url" || a.details["qr"] == "url") QuietButton(stringResource(R.string.open_link), { opening = true }, icon = Icons.Rounded.OpenInNew)
@@ -191,6 +200,14 @@ private fun WasRight(level: String, send: (String, (Boolean) -> Unit) -> Unit) {
 }
 
 /** What can be passed on without passing on the message itself. */
+/** A warning to pass on. It names the kind of scam and its signs, and never holds the message, the link or the number itself. */
+fun familyText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
+    val a = s.analysis; val kind = if (a.category == "none") "" else e.d.categories[a.category]?.get(lg).orEmpty()
+    appendLine(if (kind.isEmpty()) ctx.getString(R.string.warn_head) else ctx.getString(R.string.warn_head_kind, kind)); appendLine()
+    a.indicators.filter { it.status == "suspicion" && it.source != "model" }.sortedByDescending { it.weight }.take(3).forEach { appendLine("- ${it.title.get(lg)}") }
+    appendLine(); appendLine(ctx.getString(R.string.warn_do)); append(ctx.getString(R.string.warn_site, com.scamshield.ai.BuildConfig.SITE_URL))
+}
+
 fun summaryText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
     val a = s.analysis
     appendLine(ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty())

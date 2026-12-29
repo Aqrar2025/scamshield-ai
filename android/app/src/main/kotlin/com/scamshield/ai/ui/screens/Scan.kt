@@ -71,6 +71,8 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
     /** Server down or in maintenance: switch every future check to this phone, then redo this one. */
     fun switchToLocal(type: ScanType) = viewModelScope.launch { store.update { it.copy(mode = ScanMode.DEVICE) }; run(type) }
 
+    /** For text picked in another app. It starts by itself only when it stays on this phone. */
+    fun checkNow() = viewModelScope.launch { if (!store.settings.first().usesServer) run(ScanType.MESSAGE) }
     fun run(type: ScanType, onPhone: Boolean = false) {
         val t = _s.value.text.trim()
         if (t.isEmpty()) { _s.update { it.copy(error = R.string.err_empty) }; return }
@@ -115,7 +117,7 @@ fun ScanScreen(type: String, shared: Shared?, consumed: () -> Unit, onBack: () -
     val s by vm.state.collectAsStateWithLifecycle(); val clip = LocalClipboardManager.current; val focus = LocalFocusManager.current; var picking by remember { mutableStateOf(false) }
     LaunchedEffect(s.done) { s.done?.let { vm.opened(); onDone(it) } }
     val pick = rememberLauncherForActivityResult(PickVisualMedia()) { it?.let(vm::image) }
-    LaunchedEffect(shared) { if (shared != null && shared.route == null) { shared.text?.let(vm::text); shared.image?.let(vm::image); consumed() } }
+    LaunchedEffect(shared) { if (shared != null && shared.route == null) { shared.text?.let(vm::text); shared.image?.let(vm::image); if (shared.now) vm.checkNow(); consumed() } }
     val (st, title, label, hint) = when (type) {
         "url" -> Spec(ScanType.URL, R.string.tool_url, R.string.url_label, if (s.server) R.string.url_hint_server else R.string.url_hint)
         "phone" -> Spec(ScanType.PHONE, R.string.tool_phone, R.string.phone_label, R.string.phone_hint)
