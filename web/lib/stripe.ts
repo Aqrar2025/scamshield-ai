@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { memberOf, setPlan } from "./db";
+import { mailMember } from "./mail";
 import { type Paid, type Plan, PRICE_KEY, which } from "./plans";
 
 export { isTest, paymentsOn, stripeReady } from "./on";
@@ -43,9 +44,17 @@ export async function sync(customer: string): Promise<Synced | null> {
   return { userId, before, now: now.plan, ending: now.endsAtPeriod, open: now.open, customer: now.customer };
 }
 
-/** Closes payment pages that are still open, so that two tabs cannot start two plans. */
+/** The same, for when the website or the app asks. Whoever saves a change also sends the email about it, so there is only one. */
+export async function syncAndTell(customer: string): Promise<Synced | null> {
+  const s = await sync(customer);
+  if (s && s.before !== s.now) await mailMember(s.userId, s.now === "free" ? "ended" : "started", undefined, null, s.now === "free" ? s.before : s.now);
+  return s;
+}
+
+/** Closes payments that were started and not finished, on the website or in the app, so that two of them cannot start two plans. */
 export async function closeOpen(customer: string) {
   for await (const s of stripe().checkout.sessions.list({ customer, status: "open", limit: 100 })) await stripe().checkout.sessions.expire(s.id).catch((e) => { if (!missing(e) && (e as { type?: string }).type !== "StripeInvalidRequestError") throw e; });
+  for await (const s of stripe().subscriptions.list({ customer, status: "incomplete", limit: 100 })) await stripe().subscriptions.cancel(s.id).catch((e) => { if (!missing(e)) throw e; });
 }
 /** Before an account is deleted: nothing may charge this person again. */
 export async function endAll(customer: string) {

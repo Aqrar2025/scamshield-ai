@@ -22,7 +22,8 @@ async function handle(e: Stripe.Event) {
   if (!s) return;
   if (s.before !== s.now) return void await mailMember(s.userId, s.now === "free" ? "ended" : "started", e.id, null, s.now === "free" ? s.before : s.now);
   if (s.now === "free") return;
-  if (e.type === "invoice.payment_failed") await mailMember(s.userId, "failed", e.id, null, s.now);
+  // A failed payment for moving up leaves the old plan as it was, so there is nothing to warn about.
+  if (e.type === "invoice.payment_failed" && e.data.object.billing_reason !== "subscription_update") await mailMember(s.userId, "failed", e.id, null, s.now);
   const was = e.type === "customer.subscription.updated" ? e.data.previous_attributes ?? {} : {};
   if (s.ending && ("cancel_at_period_end" in was || "cancel_at" in was)) await mailMember(s.userId, "ending", e.id, null, s.now);
 }

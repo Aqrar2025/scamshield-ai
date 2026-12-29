@@ -88,6 +88,20 @@ select scamshield_web.admin_notice(null, null, 1);
 select pg_temp.is('no notice', (select count(*) from scamshield_web.notice_now()), 0);
 select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
 
+-- Phones: a key sees its own member's phones and ends the others, and an unknown one does nothing.
+select set_config('scamshield.user', 'user_cccccccccccc', false);
+select scamshield_web.app_code(repeat('a', 64), repeat('c', 43)); select scamshield_web.app_start(repeat('a', 64), repeat('c', 43), repeat('1', 64));
+select scamshield_web.app_code(repeat('b', 64), repeat('c', 43)); select scamshield_web.app_start(repeat('b', 64), repeat('c', 43), repeat('2', 64));
+select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
+select scamshield_web.app_code(repeat('d', 64), repeat('c', 43)); select scamshield_web.app_start(repeat('d', 64), repeat('c', 43), repeat('3', 64));
+select set_config('scamshield.user', '', false);
+select pg_temp.is('own phones', (select count(*) from scamshield_web.app_phones(repeat('1', 64))), 2);
+select pg_temp.is('this phone', (select count(*) from scamshield_web.app_phones(repeat('1', 64)) where this), 1);
+select pg_temp.is('unknown key', (select count(*) from scamshield_web.app_phones(repeat('9', 64))) + scamshield_web.app_end_others(repeat('9', 64)), 0);
+select pg_temp.is('others ended', scamshield_web.app_end_others(repeat('1', 64)), 1);
+select pg_temp.is('this one stays', (select count(*) from scamshield_web.app_member(repeat('1', 64)) w where w is not null), 1);
+select pg_temp.is('someone else stays', (select count(*) from scamshield_web.app_member(repeat('3', 64)) w where w is not null), 1);
+
 reset role;
 select pg_temp.is('left after deleting', (select count(*) from scamshield_web.opinions) + (select count(*) from scamshield_web.monthly_use) + (select count(*) from scamshield_web.checks), 0);
 select 'All database rules hold' as result;
