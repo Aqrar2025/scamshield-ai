@@ -5,13 +5,15 @@ const key = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 const clerk = key ? "https://" + Buffer.from(key.split("_")[2] ?? "", "base64").toString().replace(/\$$/, "") : "";
 const posthog = "https://eu.i.posthog.com https://eu-assets.i.posthog.com";
 const dev = process.env.NODE_ENV === "development";
-const csp = [
+// What Stripe's guide asks for: https://docs.stripe.com/security/guide. Only the payment page gets it.
+const PAY = { script: "https://js.stripe.com https://*.js.stripe.com", connect: "https://api.stripe.com https://link.com https://*.link.com", frame: "https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com", img: "https://*.stripe.com https://*.link.com" };
+const rules = (pay?: typeof PAY) => [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://*.protect.clerk.com https://eu-assets.i.posthog.com`,
-  `connect-src 'self' ${clerk} https://*.protect.clerk.com:* ${posthog}${dev ? " ws:" : ""}`,
-  "img-src 'self' data: https://img.clerk.com",
+  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://*.protect.clerk.com https://eu-assets.i.posthog.com ${pay?.script ?? ""}`,
+  `connect-src 'self' ${clerk} https://*.protect.clerk.com:* ${posthog}${dev ? " ws:" : ""} ${pay?.connect ?? ""}`,
+  `img-src 'self' data: https://img.clerk.com ${pay?.img ?? ""}`,
   "style-src 'self' 'unsafe-inline'", "font-src 'self'", "worker-src 'self' blob:",
-  "frame-src https://challenges.cloudflare.com https://*.protect.clerk.com", "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
+  `frame-src https://challenges.cloudflare.com https://*.protect.clerk.com ${pay?.frame ?? ""}`, "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
 ].join("; ");
 
 const config: NextConfig = {
@@ -26,8 +28,10 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: "/(.*)", headers: [
-        { key: "Content-Security-Policy", value: csp }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Content-Security-Policy", value: rules() }, { key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }, { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" } ] },
+      // Later rules win, so this replaces the one above on the payment page alone.
+      { source: "/checkout", headers: [{ key: "Content-Security-Policy", value: rules(PAY) }, { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://js.stripe.com" "https://checkout.stripe.com")' }] },
     ];
   },
 };

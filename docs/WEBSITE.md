@@ -80,7 +80,7 @@ The shield, robot, skyline and other pictures are drawn by the code in `design/`
 
 ## Payments
 
-Stripe hosts the payment page and the page for changing a plan, so card numbers never reach this site. `lib/stripe.ts` reads the plan from Stripe each time something happens and copies it to Neon, instead of trusting what an event says.
+The card form on `/checkout` is Stripe's own frame, and Stripe hosts the page for changing a plan, so card numbers never reach this site. `STRIPE_INTEGRATION_TODO.md` explains the form. `lib/stripe.ts` reads the plan from Stripe each time something happens and copies it to Neon, instead of trusting what an event says.
 
 The products, prices and customer portal exist in the Stripe sandbox, made in December 2026:
 
@@ -98,13 +98,13 @@ What ends a plan early: a full refund of the newest payment, a dispute, or a fra
 1. Apply `neon/migrations/006_payments.sql`.
 2. In the sandbox, add a webhook to `https://<the site>/api/stripe/webhook` for these ten events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
 3. Create a key that can only do what the site needs. Write: Customers, Checkout Sessions, Subscriptions, Customer portal. Read: Prices, Invoices, Charges.
-4. In Vercel set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, both as sensitive, and `STRIPE_TESTERS` to the Clerk user IDs that may buy. Redeploy.
+4. In Vercel set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, both as sensitive, `STRIPE_PUBLISHABLE_KEY` from the same account, and `STRIPE_TESTERS` to the Clerk user IDs that may buy. Redeploy.
 
-With test keys, only the testers can buy, from buttons on their account page. Everyone else still sees that the plans are not on sale, because a test card costs nothing.
+With test keys, only the testers can buy, from the plans page or their account page. Everyone else still sees that the plans are not on sale, because a test card costs nothing.
 
 ### Going live
 
-Do the same in the live account: both products and prices with the same lookup keys, the portal, the webhook and a new key. Put the live key and live webhook secret in Vercel and redeploy. That opens the plans to everyone and ends the trial described above. Plans bought in the sandbox end by themselves the next time that member buys, but cancel them first to be tidy.
+Do the same in the live account: both products and prices with the same lookup keys, the portal, the webhook, Google Pay and Apple Pay with the site's address, and new keys. Put the live key and live webhook secret in Vercel and redeploy. That opens the plans to everyone and ends the trial described above. Plans bought in the sandbox end by themselves the next time that member buys, but cancel them first to be tidy.
 
 Change a price in both Stripe and `web/lib/plans.ts`.
 

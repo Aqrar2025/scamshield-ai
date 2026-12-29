@@ -18,7 +18,7 @@ const FAKE = {
       customers = { retrieve: get("customers"), create: async (p, o) => { const id = "cus_" + o.idempotencyKey.replace(/[^a-z0-9]/gi, "").slice(-20); W().customers[id] = { id, ...p }; return { id }; } };
       prices = { list: async ({ lookup_keys: [k] }) => ({ data: [{ id: "price_" + k }] }) };
       subscriptions = { retrieve: get("subs"), list: list(({ customer, status }) => Object.values(W().subs).filter((s) => s.customer === customer && (status === "all" || s.status !== "canceled")).reverse()), cancel: async (id) => { W().subs[id].status = "canceled"; } };
-      checkout = { sessions: { list: list(({ customer }) => W().pages.filter((p) => p.customer === customer && p.status === "open")), expire: async (id) => { W().pages.find((p) => p.id === id).status = "expired"; }, create: async (p) => { const id = "cs_" + W().pages.length; W().pages.push({ id, status: "open", ...p }); return { id, url: "https://checkout.stripe.com/" + id }; } } };
+      checkout = { sessions: { list: list(({ customer }) => W().pages.filter((p) => p.customer === customer && p.status === "open")), expire: async (id) => { W().pages.find((p) => p.id === id).status = "expired"; }, create: async (p) => { const id = "cs_" + W().pages.length; W().pages.push({ id, status: "open", ...p }); return { id, client_secret: id + "_secret_x" }; } } };
       billingPortal = { sessions: { create: async (p) => ({ url: "https://billing.stripe.com/" + p.customer }) } };
       charges = { retrieve: get("charges") }; invoices = { retrieve: get("invoices") }; invoicePayments = { list: list(({ payment }) => W().paid[payment.payment_intent] ?? []) };
       webhooks = { constructEvent: (t, sig) => { if (sig !== "good") throw new Error("bad"); return JSON.parse(t); } }; }`,
@@ -45,8 +45,8 @@ test("test keys only sell to the testers, live keys to everyone", async () => {
   process.env.STRIPE_WEBHOOK_SECRET = ""; assert.equal((await buy("pro"))[0], 503); assert.equal(await event("invoice.paid", { customer: "cus_me" }), 503);
 });
 test("buying, from the page to the plan", async () => {
-  const [s, a] = await buy("plus"); assert.equal(s, 200); assert.match(a.url, /^https:\/\/checkout\.stripe\.com/);
-  const page = W.pages[0], customer = W.members[ME].customer; assert.equal(page.line_items[0].price, "price_scamshield_plus_monthly"); assert.equal(page.payment_method_types, undefined); assert.equal(W.members[ME].plan, "free");
+  const [s, a] = await buy("plus"); assert.equal(s, 200); assert.equal(a.client_secret, "cs_0_secret_x");
+  const page = W.pages[0], customer = W.members[ME].customer; assert.equal(page.line_items[0].price, "price_scamshield_plus_monthly"); assert.equal(page.payment_method_types, undefined); assert.equal(page.ui_mode, "form"); assert.equal(page.return_url, "https://s.test/account?paid=1"); for (const k of ["success_url", "cancel_url", "origin_context"]) assert.equal(page[k], undefined, k + " is refused with this form"); assert.equal(W.members[ME].plan, "free");
   W.subs.sub_1 = sub("sub_1", "plus", { customer });
   assert.equal(await event("checkout.session.completed", { customer }), 200); assert.equal(await event("customer.subscription.created", { customer }), 200); assert.equal(await event("invoice.paid", { customer }), 200);
   assert.equal(W.members[ME].plan, "plus"); assert.deepEqual(W.mails, ["started:plus"]);

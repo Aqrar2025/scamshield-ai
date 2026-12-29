@@ -10,14 +10,14 @@ export async function GET() {
   const { userId } = await auth();
   return NextResponse.json({ open: !!userId && paymentsOn(userId) }, { headers: { "Cache-Control": "no-store" } });
 }
-/** Opens Stripe's own payment page. Card details never reach this site. */
+/** Starts a payment for the form on /checkout. Card details go from that form straight to Stripe and never reach this site. */
 export async function POST(r: Request) {
   const { userId } = await auth();
   if (!userId) return say(401, ...SIGN_IN);
   const plan = (await body(r))?.plan;
   if (!isPaid(plan)) return say(400, ...NOT_OURS);
   if (!paymentsOn(userId)) return say(503, "Payments are not open yet.", "Pembayaran belum dibuka.");
-  if (!(await take("c", userId, 10, 3600))) return say(429, "Too many tries. Please wait an hour.", "Terlalu banyak cubaan. Sila tunggu sejam.");
+  if (!(await take("c", userId, 20, 3600))) return say(429, "Too many tries. Please wait an hour.", "Terlalu banyak cubaan. Sila tunggu sejam.");
   if (!(await take("b", userId, 1, 5))) return say(429, "Please wait a few seconds, then try again.", "Sila tunggu beberapa saat, kemudian cuba lagi.");
   try {
     const m = await member(userId), site = process.env.SITE_URL!;
@@ -34,8 +34,11 @@ export async function POST(r: Request) {
       customer = (await stripe().customers.create({ email, metadata: { user_id: userId } }, { idempotencyKey: `customer-${userId}-${m.customer ?? "first"}` })).id;
       await setCustomer(userId, customer);
     }
-    const page = await stripe().checkout.sessions.create({ mode: "subscription", ui_mode: "hosted_page", origin_context: "web", integration_identifier: "hosted_web_0001", customer, line_items: [{ price, quantity: 1 }], client_reference_id: userId, subscription_data: { billing_mode: { type: "flexible" }, metadata: { user_id: userId } }, success_url: `${site}/account?paid=1`, cancel_url: `${site}/plans` });
-    return NextResponse.json({ url: page.url });
+    const page = await stripe().checkout.sessions.create({ mode: "subscription", ui_mode: "form", integration_identifier: "custom_embedded_web_0001", customer,
+      billing_address_collection: "auto", phone_number_collection: { enabled: false }, automatic_tax: { enabled: false }, payment_method_collection: "always", submit_type: "auto",
+      name_collection: { individual: { enabled: true, optional: true } }, saved_payment_method_options: { payment_method_save: "enabled" },
+      line_items: [{ price, quantity: 1 }], client_reference_id: userId, subscription_data: { billing_mode: { type: "flexible" }, metadata: { user_id: userId } }, return_url: `${site}/account?paid=1` });
+    return NextResponse.json({ client_secret: page.client_secret }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     console.error("Checkout failed:", (e as Error).name, (e as { code?: string }).code ?? "");
     return say(502, "Stripe did not answer. You have not been charged.", "Stripe tidak menjawab. Anda tidak dicaj.");

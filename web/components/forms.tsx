@@ -29,9 +29,9 @@ export function Contact() {
     </form>
   );
 }
-export function Go({ to, send = {}, children, track, quiet }: { to: "/api/checkout" | "/api/portal"; send?: { plan?: "plus" | "pro" }; children: React.ReactNode; track: string; quiet?: boolean }) {
+export function Go({ to, children, track, quiet }: { to: "/api/portal"; children: React.ReactNode; track: string; quiet?: boolean }) {
   const { lang } = useLang(), [note, setNote] = useState<Answer | null>(null), [busy, setBusy] = useState(false);
-  return <div><button type="button" className={`button ${quiet ? "" : "main"}`} disabled={busy} data-track={track} onClick={async () => { setBusy(true); const r = await call(to, send); if (r.ok && r.url) location.assign(r.url); else { setNote(r); setBusy(false); } }}>{busy ? <T en="Opening Stripe" ms="Membuka Stripe" /> : children}</button><p className="problem" aria-live="polite">{note?.[lang]}</p></div>;
+  return <div><button type="button" className={`button ${quiet ? "" : "main"}`} disabled={busy} data-track={track} onClick={async () => { setBusy(true); const r = await call(to, {}); if (r.ok && r.url) location.assign(r.url); else { setNote(r); setBusy(false); } }}>{busy ? <T en="Opening Stripe" ms="Membuka Stripe" /> : children}</button><p className="problem" aria-live="polite">{note?.[lang]}</p></div>;
 }
 export function DeleteAccount() {
   const { lang } = useLang(), [sure, setSure] = useState(false), [note, setNote] = useState<Answer | null>(null), [busy, setBusy] = useState(false);
