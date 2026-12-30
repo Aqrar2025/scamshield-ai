@@ -52,7 +52,7 @@ def prune(net, tok):
     order = sorted(keep); new = {o: n for n, o in enumerate(order)}; names = {name[i] for i in order if i in name}
     j["model"]["vocab"] = {t: new[i] for t, i in vocab.items() if i in new}
     j["model"]["merges"] = [m for m in merges if m[0] in names and m[1] in names and m[0] + m[1] in names]
-    j["added_tokens"] = [{**a, "id": new[a["id"]]} for a in j["added_tokens"] if a["id"] in new]
+    j["added_tokens"] = [{**a, "id": new[a["id"]]} for a in j["added_tokens"] if a["special"]]   # not "<table>" and the like: here they are only text
     def ids(x):
         if isinstance(x, dict):
             if set(x) >= {"id", "ids", "tokens"}: x["ids"] = [new[i] for i in x["ids"]]
@@ -67,7 +67,26 @@ def prune(net, tok):
     for k in ("pad_token_id", "bos_token_id", "eos_token_id", "cls_token_id", "sep_token_id"):
         v = getattr(net.config, k, None)
         if v is not None: setattr(net.config, k, new.get(v, 0))
+    export(DST / "pieces.txt", {t: i for t, i in j["model"]["vocab"].items()}, j["model"]["merges"], [new[tok.convert_tokens_to_ids(x)] for x in ("<bos>", "<eos>", "<unk>")])
     note("pieces", {"before": size, "after": len(order), "in_our_data": len(ours), "merges": len(j["model"]["merges"])}); return small
+
+
+def export(path, vocab, merges, special):
+    """The same table for the app (Pieces.kt): counts, then one piece a line, then which two pieces join, best first. No message
+    still has a line break when it gets here, so pieces with one are left empty."""
+    names = [""] * (max(vocab.values()) + 1)
+    for t, i in vocab.items(): names[i] = "" if "\n" in t or "\r" in t else t
+    m = [(vocab[a], vocab[b]) for a, b in merges if names[vocab[a]] and names[vocab[b]]]
+    path.write_text(" ".join(map(str, [len(names), len(m), *special])) + "\n" + "\n".join(names) + "\n" + "\n".join(f"{a} {b}" for a, b in m) + "\n", newline="\n")
+
+
+def windows(one, small, ts, step=96):
+    """A long message in overlapping parts, so that nothing after the first hundred words is lost. The strongest part counts."""
+    out = []
+    for t in ts:
+        ids = small(t)["input_ids"][1:-1]; parts = [ids[i:i + mm.MAXLEN - 2] for i in range(0, max(1, min(len(ids), 6 * step) - (mm.MAXLEN - 2 - step)), step)] or [ids]
+        out.append(max(one(None, p) for p in parts))
+    return np.array(out)
 
 
 def main():
@@ -98,11 +117,16 @@ def main():
         try: f()
         except Exception as e: print("failed:", repr(e)[:400], flush=True)
     enc = lambda t: small(t, truncation=True, max_length=mm.MAXLEN, return_tensors="np")
+    odd = ["", "a", "RM5,000 menang!!!", "€100 🎁 تهانينا", "ﬁnal ½ price ①", "<b>bold</b> <mask> [link]", "x" * 700, "我是警察，" * 90, "Zażółć gęślą jaźń", "\u200bT\u200bA\u200bC 482913", "a_b__c ▁ d"]
+    cases = [{"text": t, "ids": enc(mm.text(t))["input_ids"][0].tolist()} for t in odd + [r["text"] for r in load("test")][::9] + [t for v in mm.OTHER.values() for _, t in v]]
     for k, p in files.items():
         o = ort.SessionOptions(); o.intra_op_num_threads = 2; s = ort.InferenceSession(str(p), o, providers=["CPUExecutionProvider"])
-        def one(t): z = enc(t); return float(s.run(None, {"input_ids": z["input_ids"].astype(np.int64), "attention_mask": z["attention_mask"].astype(np.int64)})[0].reshape(-1)[0])
+        def one(t, ids=None):
+            z = np.array([[small.bos_token_id, *ids, small.eos_token_id]] if ids is not None else enc(t)["input_ids"], np.int64); return float(s.run(None, {"input_ids": z, "attention_mask": np.ones_like(z)})[0].reshape(-1)[0])
         t0 = time.time(); z = np.array([one(t) for t in texts]); ms = (time.time() - t0) / len(texts) * 1000
         note(k, {"mb": round(p.stat().st_size / 1e6, 1), "ms_per_message": round(ms, 1), "mean_change": round(float(abs(z - b).mean()), 3), "largest_change": round(float(abs(z - b).max()), 3)})
+        if k == "q8": [c.update(logit=round(one(mm.text(c["text"])), 3)) for c in cases]; (DST / "cases.json").write_text(json.dumps(cases, ensure_ascii=False))
+        if k == "q8" and not DRY: m, raw = mm.measure(lambda ts: windows(one, small, ts)); note("q8_windows_scores", m); (DST / "logits-q8-windows.json").write_text(json.dumps(raw))
         if not DRY and k != "f32":
             m, raw = mm.measure(lambda ts: np.array([one(t) for t in ts])); note(k + "_scores", m); (DST / f"logits-{k}.json").write_text(json.dumps(raw))
 
