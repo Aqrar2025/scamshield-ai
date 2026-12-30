@@ -38,12 +38,14 @@ The rules, brand list, advice, thresholds and trained model live in `shared/`. T
 ## How a message becomes a score
 
 1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
-2. **Rules.** 54 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
+2. **Rules.** 55 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
 3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
 4. **Links.** Every address is parsed and inspected without opening it.
 5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".
-6. **Lists.** An official list match is handled apart from the model: status `confirmed`, score at least 90. User reports are `unverified`, show up only after three different phones reported the same item, and can never push a score past High.
-7. **scam.ai, server only.** Shown as its own part with its own sources. "Likely scam" lifts a score to at least 80 and "suspicious" to at least 50. It never lowers a score and never counts as confirmed.
+6. **Official links.** When every link in a message really belongs to one brand, ordinary signs in such a notice stop counting: a courier may mention a parcel, a bank may mention an account. One sign that is never ordinary, such as asking for a code, a mobile number to call, or a second hidden address keeps them all.
+7. **Words instead of a score.** A text in a language the model never learned, a number nobody has a record of, and an official short number get a sentence, not a number (`details.verdict`). An outside check that finds something brings the score back.
+8. **Lists.** An official list match is handled apart from the model: status `confirmed`, score at least 90. User reports are `unverified`, show up only after three different phones reported the same item, and can never push a score past High.
+9. **scam.ai, server only.** Shown as its own part with its own sources. "Likely scam" lifts a score to at least 80 and "suspicious" to at least 50. It never lowers a score and never counts as confirmed.
 
 ## Evidence has a status
 
@@ -61,6 +63,12 @@ Only a list can produce `confirmed`. Tests enforce this on both sides.
 - Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Room, DataStore, WorkManager, Retrofit, CameraX, ML Kit (bundled, so it works offline), BiometricPrompt.
 - MVVM with repositories. `:engine` is a plain Kotlin module with no Android dependency.
 - Storage, encryption, settings and network calls sit behind interfaces, so repositories and ViewModels are tested without a device.
+
+## Working without internet
+
+- **Checks** run on the phone and need nothing. The official lists, the scam guide and the practice are on the phone too.
+- **Rules** (`data/Rules.kt`): once a day, and on request, the app asks the website for `/rules/3/manifest.json`. New rules or a new model are used only when their SHA-256 matches and a few known messages still get the expected score, and only from the next start. Otherwise the app keeps what it has.
+- **Waiting line** (`data/Later.kt`): an answer to "Was this right?" or a request for a second opinion made without internet is kept on the phone and sent when there is a connection. The person chooses this for each item and can remove it on the Offline page.
 
 ## Server
 
