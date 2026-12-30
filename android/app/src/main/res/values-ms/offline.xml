@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added in 3.6.0: working without internet, and results told in words. -->
+<resources>
+    <string name="off_title">Tanpa internet</string>
+    <string name="off_row">Apa yang berfungsi, sejauh mana ia terkini dan apa yang menunggu</string>
+    <string name="off_none">Tiada internet sekarang</string>
+    <string name="off_none_b">Semakan masih berfungsi. Ia berjalan pada telefon ini.</string>
+    <string name="off_banner">Semakan masih berfungsi pada telefon ini. Lihat apa lagi yang berfungsi.</string>
+    <string name="off_banner_server">Anda memilih semakan di pelayan kami, yang memerlukan internet. Telefon ini boleh menyemak tanpanya.</string>
+    <string name="off_have">Anda ada internet</string>
+    <string name="off_have_b">Kemas kini sekarang supaya aplikasi bersedia apabila tiada internet.</string>
+    <string name="off_kept">Disimpan dalam telefon ini</string>
+    <string name="off_rules">Peraturan penipuan dan model bahasa</string>
+    <string name="off_rules_date">Bertarikh %1$s</string>
+    <string name="off_rules_ready">Peraturan lebih baharu telah diterima. Ia digunakan apabila aplikasi dimulakan semula.</string>
+    <string name="off_update">Kemas kini semuanya sekarang</string>
+    <string name="off_update_wait">Ini memerlukan internet. Aplikasi juga mengemas kini sendiri sekali sehari.</string>
+    <string name="off_updated">Semuanya terkini.</string>
+    <string name="off_failed">Tidak semuanya dapat dikemas kini. Apa yang sedia ada masih digunakan.</string>
+    <string name="off_works">Berfungsi tanpa internet</string>
+    <string name="off_w1">Menyemak mesej, pautan dan nombor telefon</string>
+    <string name="off_w2">Kod QR, dan teks dalam tangkapan skrin</string>
+    <string name="off_w3">Perlindungan langsung dan sejarah yang disimpan</string>
+    <string name="off_w4">Pemadanan dengan senarai rasmi di atas</string>
+    <string name="off_help">Apa yang perlu dibuat dahulu, dan nombor untuk dihubungi</string>
+    <string name="off_needs">Memerlukan internet</string>
+    <string name="off_needs_b">Pendapat kedua daripada scam.ai, laporan dan akaun anda. Jika anda memintanya semasa tiada internet, ia menunggu di sini dan dihantar sekali.</string>
+    <string name="off_nothing">Tiada apa-apa yang menunggu.</string>
+    <string name="off_opinions">Pendapat kedua yang menunggu</string>
+    <string name="off_reports">Laporan yang menunggu</string>
+    <string name="off_answers">Jawapan yang menunggu</string>
+    <string name="guide_title">Sepuluh penipuan biasa</string>
+    <string name="guide_card">Bagaimana bunyinya dan cara menghentikannya</string>
+    <string name="guide_intro">Mesej ini ialah contoh yang kami tulis. Mesej sebenar bertukar ayat, tetapi helahnya tetap sama.</string>
+    <string name="mule_open">Semak di Semak Mule</string>
+    <string name="mule_note">Senarai polis bagi nombor dan akaun yang pernah dilaporkan. Ia dibuka dalam pelayar anda.</string>
+    <string name="dial_it">Hubungi %1$s</string>
+    <string name="share_told">Keputusan ScamShield AI: %1$s</string>
+    <string name="meta_plain">Disemak %1$s dengan model %2$s, %3$s.</string>
+    <string name="right_later">Terima kasih. Jawapan anda akan dihantar apabila ada internet.</string>
+    <string name="op_later">Hantar apabila ada internet</string>
+    <string name="op_waiting">Menunggu internet. Semakan ini kemudian dihantar ke scam.ai sekali, dan anda menerima pemberitahuan jika dibenarkan. Selepas sehari tanpa internet ia dibatalkan, melainkan semakan itu disimpan.</string>
+    <string name="op_cancel">Jangan hantar</string>
+    <string name="ch_opinions">Pendapat kedua</string>
+    <string name="op_came">Pendapat kedua anda sudah tiba</string>
+    <string name="op_came_b">Ketik untuk melihat jawapan scam.ai.</string>
+</resources>

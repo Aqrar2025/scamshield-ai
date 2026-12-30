@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added in 3.6.0: working without internet, and results told in words. -->
+<resources>
+    <string name="off_title">Without internet</string>
+    <string name="off_row">What works, how fresh it is, and what is waiting</string>
+    <string name="off_none">No internet right now</string>
+    <string name="off_none_b">Checking still works. It runs on this phone.</string>
+    <string name="off_banner">Checking still works on this phone. See what else does.</string>
+    <string name="off_banner_server">You chose checks on our server, which needs internet. This phone can check without it.</string>
+    <string name="off_have">You have internet</string>
+    <string name="off_have_b">Update now, and the app is ready for when you do not.</string>
+    <string name="off_kept">Kept on this phone</string>
+    <string name="off_rules">Scam rules and language model</string>
+    <string name="off_rules_date">From %1$s</string>
+    <string name="off_rules_ready">Newer rules have arrived. They are used from the next time the app starts.</string>
+    <string name="off_update">Update everything now</string>
+    <string name="off_update_wait">This needs internet. The app also updates by itself once a day.</string>
+    <string name="off_updated">Everything is up to date.</string>
+    <string name="off_failed">Not everything could be updated. What you already have is still used.</string>
+    <string name="off_works">Works without internet</string>
+    <string name="off_w1">Checking messages, links and phone numbers</string>
+    <string name="off_w2">QR codes, and text in screenshots</string>
+    <string name="off_w3">Live protection and your saved history</string>
+    <string name="off_w4">Matching against the official lists above</string>
+    <string name="off_help">What to do first, and the number to call</string>
+    <string name="off_needs">Needs internet</string>
+    <string name="off_needs_b">Second opinions from scam.ai, reports and your account. If you ask for one while offline, it waits here and is sent once.</string>
+    <string name="off_nothing">Nothing is waiting.</string>
+    <string name="off_opinions">Second opinions waiting</string>
+    <string name="off_reports">Reports waiting</string>
+    <string name="off_answers">Answers waiting</string>
+    <string name="guide_title">Ten common scams</string>
+    <string name="guide_card">How each one sounds and how to stop it</string>
+    <string name="guide_intro">These messages are examples we wrote. Real ones change their words, but the trick stays the same.</string>
+    <string name="mule_open">Check it on Semak Mule</string>
+    <string name="mule_note">The police list of reported numbers and accounts. It opens in your browser.</string>
+    <string name="dial_it">Call %1$s</string>
+    <string name="share_told">ScamShield AI result: %1$s</string>
+    <string name="meta_plain">Checked %1$s with model %2$s, %3$s.</string>
+    <string name="right_later">Thank you. Your answer will be sent when there is internet.</string>
+    <string name="op_later">Send it when I have internet</string>
+    <string name="op_waiting">Waiting for internet. This check is then sent to scam.ai once, and you get a notification if you allow them. After a day without internet it is dropped, unless you saved the check.</string>
+    <string name="op_cancel">Do not send it</string>
+    <string name="ch_opinions">Second opinions</string>
+    <string name="op_came">Your second opinion is here</string>
+    <string name="op_came_b">Tap to see what scam.ai said.</string>
+</resources>
