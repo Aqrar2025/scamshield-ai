@@ -26,7 +26,7 @@ const stripeJs = () => (loading ??= new Promise<StripeJs>((ok, no) => {
   document.head.append(s);
 }));
 
-export function PayForm({ plan, publishableKey, test }: { plan: Paid; publishableKey: string; test: boolean }) {
+export function PayForm({ plan, once, again, publishableKey, test }: { plan: Paid; once: boolean; again: boolean; publishableKey: string; test: boolean }) {
   const { lang } = useLang(), box = useRef<HTMLDivElement>(null), busy = useRef(false), form = useRef<Form | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "stopped">("loading"), [note, setNote] = useState<Words | null>(null), [total, setTotal] = useState("");
   const open = useCallback(async () => {
@@ -36,7 +36,7 @@ export function PayForm({ plan, publishableKey, test }: { plan: Paid; publishabl
     try {
       if (!publishableKey) throw NOT_READY;
       const Stripe = await stripeJs();
-      const r = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) }).catch(() => { throw OFFLINE; }), d = await r.json().catch(() => { throw OFFLINE; });
+      const r = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan, once }) }).catch(() => { throw OFFLINE; }), d = await r.json().catch(() => { throw OFFLINE; });
       if (!r.ok || !d.client_secret) throw { en: d.message ?? OFFLINE.en, ms: d.ms ?? OFFLINE.ms, have: r.status === 409 };
       let locale = "en"; try { if (localStorage.getItem("scamshield-language") === "ms") locale = "ms"; } catch { /* English */ }
       const checkout = Stripe(publishableKey, { locale }).initCheckoutFormSdk({ clientSecret: d.client_secret, appearance: APPEARANCE }), f = (form.current = checkout.createForm({ layout: "expanded" }));
@@ -49,16 +49,20 @@ export function PayForm({ plan, publishableKey, test }: { plan: Paid; publishabl
       f.on("confirm", async (event) => { setNote(null); try { await a.actions.confirm({ formConfirmEvent: event }); } catch { setNote(FAILED); } });
     } catch (e) { stop((e as Partial<Words>)?.en ? (e as Words) : OFFLINE); }
     finally { busy.current = false; }
-  }, [plan, publishableKey]);
+  }, [plan, once, publishableKey]);
   useEffect(() => { open(); }, [open]);
 
   return (
     <section className="page"><div className="wrap pay">
       <div className="summary">
         <h1><T en={`Get ${NAME[plan]}`} ms={`Dapatkan ${NAME[plan]}`} /></h1>
-        <p className="price"><b>{total || PRICE[plan]}</b> <T en="a month" ms="sebulan" /></p>
+        <p className="price"><b>{total || PRICE[plan]}</b> {once ? <T en="for one month" ms="untuk sebulan" /> : <T en="a month" ms="sebulan" />}</p>
+        {/* Plain links on purpose: each choice starts a new payment, and this page has its own security rules. */}
+        <div className="choose" role="group" aria-label={lang === "ms" ? "Cara membayar" : "How to pay"}>{([[false, "", "Every month", "Setiap bulan", "Card, Google Pay or Apple Pay", "Kad, Google Pay atau Apple Pay"], [true, "&once=1", "One month only", "Sebulan sahaja", "Also with GrabPay", "Boleh juga dengan GrabPay"]] as const).map(([is, q, en, ms, sub, subMs]) => <a key={q} href={`/checkout?plan=${plan}${q}`} aria-current={is === once ? "true" : undefined} data-track={`pay ${is ? "once" : "monthly"}`}><b><T en={en} ms={ms} /></b><span><T en={sub} ms={subMs} /></span></a>)}</div>
+        {again && <p className="notice"><T en="That payment was not finished, and you were not charged. You can try again." ms="Pembayaran itu tidak selesai, dan anda tidak dicaj. Anda boleh mencuba lagi." /></p>}
         <p><T en={`${OPINIONS[plan]} second opinions a month, detailed analysis and your check history${plan === "pro" ? ", with monthly reports and first priority" : ""}.`} ms={`${OPINIONS[plan]} pendapat kedua sebulan, analisis terperinci dan sejarah semakan anda${plan === "pro" ? ", serta laporan bulanan dan keutamaan pertama" : ""}.`} /></p>
-        <p className="fine"><T en={<>It renews every month until you cancel, which you can do on your account page. Read the <Link href="/terms#plus">terms</Link> and <Link href="/terms#refunds">refunds</Link>.</>} ms={<>Ia diperbaharui setiap bulan sehingga anda membatalkannya di halaman akaun. Baca <Link href="/terms#plus">terma</Link> dan <Link href="/terms#refunds">bayaran balik</Link>.</>} /></p>
+        <p className="fine">{once ? <T en={<>You pay once. It does not renew, and {NAME[plan]} stops by itself after a month. Read the <Link href="/terms#plus">terms</Link> and <Link href="/terms#refunds">refunds</Link>.</>} ms={<>Anda membayar sekali sahaja. Ia tidak diperbaharui, dan {NAME[plan]} tamat sendiri selepas sebulan. Baca <Link href="/terms#plus">terma</Link> dan <Link href="/terms#refunds">bayaran balik</Link>.</>} /> : <T en={<>It renews every month until you cancel, which you can do on your account page. Read the <Link href="/terms#plus">terms</Link> and <Link href="/terms#refunds">refunds</Link>.</>} ms={<>Ia diperbaharui setiap bulan sehingga anda membatalkannya di halaman akaun. Baca <Link href="/terms#plus">terma</Link> dan <Link href="/terms#refunds">bayaran balik</Link>.</>} />}</p>
+        <p className="fine"><T en="Google Pay shows in Chrome when a card is saved in your Google account, and Apple Pay in Safari on an Apple device." ms="Google Pay dipaparkan dalam Chrome apabila ada kad disimpan dalam akaun Google anda, dan Apple Pay dalam Safari pada peranti Apple." /></p>
         <p className="fine"><T en="The card form belongs to Stripe. We never see your card number." ms="Borang kad ini milik Stripe. Kami tidak pernah melihat nombor kad anda." /></p>
         {test && <p className="notice"><T en="Test mode: use a test card, not a real one. No money moves." ms="Mod ujian: gunakan kad ujian, bukan kad sebenar. Tiada wang bergerak." /></p>}
         <p><Link href="/plans"><T en="Back to the plans" ms="Kembali ke pelan" /></Link></p>
