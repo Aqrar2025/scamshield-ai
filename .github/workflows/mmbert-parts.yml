@@ -1,0 +1,16 @@
+name: mmBERT parts
+# The website's checker fetches mmBERT from this repository in four parts, because browsers may not read files from the releases page. They
+# live on a branch of their own, model, which holds nothing else. The checker uses them only when the fingerprint of the whole is right.
+on: { workflow_dispatch: , push: { branches-ignore: [main, model], paths: [".github/workflows/mmbert-parts.yml"] } }
+permissions: { contents: write }
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          N=$(jq -r .name shared/mmbert/model.json); curl -sSfL --retry 4 -o "$RUNNER_TEMP/m" "$(jq -r .file shared/mmbert/model.json)"; echo "$(jq -r .sha256 shared/mmbert/model.json)  $RUNNER_TEMP/m" | sha256sum -c
+          mkdir "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && split -b 40000000 -d -a 1 "$RUNNER_TEMP/m" "$N." && ls -la
+          printf '%s\n' "The parts of $N, for the checker on the website. See .github/workflows/mmbert-parts.yml on the main branch. Based on mmBERT-base (MIT licence)." > README.md
+          git init -q -b model && git add . && git -c user.name="ScamShield build" -c user.email="noreply@users.noreply.github.com" commit -qm "Parts of $N"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" model && git rev-parse HEAD
