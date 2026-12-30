@@ -91,6 +91,8 @@ The products, prices and customer portal exist in the Stripe sandbox, made in De
 
 The portal lets members see receipts, change their card, cancel at the end of the month, and switch between the two prices. Moving up is charged for the difference at once. Moving down happens at the end of the month.
 
+A single month can be bought too, with `/checkout?plan=plus&once=1`. That is an ordinary payment, so GrabPay is offered next to cards, Google Pay and Apple Pay. GrabPay cannot pay for a plan that renews. The prices have the lookup keys `scamshield_plus_once` and `scamshield_pro_once`. The month is a row in `scamshield_web.months` (`neon/migrations/009_months.sql`) and ends by its own date. GrabPay leaves the site and comes back to `/checkout/back`, which asks Stripe whether it was paid. Apply the migration before deploying the site.
+
 What ends a plan early: a full refund of the newest payment, a dispute, or a fraud warning from the bank. The last two also email `CONTACT_EMAIL`. A partial refund, or one for an old month, leaves the plan on. Nothing is ever refunded by the site itself.
 
 ### Testing with the sandbox

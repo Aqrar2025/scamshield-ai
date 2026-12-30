@@ -1,8 +1,8 @@
 import "server-only";
 import Stripe from "stripe";
-import { memberOf, setPlan } from "./db";
+import { addMonth, memberOf, setPlan } from "./db";
 import { mailMember } from "./mail";
-import { type Paid, type Plan, PRICE_KEY, which } from "./plans";
+import { isPaid, ONCE_KEY, type Paid, type Plan, PRICE_KEY, which } from "./plans";
 
 export { isTest, paymentsOn, stripeReady } from "./on";
 let client: Stripe | undefined;
@@ -13,8 +13,8 @@ export const idOf = (v: Ref) => (typeof v === "string" ? v : v?.id ?? null);
 const missing = (e: unknown) => (e as { code?: string }).code === "resource_missing";
 const GOOD = ["active", "trialing", "past_due"], OVER = ["canceled", "incomplete", "incomplete_expired"];
 
-export async function priceId(plan: Paid): Promise<string> {
-  const p = await stripe().prices.list({ lookup_keys: [PRICE_KEY[plan]], active: true, limit: 1 });
+export async function priceId(plan: Paid, once = false): Promise<string> {
+  const p = await stripe().prices.list({ lookup_keys: [(once ? ONCE_KEY : PRICE_KEY)[plan]], active: true, limit: 1 });
   if (!p.data[0]) throw new Error(`The ${plan} price does not exist in Stripe yet`);
   return p.data[0].id;
 }
@@ -51,6 +51,15 @@ export async function syncAndTell(customer: string): Promise<Synced | null> {
   return s;
 }
 
+/** Puts a month that was paid once on the account. Stripe's message and the person's own way back from GrabPay both come here, and whoever is first sends the email. */
+export async function monthPaid(s: Stripe.Checkout.Session, at = new Date()): Promise<boolean> {
+  const plan = s.metadata?.month, payment = idOf(s.payment_intent), customer = idOf(s.customer);
+  if (s.mode !== "payment" || s.payment_status !== "paid" || !isPaid(plan) || !payment || !customer) return false;
+  const userId = await addMonth(customer, payment, plan, at);
+  if (userId) await mailMember(userId, "month", payment, null, plan);
+  return true;
+}
+
 /** Closes payments that were started and not finished, on the website or in the app, so that two of them cannot start two plans. */
 export async function closeOpen(customer: string) {
   for await (const s of stripe().checkout.sessions.list({ customer, status: "open", limit: 100 })) await stripe().checkout.sessions.expire(s.id).catch((e) => { if (!missing(e) && (e as { type?: string }).type !== "StripeInvalidRequestError") throw e; });
@@ -63,9 +72,10 @@ export async function endAll(customer: string) {
     for await (const s of stripe().subscriptions.list({ customer, limit: 100 })) await stripe().subscriptions.cancel(s.id);
   } catch (e) { if (!missing(e)) throw e; }
 }
+/** The payment behind a charge, a dispute or a warning. */
+export const intentOf = async (p: { payment_intent?: Ref; charge?: Ref }) => idOf(p.payment_intent) ?? (p.charge ? idOf((await stripe().charges.retrieve(idOf(p.charge)!)).payment_intent) : null);
 /** Ends the plan that a payment was for. A refund only ends it when it was for the newest bill, so giving back an old month changes nothing. */
-export async function endPlanPaidBy(payment: { payment_intent?: Ref; charge?: Ref }, newestOnly: boolean): Promise<string | null> {
-  const intent = idOf(payment.payment_intent) ?? (payment.charge ? idOf((await stripe().charges.retrieve(idOf(payment.charge)!)).payment_intent) : null);
+export async function endPlanPaidBy(intent: string | null, newestOnly: boolean): Promise<string | null> {
   let customer: string | null = null;
   if (intent) for await (const p of stripe().invoicePayments.list({ payment: { type: "payment_intent", payment_intent: intent }, status: "paid" })) {
     const bill = await stripe().invoices.retrieve(idOf(p.invoice)!), of = idOf(bill.parent?.subscription_details?.subscription);

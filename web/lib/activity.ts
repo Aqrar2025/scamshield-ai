@@ -8,8 +8,8 @@ import { paymentsOn } from "./on";
 /** Everything the dashboard shows, straight from the database. The website and the app both ask for this, so they can never disagree. */
 export async function dashboard(userId: string) {
   const m = await member(userId), limit = m.limit, may = can(m.plan, paymentsOn(userId)), a = await read(userId, may.days);
-  // [plus] is what older versions of the app know: any paid plan.
-  return { plan: m.plan, plus: m.plan !== "free", paid: m.paid, gift: m.gift, admin: m.admin, blocked: m.blocked, may, left: Math.max(limit - m.used, 0), limit, ...a };
+  // [single] is a month that was paid once. [plus] is what older versions of the app know: any paid plan.
+  return { plan: m.plan, plus: m.plan !== "free", paid: m.paid, gift: m.gift, single: m.month, admin: m.admin, blocked: m.blocked, may, left: Math.max(limit - m.used, 0), limit, ...a };
 }
 export type Dashboard = Awaited<ReturnType<typeof dashboard>>;
 

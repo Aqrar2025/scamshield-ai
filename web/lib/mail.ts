@@ -26,6 +26,7 @@ const account = (): [string, string] => ["Open your account", site() + "/account
 const MAILS = {
   welcome: () => ["Welcome to ScamShield", [`Your account is ready. It gives you ${OPINIONS.free} second opinions a month from scam.ai.`, "Checking in your browser stays free and unlimited, and needs no account."]],
   started: (p) => [`ScamShield ${NAME[p]} is on`, [`Thank you. You now have ${OPINIONS[p]} second opinions a month for ${PRICE[p]}.`, "It renews every month until you cancel, which you can do from your account at any time. Stripe sends the receipt."]],
+  month: (p) => [`You have ScamShield ${NAME[p]} for a month`, [`Thank you. You now have ${OPINIONS[p]} second opinions a month.`, "You paid once, so it does not renew and nothing more will be charged. Your account page shows when it ends, and you can add another month there."]],
   gift: (p) => [`You have ScamShield ${NAME[p]}`, [`The ScamShield team has given you ${NAME[p]}, with ${OPINIONS[p]} second opinions a month. There is nothing to pay and no card is needed.`, "Your account page shows how long it lasts."]],
   ending: (p) => [`Your ScamShield ${NAME[p]} plan will end`, [`You have cancelled. ${NAME[p]} stays on until the end of the month you paid for, and you will not be charged again.`]],
   ended: (p) => [`ScamShield ${NAME[p]} has ended`, [`You are back on the free plan, with ${OPINIONS.free} second opinions a month. Checking in your browser is still unlimited.`]],
