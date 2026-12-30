@@ -2,7 +2,7 @@ import "server-only";
 import Stripe from "stripe";
 import { addMonth, memberOf, setPlan } from "./db";
 import { mailMember } from "./mail";
-import { isPaid, ONCE_KEY, type Paid, type Plan, PRICE_KEY, which } from "./plans";
+import { type Every, isPaid, isYearly, type Paid, type Plan, PRICE_KEY, which } from "./plans";
 
 export { isTest, paymentsOn, stripeReady } from "./on";
 let client: Stripe | undefined;
@@ -13,8 +13,8 @@ export const idOf = (v: Ref) => (typeof v === "string" ? v : v?.id ?? null);
 const missing = (e: unknown) => (e as { code?: string }).code === "resource_missing";
 const GOOD = ["active", "trialing", "past_due"], OVER = ["canceled", "incomplete", "incomplete_expired"];
 
-export async function priceId(plan: Paid, once = false): Promise<string> {
-  const p = await stripe().prices.list({ lookup_keys: [(once ? ONCE_KEY : PRICE_KEY)[plan]], active: true, limit: 1 });
+export async function priceId(plan: Paid, every: Every = "month"): Promise<string> {
+  const p = await stripe().prices.list({ lookup_keys: [PRICE_KEY[every][plan]], active: true, limit: 1 });
   if (!p.data[0]) throw new Error(`The ${plan} price does not exist in Stripe yet`);
   return p.data[0].id;
 }
@@ -27,11 +27,11 @@ async function look(customer: string) {
     const c = await stripe().customers.retrieve(customer);
     if (c.deleted) throw { code: "resource_missing" };
     all = (await stripe().subscriptions.list({ customer, status: "all", limit: 100 })).data;
-  } catch (e) { if (missing(e)) return { customer: null, plan: "free" as Plan, status: "none", subscription: null, paidUntil: null, endsAtPeriod: false, open: false }; throw e; }
+  } catch (e) { if (missing(e)) return { customer: null, plan: "free" as Plan, status: "none", subscription: null, paidUntil: null, endsAtPeriod: false, yearly: false, open: false }; throw e; }
   const s = all.find((x) => planOf(x) === "pro") ?? all.find((x) => planOf(x)) ?? all.find((x) => !OVER.includes(x.status)) ?? all[0], end = s?.items.data[0]?.current_period_end;
-  return { customer, plan: ((s && planOf(s)) ?? "free") as Plan, status: s?.status ?? "none", subscription: s?.id ?? null, paidUntil: end ? new Date(end * 1000) : null, endsAtPeriod: !!s && (s.cancel_at_period_end || !!s.cancel_at), open: all.some((x) => !OVER.includes(x.status)) };
+  return { customer, plan: ((s && planOf(s)) ?? "free") as Plan, status: s?.status ?? "none", subscription: s?.id ?? null, paidUntil: end ? new Date(end * 1000) : null, endsAtPeriod: !!s && (s.cancel_at_period_end || !!s.cancel_at), yearly: !!s && isYearly(s.items.data[0]?.price.lookup_key), open: all.some((x) => !OVER.includes(x.status)) };
 }
-export type Synced = { userId: string; before: Plan; now: Plan; ending: boolean; open: boolean; customer: string | null };
+export type Synced = { userId: string; before: Plan; now: Plan; ending: boolean; yearly: boolean; open: boolean; customer: string | null };
 /** Copies what Stripe says now, not what an event said, so late or repeated events cannot bring back an old state. Null when no member has this customer, such as after an account is deleted. */
 export async function sync(customer: string): Promise<Synced | null> {
   const userId = await memberOf(customer);
@@ -41,13 +41,13 @@ export async function sync(customer: string): Promise<Synced | null> {
   // Two events can arrive together. If Stripe changed while this one was being saved, save once more.
   const again = await look(customer);
   if (JSON.stringify(again) !== JSON.stringify(now)) await setPlan(userId, (now = again));
-  return { userId, before, now: now.plan, ending: now.endsAtPeriod, open: now.open, customer: now.customer };
+  return { userId, before, now: now.plan, ending: now.endsAtPeriod, yearly: now.yearly, open: now.open, customer: now.customer };
 }
 
 /** The same, for when the website or the app asks. Whoever saves a change also sends the email about it, so there is only one. */
 export async function syncAndTell(customer: string): Promise<Synced | null> {
   const s = await sync(customer);
-  if (s && s.before !== s.now) await mailMember(s.userId, s.now === "free" ? "ended" : "started", undefined, null, s.now === "free" ? s.before : s.now);
+  if (s && s.before !== s.now) await mailMember(s.userId, s.now === "free" ? "ended" : "started", undefined, null, s.now === "free" ? s.before : s.now, s.yearly);
   return s;
 }
 

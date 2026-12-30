@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { T } from "@/components/lang";
 import { PlanButton } from "@/components/plan-button";
-import { DAYS, NAME, OPINIONS, type Plan, PRICE } from "@/lib/plans";
+import { DAYS, NAME, OPINIONS, type Plan, PRICE, PRICE_YEAR } from "@/lib/plans";
 import { paymentsOn } from "@/lib/on";
 
 export const metadata: Metadata = { title: "Plans", description: "Checking is free. Plus and Pro add second opinions, priority, history and reports." };
@@ -23,11 +23,11 @@ export default function Plans() {
       {!open && <p className="notice"><T en="Plus and Pro are not on sale yet. Until they are, everyone with a free account can try the full history, the detailed analysis and the reports. Second opinions stay at 3 a month." ms="Plus dan Pro belum dijual. Sehingga dijual, semua orang yang mempunyai akaun percuma boleh mencuba sejarah penuh, analisis terperinci dan laporan. Pendapat kedua kekal 3 sebulan." /></p>}
       <div className="plans">
         {(["free", "plus", "pro"] as const).map((p) => <div key={p} className={p}>
-          <h2>{p === "free" ? <T en="Free" ms="Percuma" /> : NAME[p]}</h2><p className="price"><b>{PRICE[p]}</b> {p !== "free" && <T en="a month" ms="sebulan" />}</p>
+          <h2>{p === "free" ? <T en="Free" ms="Percuma" /> : NAME[p]}</h2><p className="price"><b>{PRICE[p]}</b> {p !== "free" && <T en="a month" ms="sebulan" />}</p>{p !== "free" && <p className="year"><T en={`or ${PRICE_YEAR[p]} a year, two months free`} ms={`atau ${PRICE_YEAR[p]} setahun, dua bulan percuma`} /></p>}
           <ul>{HAS[p].map(([en, ms]) => <li key={en}><T en={en} ms={ms} /></li>)}</ul>
           <PlanButton plan={p} open={open} /></div>)}
       </div>
-      <p className="fine"><T en="Plus and Pro renew every month until you cancel, and stay on until the month you paid for ends. There is no yearly plan and no sign-up fee. Stripe shows the full amount before you pay." ms="Plus dan Pro diperbaharui setiap bulan sehingga anda membatalkannya, dan kekal aktif sehingga tamat bulan yang telah dibayar. Tiada pelan tahunan dan tiada yuran pendaftaran. Stripe menunjukkan jumlah penuh sebelum anda membayar." /> <Link href="/terms#refunds"><T en="Refunds" ms="Bayaran balik" /></Link></p>
+      <p className="fine"><T en="Plus and Pro renew every month, or every year if you choose that, until you cancel. They stay on until the time you paid for ends. There is no sign-up fee. Stripe shows the full amount before you pay." ms="Plus dan Pro diperbaharui setiap bulan, atau setiap tahun jika anda memilihnya, sehingga anda membatalkannya. Pelan kekal aktif sehingga tamat tempoh yang telah dibayar. Tiada yuran pendaftaran. Stripe menunjukkan jumlah penuh sebelum anda membayar." /> <Link href="/terms#refunds"><T en="Refunds" ms="Bayaran balik" /></Link></p>
       <p className="fine"><T en="Pay with a card, Google Pay or Apple Pay. With GrabPay you buy one month at a time, for the same price, and it does not renew." ms="Bayar dengan kad, Google Pay atau Apple Pay. Dengan GrabPay, anda membeli sebulan demi sebulan pada harga yang sama, dan ia tidak diperbaharui." /></p>
       <h2><T en="What each part means" ms="Maksud setiap bahagian" /></h2>
       <dl className="means">

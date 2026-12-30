@@ -26,11 +26,11 @@ export async function take(what: string, who: string, limit: number, seconds: nu
 export const sender = (r: Request) => r.headers.get("x-vercel-forwarded-for") ?? r.headers.get("x-real-ip") ?? "unknown";
 
 /** [plan] is what they can use: what they pay for every month ([paid]), a gift or a single month if that is better, or everything for an admin. */
-export type Member = { plan: Plan; paid: Plan; gift: { plan: Plan; until: string | null } | null; month: { plan: Paid; until: string } | null; blocked: boolean; admin: boolean; limit: number; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; used: number; isNew: boolean };
+export type Member = { plan: Plan; paid: Plan; gift: { plan: Plan; until: string | null } | null; month: { plan: Paid; until: string } | null; blocked: boolean; admin: boolean; limit: number; status: string; customer: string | null; subscription: string | null; paid_until: string | null; ends_at_period: boolean; yearly: boolean; used: number; isNew: boolean };
 export async function member(userId: string): Promise<Member> {
   const [added, rows, months] = await asMember(userId, (q) => [
     q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing returning user_id`,
-    q`select m.plan paid, m.gift, m.gift_until, m.blocked, scamshield_web.is_admin() admin, m.status, m.customer, m.subscription, m.paid_until, m.ends_at_period, coalesce(u.used, 0) used from scamshield_web.members m
+    q`select m.plan paid, m.gift, m.gift_until, m.blocked, scamshield_web.is_admin() admin, m.status, m.customer, m.subscription, m.paid_until, m.ends_at_period, m.yearly, coalesce(u.used, 0) used from scamshield_web.members m
       left join scamshield_web.monthly_use u on u.user_id = m.user_id and u.month = date_trunc('month', now() at time zone 'Asia/Kuala_Lumpur')::date where m.user_id = ${userId}`,
     q`select plan, max(ends_at) until from scamshield_web.months where user_id = ${userId} and not taken_back and ends_at > now() group by plan order by plan desc limit 1`,   // pro before plus
   ]);
@@ -88,10 +88,10 @@ export async function activity(userId: string, show: number): Promise<Activity> 
 export const setCustomer = (userId: string, customer: string) => asMember(userId, (q) => [
   q`insert into scamshield_web.members (user_id) values (${userId}) on conflict do nothing`, q`update scamshield_web.members set customer = ${customer} where user_id = ${userId}`]);
 /** Saves what Stripe says and returns the plan there was before. The row is locked first, so that two events at once cannot both think they made the change. */
-export async function setPlan(userId: string, s: { plan: Plan; status: string; customer: string | null; subscription: string | null; paidUntil: Date | null; endsAtPeriod: boolean }): Promise<Member["plan"]> {
+export async function setPlan(userId: string, s: { plan: Plan; status: string; customer: string | null; subscription: string | null; paidUntil: Date | null; endsAtPeriod: boolean; yearly: boolean }): Promise<Member["plan"]> {
   const [before] = await asMember(userId, (q) => [
     q`select plan from scamshield_web.members where user_id = ${userId} for update`,
-    q`update scamshield_web.members set plan = ${s.plan}, status = ${s.status}, customer = ${s.customer}, subscription = ${s.subscription}, paid_until = ${s.paidUntil?.toISOString() ?? null}, ends_at_period = ${s.endsAtPeriod} where user_id = ${userId}`]);
+    q`update scamshield_web.members set plan = ${s.plan}, status = ${s.status}, customer = ${s.customer}, subscription = ${s.subscription}, paid_until = ${s.paidUntil?.toISOString() ?? null}, ends_at_period = ${s.endsAtPeriod}, yearly = ${s.yearly} where user_id = ${userId}`]);
   return before[0]?.plan ?? "free";
 }
 /** A month that was paid once, for the member of this Stripe customer. The answer is null when there is no such member, or when it was added before. */
