@@ -1,13 +1,14 @@
 """Put mmBERT in the engine in place of the small language model and compare the whole result, not only the model.
 
 python ml/mmbert_compare.py <logits.json>    the file ml/mmbert.py or ml/mmbert_small.py saved: one number per message and set
-The weights that join the model with the rules and links are fitted on the validation set for both, so neither gets a head start.
+The weights that join the model with the rules and links are fitted on the validation and weighing sets. The rules then keep the weight
+they have beside the small model, so that a clear sign such as a request for a code is not worth less because the model is larger.
+Writes ml/reports/mmbert-app.json. The weights in the app are in Strong.kt.
 """
 import json, sys
 from pathlib import Path
 import numpy as np
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "ml")); sys.path.insert(0, str(ROOT / "backend"))
-from app.engine.analyzer import sigmoid  # noqa: E402
 from train import build_analyzer, fit_fusion, fusion_x, load  # noqa: E402
 
 
@@ -21,18 +22,20 @@ def sets():
 
 
 def main(path):
-    big = json.loads(Path(path).read_text()); an = build_analyzer(json.loads((ROOT / "shared/model.json").read_text())); D = sets(); X = {k: fusion_x(an, v) for k, v in D.items()}
-    # A model that learned the training messages by heart is too sure of itself, so its numbers are softened the same way for all.
-    B = {}
-    for k in D:
-        assert len(big[k]) == len(D[k]), (k, len(big[k]), len(D[k])); B[k] = X[k].copy(); B[k][:, 0] = np.clip(big[k], -6, 6)
-    ship = an.M["fusion"]; fs = {"small model, as shipped": (ship, X), "small model, refitted": (fit_fusion(X["val"], D["val"]), X), "mmBERT": (fit_fusion(B["val"], D["val"]), B)}
-    for name, (f, xs) in fs.items():
-        print(name, {k: round(v, 3) for k, v in f.items()}); w = np.array([f[k] for k in ("language", "rules", "link", "has_link")])
+    big = json.loads(Path(path).read_text()); an = build_analyzer(json.loads((ROOT / "shared/model.json").read_text())); D = sets(); ship = an.M["fusion"]; own = an.signals
+    small = {k: fusion_x(an, v) for k, v in D.items()}; large = {}
+    for k, v in D.items():
+        assert len(big[k]) == len(v), k
+        z = iter(big[k]); an.signals = lambda t: {**own(t), "logit": next(z)}; large[k] = fusion_x(an, v)
+    f = {**fit_fusion(np.r_[large["val"], large["calib"]], D["val"] + D["calib"]), "rules": ship["rules"]}; out = {"fusion": f}
+    for name, (w, X) in {"small": (ship, small), "mmbert": (f, large)}.items():
+        b = np.array([w[k] for k in ("language", "rules", "link", "has_link")]); out[name] = {}
         for k in D:
-            if k == "val": continue
-            p = 1 / (1 + np.exp(-(f["intercept"] + xs[k] @ w))); y = np.array([r["label"] for r in D[k]])
-            print(f"   {k:<26}", "  ".join(f"at {t}: {int(((np.round(100 * p) >= t) & (y == 1)).sum())}/{int(y.sum())} caught, {int(((np.round(100 * p) >= t) & (y == 0)).sum())}/{int((y == 0).sum())} false" for t in (50, 25)))
+            if k in ("val", "calib"): continue
+            q = np.round(100 / (1 + np.exp(-(w["intercept"] + X[k] @ b)))); y = np.array([r["label"] for r in D[k]])
+            out[name][k] = {"scams": int(y.sum()), "honest": int((y == 0).sum()), **{f"at_{t}": {"caught": int(((q >= t) & (y == 1)).sum()), "false_alarms": int(((q >= t) & (y == 0)).sum())} for t in (50, 25)}}
+        print(name, json.dumps(out[name]))
+    (ROOT / "ml/reports/mmbert-app.json").write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__": main(sys.argv[1])
