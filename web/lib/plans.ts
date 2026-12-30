@@ -4,6 +4,8 @@ export type Paid = Exclude<Plan, "free">;
 export const NAME: Record<Plan, string> = { free: "Free", plus: "Plus", pro: "Pro" };
 export const PRICE: Record<Plan, string> = { free: "RM0", plus: "RM14.90", pro: "RM29.90" };
 export const PRICE_KEY: Record<Paid, string> = { plus: "scamshield_plus_monthly", pro: "scamshield_pro_monthly" };
+/** One month, paid once. GrabPay can only pay for these, because it cannot renew by itself. */
+export const ONCE_KEY: Record<Paid, string> = { plus: "scamshield_plus_once", pro: "scamshield_pro_once" };
 /** Second opinions a month. */
 export const OPINIONS: Record<Plan, number> = { free: 3, plus: 100, pro: 300 };
 /** Priority: how many second opinions may be asked in a minute, and how much of the day's shared scam.ai limit may be used up before this plan has to wait until tomorrow. */
