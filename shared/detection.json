@@ -1,7 +1,7 @@
 {
  "version": "3.0.0",
  "engine": 3,
- "revision": 2026123002,
+ "revision": 2026123101,
  "countries": {
   "AC": {
    "en": "Ascension Island",
@@ -2898,6 +2898,22 @@
   "community_report": {
    "en": "Reported by other users",
    "ms": "Dilaporkan oleh pengguna lain"
+  },
+  "model_reading": {
+   "en": "The whole message reads like a scam",
+   "ms": "Keseluruhan mesej ini berbunyi seperti penipuan"
+  },
+  "model_reading_why": {
+   "en": "The larger language model, mmBERT, read the message as a whole. No single word gave it away.",
+   "ms": "Model bahasa yang lebih besar, mmBERT, membaca mesej ini secara keseluruhan. Tiada satu perkataan yang menjadi punca."
+  },
+  "language_big": {
+   "en": "Not in English or Malay",
+   "ms": "Bukan dalam bahasa Inggeris atau Melayu"
+  },
+  "language_big_why": {
+   "en": "mmBERT read it, but we have tested it on only a few messages in other languages. Ask someone who reads the language too.",
+   "ms": "mmBERT membacanya, tetapi kami hanya mengujinya pada beberapa mesej dalam bahasa lain. Tanya juga seseorang yang memahami bahasa itu."
   },
   "model_language": {
    "en": "Wording resembles known scams",

@@ -1,7 +1,7 @@
 name: Website
 on:
-  push: { branches: [main], paths: ["web/**", "shared/**", "neon/functions/_shared/engine.ts", "neon/migrations/**", ".github/workflows/web.yml"] }
-  pull_request: { paths: ["web/**", "shared/**", "neon/migrations/**"] }
+  push: { branches: [main], paths: ["web/**", "shared/**", "neon/functions/_shared/**", "neon/migrations/**", ".github/workflows/web.yml"] }
+  pull_request: { paths: ["web/**", "shared/**", "neon/functions/_shared/**", "neon/migrations/**"] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

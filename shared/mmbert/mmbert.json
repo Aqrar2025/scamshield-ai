@@ -1,0 +1,20 @@
+{
+ "name": "mmbert-2",
+ "bytes": 156391781,
+ "sha256": "1328677847b035d715495c0190af2ac288c746f77eaccb18a8583089c809c76b",
+ "file": "https://github.com/Aqrar2025/scamshield-ai/releases/download/mmbert-2/mmbert-2.onnx",
+ "part": 40000000,
+ "parts": "https://raw.githubusercontent.com/Aqrar2025/scamshield-ai/model/",
+ "runtime": {
+  "package": "onnxruntime-web@1.31.1",
+  "file": "https://raw.githubusercontent.com/Aqrar2025/scamshield-ai/model/onnxruntime-web-1.31.1.wasm.gz",
+  "sha256": "4b884c203b0fa48d057be3332c65513ff85aa3c5bddd6946acc0fab7ecda001d"
+ },
+ "fusion": {
+  "intercept": -1.5275,
+  "language": 0.91186,
+  "rules": 2.23464,
+  "link": 6.8015,
+  "has_link": 0.0
+ }
+}

@@ -279,6 +279,10 @@ INTEL_IND = {
  "official_sender_why": T("That lowers the score, because the usual trick is a copied address. Still open the app or type the address yourself.", "Ini menurunkan skor kerana helah biasa ialah alamat tiruan. Tetap buka aplikasinya atau taip sendiri alamat itu."),
  "confirmed_match": T("On a verified alert list", "Dalam senarai amaran yang disahkan"),
  "community_report": T("Reported by other users", "Dilaporkan oleh pengguna lain"),
+ "model_reading": T("The whole message reads like a scam", "Keseluruhan mesej ini berbunyi seperti penipuan"),
+ "model_reading_why": T("The larger language model, mmBERT, read the message as a whole. No single word gave it away.", "Model bahasa yang lebih besar, mmBERT, membaca mesej ini secara keseluruhan. Tiada satu perkataan yang menjadi punca."),
+ "language_big": T("Not in English or Malay", "Bukan dalam bahasa Inggeris atau Melayu"),
+ "language_big_why": T("mmBERT read it, but we have tested it on only a few messages in other languages. Ask someone who reads the language too.", "mmBERT membacanya, tetapi kami hanya mengujinya pada beberapa mesej dalam bahasa lain. Tanya juga seseorang yang memahami bahasa itu."),
  "model_language": T("Wording resembles known scams", "Ayat menyerupai penipuan yang diketahui"),
  "model_language_why": T("The language model weighed these words most: {words}.", "Model bahasa memberi pemberat paling tinggi kepada: {words}."),
  "confirmed_match_why": T("Listed by {source} as “{name}”.", "Disenaraikan oleh {source} sebagai “{name}”."),
@@ -348,7 +352,7 @@ def countries():
 EASY = ["delivery", "click_link", "urgency", "bank_name", "authority_name", "payment_request", "account_threat", "billing_problem", "points_expiry", "utility_cutoff", "aid_refund", "case_reference", "fine_grows"]
 COMMON = (Path(__file__).with_name("common_words.txt")).read_text().strip()   # everyday English and Malay words, to notice a text in some other language
 DATA = dict(
- version="3.0.0", engine=3, revision=2026123002,   # engine: raise when an older app could not read this file. revision: raise on every change to the rules or the model.
+ version="3.0.0", engine=3, revision=2026123101,   # engine: raise when an older app could not read this file. revision: raise on every change to the rules or the model.
  countries=countries(), commonWords=COMMON,
  # Results that get words in place of a number, because a number would say more than we know.
  verdicts=dict(

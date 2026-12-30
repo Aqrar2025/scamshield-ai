@@ -67,6 +67,8 @@ class MainActivity : AppCompatActivity() {
             store.settings.first { it.accepted && it.onboarded && !it.askedNotify }; store.update { it.copy(askedNotify = true) }
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        // mmBERT, the larger language model. Phones that can run it get it by themselves, on Wi-Fi.
+        lifecycleScope.launch { store.settings.first { it.accepted && it.onboarded }; strong.offer() }
         // A new check reaches the account within a second. Without internet it is sent later, also if the app is closed by then.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { sync.waiting.conflate().collect { n -> if (n > 0) { delay(700); if (sync.flush()) account.refresh() else work.sendActivity() } } } }
         setContent {

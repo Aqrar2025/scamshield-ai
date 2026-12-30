@@ -42,9 +42,10 @@ interface Deep {
 data class StrongState(val phase: Phase = Phase.NONE, val part: Float = 0f, val fits: Boolean = true) { enum class Phase { NONE, WAITING, LOADING, CHECKING, READY, NO_ROOM, FAILED } }
 
 /**
- * mmBERT, a language model hundreds of times larger than the one in the app. It is too large to give to everyone, so a person can fetch it once and
- * use it without internet. Android's own download service does the fetching, on Wi-Fi unless the person allows mobile data. The file is
- * used only when its fingerprint is the one written below. Messages never leave the phone for it.
+ * mmBERT, a language model hundreds of times larger than the one in the app. It is too large to travel with the app, so phones that can run it fetch
+ * it once, by themselves, and use it without internet. Android's own download service does the fetching and shows it, on Wi-Fi unless the person
+ * allows mobile data. A person can stop it or remove it, and it then stays away until they ask for it. The small model answers until it is there,
+ * and on phones that cannot run it. The file is used only when its fingerprint is the one written below. Messages never leave the phone for it.
  */
 @Singleton
 class Strong @Inject constructor(@ApplicationContext private val ctx: Context) : Deep {
@@ -60,9 +61,20 @@ class Strong @Inject constructor(@ApplicationContext private val ctx: Context) :
     private fun fits(): Boolean = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() && ActivityManager.MemoryInfo().also { (ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(it) }.totalMem >= MEMORY
     private fun set(p: StrongState.Phase, part: Float = 0f) { _s.value = _s.value.copy(phase = p, part = part) }
 
+    /** The app was opened, and the terms, which tell about this download, are accepted. After a few failures the app stops trying by itself. */
+    fun offer(from: String = StrongFile.URL, able: Boolean = _s.value.fits) {
+        val n = prefs.getInt(TRIES, 0)
+        if (!able || n >= 3 || prefs.getBoolean(OFF, false) || prefs.contains(ID) || file.exists() || !room()) return
+        prefs.edit { putInt(TRIES, n + 1) }; start(false, from)
+    }
+    /** The person asked for it. That also takes the place of a download that is still waiting for Wi-Fi. */
     fun fetch(mobileData: Boolean, from: String = StrongFile.URL) {
-        if (watch?.isActive == true || file.exists()) return
-        if (ctx.filesDir.usableSpace < StrongFile.BYTES * 2 + ROOM) return set(StrongState.Phase.NO_ROOM)
+        if (file.exists() || _s.value.phase == StrongState.Phase.CHECKING) return
+        prefs.edit { remove(OFF) }; if (!room()) return set(StrongState.Phase.NO_ROOM)
+        watch?.cancel(); if (prefs.contains(ID)) dm.remove(prefs.getLong(ID, -1)); start(mobileData, from)
+    }
+    private fun room() = ctx.filesDir.usableSpace >= StrongFile.BYTES * 2 + ROOM
+    private fun start(mobileData: Boolean, from: String) {
         val here = part(); here.delete()
         val id = runCatching { dm.enqueue(DownloadManager.Request(Uri.parse(from)).setTitle(ctx.getString(R.string.st_title)).setAllowedOverMetered(mobileData).setAllowedOverRoaming(false).setDestinationInExternalFilesDir(ctx, null, here.name)) }.getOrNull() ?: return set(StrongState.Phase.FAILED)
         prefs.edit { putLong(ID, id) }; set(StrongState.Phase.WAITING); follow()
@@ -96,6 +108,7 @@ class Strong @Inject constructor(@ApplicationContext private val ctx: Context) :
     }
 
     suspend fun remove() {
+        prefs.edit { putBoolean(OFF, true) }
         watch?.cancel(); if (prefs.contains(ID)) { dm.remove(prefs.getLong(ID, -1)); prefs.edit { remove(ID) } }
         part().delete(); lock.withLock { shut() }; withContext(Dispatchers.IO) { dir.deleteRecursively() }; set(StrongState.Phase.NONE)
     }
@@ -130,7 +143,7 @@ class Strong @Inject constructor(@ApplicationContext private val ctx: Context) :
         return top
     }
 
-    private companion object { const val ID = "download"; const val STEP = 96; const val PARTS = 6; const val REST = 120_000L; const val MEMORY = 3_400_000_000L; const val ROOM = 50_000_000L }
+    private companion object { const val ID = "download"; const val OFF = "off"; val TRIES = "tries_" + StrongFile.SHA256.take(8); const val STEP = 96; const val PARTS = 6; const val REST = 120_000L; const val MEMORY = 3_400_000_000L; const val ROOM = 50_000_000L }
 }
 
 /** The one file this version of the app accepts, and the weights that go with it (ml/mmbert_compare.py). Rules weigh as much as beside the small model. */

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="st_title">Semakan bahasa yang lebih kuat</string>
-    <string name="st_what">Model bahasa yang jauh lebih besar, mmBERT, yang membaca mesej pada telefon ini. Selepas dimuat turun, ia berfungsi tanpa internet dan mesej anda kekal di sini.</string>
+    <string name="st_what">Model bahasa yang jauh lebih besar, mmBERT, yang membaca mesej pada telefon ini. Aplikasi memuat turunnya sekali secara automatik apabila anda menggunakan Wi-Fi. Selepas itu, ia berfungsi tanpa internet dan mesej anda kekal di sini.</string>
     <string name="st_get">Muat turun, %1$d MB</string>
     <string name="st_mobile">Guna data mudah alih juga</string>
     <string name="st_mobile_b">Ia menggunakan %1$d MB daripada pelan anda. Jika tidak, ia menunggu Wi-Fi.</string>
@@ -15,4 +15,9 @@
     <string name="st_failed">Muat turun tidak berjaya. Aplikasi terus menggunakan model kecilnya.</string>
     <string name="st_room">Ini memerlukan %1$d MB ruang kosong semasa memuat turun.</string>
     <string name="st_small">Memori telefon ini tidak mencukupi. Model kecil terus berfungsi.</string>
+    <string name="st_way">Memuat turun semakan yang lebih kuat</string>
+    <string name="st_way_wifi">mmBERT, %1$d MB, sekali sahaja. Ia menunggu Wi-Fi. Model kecil menyemak sementara itu.</string>
+    <string name="st_way_now">mmBERT, %1$d daripada %2$d MB. Model kecil menyemak sehingga ia siap.</string>
+    <string name="st_stop">Hentikan</string>
+    <string name="st_now">Guna data mudah alih sekarang, %1$d MB</string>
 </resources>

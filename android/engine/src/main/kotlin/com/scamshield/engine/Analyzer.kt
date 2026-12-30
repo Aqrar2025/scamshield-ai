@@ -100,23 +100,25 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
             for ((i, q) in u.indicators) if (i != "https_note") { val x = d.urlIndicators.getValue(i); ind += ind(i, "url", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), u.url, x.weight) }
             if (u.score >= 50) cat["phishing"] = (cat["phishing"] ?: 0.0) + u.score / 200.0
         }
-        val mp = sigmoid(s.logit)
-        if (mp >= .6 && s.words.isNotEmpty()) {
-            val top = s.words.filter { it.first.length > 2 && !it.first.startsWith("xx") }.take(4).filter { it.second > 0 }.joinToString(", ") { it.first }
+        val mp = sigmoid(s.logit); val top = s.words.filter { it.first.length > 2 && !it.first.startsWith("xx") }.take(4).filter { it.second > 0 }.joinToString(", ") { it.first }; val whole = d.intelText["model_reading"]
+        // The larger model reads whole sentences. When no single word stands out, that is what is said.
+        if (big != null && mp >= .6 && top.isEmpty() && whole != null) ind += ind("model_reading", "model", "suspicion", whole, d.intelText.getValue("model_reading_why"), "", rint(mp * 100) / 100)
+        else if (mp >= .6 && s.words.isNotEmpty()) {
             ind += ind("model_language", "model", "suspicion", d.intelText.getValue("model_language"), d.intelText.getValue("model_language_why").fill(mapOf("words" to top)), top, rint(mp * 100) / 100)
         }
         val score = rint(100 * p).toInt()
         if (score >= 25) m.category?.let { t -> scamType(text, t).forEach { (c, q) -> cat[c] = (cat[c] ?: 0.0) + 1.5 * q } }
         val category = if (score < 25) "none" else cat.maxByOrNull { it.value }?.key ?: "general"
         val ruleP = 1 - exp(-s.ruleSum); val agree = abs(mp - ruleP) < .4
-        val conf = if (s.tokenCount < 5 || (!agree && p > .25 && p < .75)) "low" else if (agree && abs(p - .5) > .3) "high" else "medium"
+        val conf = if (s.tokenCount < 5 || (big != null && TextFeatures.unreadable(text, common)) || (!agree && p > .25 && p < .75)) "low" else if (agree && abs(p - .5) > .3) "high" else "medium"
         val spans = hits.flatMap { h -> h.spans.map { Highlight(it.first, it.second, h.rule.id) } }
         val t = d.intelText
         if (from != null) ind += ind("official_sender", "model", "info", t.getValue("official_sender").fill(mapOf("brand" to from)), t.getValue("official_sender_why"), "", 0.0)
         if (TextFeatures.unreadable(text, common)) {
             if (score < d.thresholds.caution && (intel == null || (intel.confirmed.isEmpty() && intel.communityReports == 0)))
                 return unscored(result("message", 0, "none", "low", mutableListOf(), emptyList(), parts.mapValues { 0.0 }, null, thresholds), "unread")
-            ind += ind("language_part", "model", "info", t.getValue("language_part"), t.getValue("language_part_why"), "", 0.0)
+            val far = t["language_big"].takeIf { big != null }   // read by the larger model, but tested on only a few such messages
+            ind += if (far != null) ind("language_big", "model", "info", far, t.getValue("language_big_why"), "", 0.0) else ind("language_part", "model", "info", t.getValue("language_part"), t.getValue("language_part_why"), "", 0.0)
         }
         return result("message", score, category, conf, ind, spans, parts, intel, thresholds).let { if (big == null) it else it.copy(modelVersion = reader.name) }
     }

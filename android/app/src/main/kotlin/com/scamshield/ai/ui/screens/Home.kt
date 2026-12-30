@@ -59,6 +59,7 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.weight(1f).padding(start = 10.dp, end = 10.dp)); AccountButton(onClick = onAccount) }
         s.notice?.let { FromUs(it) { vm.close(it) } }
         if (!s.online) NoInternet(s.settings.usesServer, onOffline) { quick.useThisPhone() }
+        StrongOnItsWay(onOffline)
         QuickCheck(q, quick, onServer, samples = s.recent.isEmpty())
         Spacer(Modifier.height(12.dp))
         val tools = listOf(R.string.t_message to { onScan("message") }, R.string.t_url to { onScan("url") }, R.string.t_qr to onQr, R.string.t_phone to { onScan("phone") })

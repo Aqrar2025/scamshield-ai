@@ -57,4 +57,5 @@ Names you leave out keep their value. Change `functions/api` to `functions/daily
 - Free plan each month: 1 million requests, 100 compute-unit hours for the database, 5 GB of traffic. When it runs out, the server stops until the next month and the app offers to check on the phone.
 - Neon keeps technical records of requests for up to 30 days, and the database's history for 6 hours, so a deleted report is truly gone after that. The privacy policy says both.
 - Only in `backend/`: explanations by a language model, extra phishing feeds, custom score thresholds, and the commands for reviewing reports.
+- mmBERT runs as WebAssembly on one processor, because Neon runs no machine code that a function fetched, and uploads through Composio stop at about 4 MB. Uploading the native runtime with the function, straight to Neon's API, would make it several times faster. `MMBERT=off` turns it off, `MMBERT_WAIT_MS` sets how long a check may wait for it.
 - scam.ai and Firebase sending are tested against stand-ins only.

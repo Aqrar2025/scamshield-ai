@@ -9,8 +9,9 @@ const dev = process.env.NODE_ENV === "development";
 const PAY = { script: "https://js.stripe.com https://*.js.stripe.com", connect: "https://api.stripe.com https://link.com https://*.link.com", frame: "https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com", img: "https://*.stripe.com https://*.link.com" };
 const rules = (pay?: typeof PAY) => [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://*.protect.clerk.com https://eu-assets.i.posthog.com ${pay?.script ?? ""}`,
-  `connect-src 'self' ${clerk} https://*.protect.clerk.com:* ${posthog}${dev ? " ws:" : ""} ${pay?.connect ?? ""}`,
+  // The checker runs mmBERT as WebAssembly. That is all that 'wasm-unsafe-eval' allows.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${dev ? "'unsafe-eval'" : ""} ${clerk} https://challenges.cloudflare.com https://*.protect.clerk.com https://eu-assets.i.posthog.com ${pay?.script ?? ""}`,
+  `connect-src 'self' https://raw.githubusercontent.com/Aqrar2025/scamshield-ai/ ${clerk} https://*.protect.clerk.com:* ${posthog}${dev ? " ws:" : ""} ${pay?.connect ?? ""}`,
   `img-src 'self' data: https://img.clerk.com ${pay?.img ?? ""}`,
   "style-src 'self' 'unsafe-inline'", "font-src 'self'", "worker-src 'self' blob:",
   `frame-src https://challenges.cloudflare.com https://*.protect.clerk.com ${pay?.frame ?? ""}`, "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "object-src 'none'",
