@@ -118,7 +118,7 @@ export function clean(text: string): { t: string; from: number[]; to: number[] }
 }
 
 export function tokens(text: string): string[] {
-  const t = NUM_RE.replace(MONEY_RE.replace(URL_RE.replace(clean(text).t, () => " xxurl "), () => " xxmoney "), () => "0");
+  const t = NUM_RE.replace(MONEY_RE.replace(URL_RE.replace(clean(text).t, () => " "), () => " xxmoney "), () => "0");
   return t.match(/[a-z0-9]+/g) ?? [];
 }
 
@@ -460,7 +460,9 @@ function unscored(r: Analysis, verdict: string): Analysis {
 
 function message(text: string, intel: Intel): Analysis {
   const all = signals(text), f = M.fusion, from = sender(text, all), s = from ? { ...all, hits: [], ruleSum: 0, logit: Math.min(all.logit, 0) } : all;
-  const parts = { language: f.language * Math.max(-6, Math.min(6, s.logit)), rules: f.rules * Math.min(s.ruleSum, 5), link: f.link * s.url + f.has_link * s.hasUrl };
+  // Clear evidence, such as a request for a code or a false address, cannot be talked away by words that sound ordinary.
+  const clear = s.url >= .6 || s.hits.some((h) => h.r.weight >= 1.5);
+  const parts = { language: f.language * Math.max(clear ? -1 : -6, Math.min(6, s.logit)), rules: f.rules * Math.min(s.ruleSum, 5), link: f.link * s.url + f.has_link * s.hasUrl };
   const p = sigmoid(f.intercept + (parts.language + parts.rules + parts.link)), out: Indicator[] = [], cat: Record<string, number> = {};
   const add = (c: string, v: number) => cat[c] = (cat[c] ?? 0) + v;
   for (const { r, spans } of s.hits) {
