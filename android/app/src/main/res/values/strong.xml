@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="st_title">Stronger language check</string>
+    <string name="st_what">A much larger language model, mmBERT, that reads messages on this phone. It works without internet once you have it, and your messages stay here.</string>
+    <string name="st_get">Download, %1$d MB</string>
+    <string name="st_mobile">Also use mobile data</string>
+    <string name="st_mobile_b">It uses %1$d MB of your plan. Otherwise it waits for Wi-Fi.</string>
+    <string name="st_from">The file comes from GitHub, where the ScamShield AI code is kept. GitHub sees that this phone downloads it, as with any download.</string>
+    <string name="st_waiting">Waiting for a connection. %1$d of %2$d MB</string>
+    <string name="st_loading">%1$d of %2$d MB. You can leave the app.</string>
+    <string name="st_checking">Checking that the file is whole.</string>
+    <string name="st_ready">Ready. It is used when you check a message. Live protection keeps to the small model to save battery.</string>
+    <string name="st_remove">Remove it and free %1$d MB</string>
+    <string name="st_cancel">Stop the download</string>
+    <string name="st_failed">The download did not work. The app keeps using its small model.</string>
+    <string name="st_room">This needs %1$d MB of free space while it downloads.</string>
+    <string name="st_small">This phone does not have enough memory for it. The small model keeps working.</string>
+</resources>
