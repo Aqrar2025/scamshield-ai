@@ -49,6 +49,19 @@ object TextFeatures {
         return Clean(out.toString(), st.toIntArray(), en.toIntArray())
     }
 
+    private const val FOREIGN_SHARE = .5; private const val FOREIGN_LEAST = 2; private const val WORDS_LEAST = 8; private const val KNOWN_SHARE = .13
+    private val WORD = Regex("[a-z\\u00c0-\\u024f\\u1e00-\\u1eff]+")
+    private fun isLatin(c: Int) = c < 0x250 || c in 0x1e00..0x1eff
+
+    /** True for a text mostly in a language the model never learned: another alphabet, or hardly one everyday English or Malay word. */
+    fun unreadable(text: String, common: Set<String>): Boolean {
+        val t = URL.replace(clean(text).text, " "); var letters = 0; var other = 0
+        t.codePoints().forEach { if (Character.isLetter(it)) { letters++; if (!isLatin(it)) other++ } }
+        if (other >= FOREIGN_LEAST && other >= FOREIGN_SHARE * letters) return true
+        val words = WORD.findAll(t).map { it.value }.filter { it.length > 1 }.distinct().toList()
+        return words.size >= WORDS_LEAST && words.count { it in common } < KNOWN_SHARE * words.size
+    }
+
     fun tokens(text: String): List<String> {
         var t = clean(text).text
         t = URL.replace(t, " xxurl ")
