@@ -304,6 +304,7 @@ ACTIONS = {
  "ask_reader": T("Ask someone you trust who reads that language, or paste a translation here in English or Malay.", "Tanya orang yang anda percayai yang memahami bahasa itu, atau tampal terjemahannya di sini dalam bahasa Inggeris atau Melayu."),
  "no_money_no_code": T("Whatever the language: never send money, a code or your IC because a message tells you to.", "Dalam apa-apa bahasa pun: jangan hantar wang, kod atau IC anda kerana disuruh oleh sesuatu mesej."),
  "ask_stranger": T("Do not say who you are. Ask how they know you, and stop if they talk about money or investing.", "Jangan beritahu siapa anda. Tanya bagaimana mereka mengenali anda, dan berhenti jika mereka bercakap tentang wang atau pelaburan."),
+ "hang_up_if": T("If the caller asks for money, a code or your IC number, hang up.", "Jika pemanggil meminta wang, kod atau nombor IC anda, letak telefon."),
  "dial_yourself": T("Hang up and dial this number yourself. Caller ID can be faked.", "Letak telefon dan dail sendiri nombor ini. ID pemanggil boleh dipalsukan."),
  "confirm_payee": T("Read the recipient name on the payment screen before you approve.", "Baca nama penerima di skrin pembayaran sebelum meluluskan."),
  "already_paid": T("Already sent money or shared bank details? Call your bank and NSRC at 997 now.", "Sudah menghantar wang atau berkongsi butiran bank? Hubungi bank anda dan NSRC di 997 sekarang."),
@@ -346,11 +347,12 @@ def countries():
 EASY = ["delivery", "click_link", "urgency", "bank_name", "authority_name", "payment_request", "account_threat", "billing_problem", "points_expiry", "utility_cutoff", "aid_refund", "case_reference", "fine_grows"]
 COMMON = (Path(__file__).with_name("common_words.txt")).read_text().strip()   # everyday English and Malay words, to notice a text in some other language
 DATA = dict(
- version="3.0.0", countries=countries(), commonWords=COMMON,
+ version="3.0.0", engine=3, revision=2026123001,   # engine: raise when an older app could not read this file. revision: raise on every change to the rules or the model.
+ countries=countries(), commonWords=COMMON,
  # Results that get words in place of a number, because a number would say more than we know.
  verdicts=dict(
   unread=dict(title=T("We cannot check this language", "Kami tidak dapat menyemak bahasa ini"), body=T("ScamShield reads English and Malay. We did not score this message, and that does not mean it is safe.", "ScamShield memahami bahasa Inggeris dan Melayu. Kami tidak memberi skor untuk mesej ini, dan itu tidak bermakna ia selamat."), actions=["ask_reader", "no_money_no_code"]),
-  no_record=dict(title=T("No record found", "Tiada rekod ditemui"), body=T("This number is not on the lists we have. That does not make it safe or unsafe.", "Nombor ini tiada dalam senarai yang kami ada. Itu tidak bermakna ia selamat atau tidak selamat."), actions=["semak_mule", "stop_contact"]),
+  no_record=dict(title=T("No record found", "Tiada rekod ditemui"), body=T("This number is not on the lists we have. That does not make it safe or unsafe.", "Nombor ini tiada dalam senarai yang kami ada. Itu tidak bermakna ia selamat atau tidak selamat."), actions=["semak_mule", "hang_up_if"]),
   official=dict(title=T("Published official line", "Talian rasmi yang diterbitkan"), body=T("A caller can fake this number on your screen, so call it yourself.", "Pemanggil boleh memalsukan nombor ini di skrin anda, jadi hubungi sendiri."), actions=["dial_yourself"])),
  # Signs that are ordinary in a real notice when every link in it goes to the sender's own address (brands.py, trust).
  eased=dict(sender=EASY, store=["app_install", "click_link", "urgency"], own=EASY + ["app_install"]),
