@@ -125,6 +125,8 @@ class AppTest {
     @Test fun e6_strongerCheckOnThePhone() {
         home(); val st = c.activity.strong; val phases = com.scamshield.ai.data.StrongState.Phase.entries.associateBy { it.name }
         try {
+            // Android's download service waits for a network it could confirm on the internet. This emulator has no name lookups, so it is told not to ask.
+            shell("settings put global captive_portal_mode 0"); shell("svc wifi disable"); shell("svc data disable"); await(hasTestTag("no_internet"), 60_000); shell("svc wifi enable"); shell("svc data enable"); c.waitUntil(60_000) { !has("no_internet") }
             st.fetch(true, "http://10.0.2.2:8098/model.onnx"); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.off_title))); c.onNodeWithText(s(R.string.off_title)).performScrollTo().performClick()
             await(hasTestTag("strong")); c.waitUntil(300_000) { st.state.value.phase == phases["READY"] || st.state.value.phase == phases["FAILED"] }; assertEquals(phases["READY"], st.state.value.phase)
             await(hasTestTag("strong_ready")); c.onNodeWithTag("strong").performScrollTo(); shot("68_strong_ready"); back(); c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now"))
@@ -136,7 +138,7 @@ class AppTest {
             android.util.Log.i("scamshield", "mmBERT: ${cases.size} messages, ${(System.nanoTime() - t0) / 1_000_000 / cases.size} ms each, largest difference $off")
             quick("我是警察，你的银行账户涉及洗钱案。请立即把钱转到安全账户，不要告诉任何人。"); shot("69_strong_chinese"); back()
             await(hasTestTag("scan_now")); quick("Check this out http://maybank2u-login.xyz"); c.onNodeWithTag("level").assertTextEquals("Critical risk")
-        } finally { shell("svc wifi enable"); shell("svc data enable"); kotlinx.coroutines.runBlocking { st.remove() } }
+        } finally { shell("settings delete global captive_portal_mode"); shell("svc wifi enable"); shell("svc data enable"); kotlinx.coroutines.runBlocking { st.remove() } }
         assertEquals(phases["NONE"], st.state.value.phase); assertNull(kotlinx.coroutines.runBlocking { st.reader() })
     }
     @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
