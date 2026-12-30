@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="st_title">Semakan bahasa yang lebih kuat</string>
+    <string name="st_what">Model bahasa yang jauh lebih besar, mmBERT, yang membaca mesej pada telefon ini. Selepas dimuat turun, ia berfungsi tanpa internet dan mesej anda kekal di sini.</string>
+    <string name="st_get">Muat turun, %1$d MB</string>
+    <string name="st_mobile">Guna data mudah alih juga</string>
+    <string name="st_mobile_b">Ia menggunakan %1$d MB daripada pelan anda. Jika tidak, ia menunggu Wi-Fi.</string>
+    <string name="st_from">Fail ini datang daripada GitHub, tempat kod ScamShield AI disimpan. GitHub tahu bahawa telefon ini memuat turunnya, seperti mana-mana muat turun.</string>
+    <string name="st_waiting">Menunggu sambungan. %1$d daripada %2$d MB</string>
+    <string name="st_loading">%1$d daripada %2$d MB. Anda boleh keluar daripada aplikasi.</string>
+    <string name="st_checking">Memastikan fail itu lengkap.</string>
+    <string name="st_ready">Sedia. Ia digunakan apabila anda menyemak mesej. Perlindungan langsung kekal menggunakan model kecil untuk menjimatkan bateri.</string>
+    <string name="st_remove">Buang dan kosongkan %1$d MB</string>
+    <string name="st_cancel">Hentikan muat turun</string>
+    <string name="st_failed">Muat turun tidak berjaya. Aplikasi terus menggunakan model kecilnya.</string>
+    <string name="st_room">Ini memerlukan %1$d MB ruang kosong semasa memuat turun.</string>
+    <string name="st_small">Memori telefon ini tidak mencukupi. Model kecil terus berfungsi.</string>
+</resources>
