@@ -65,7 +65,7 @@ class AppTest {
         c.onNodeWithTag("sample_0").performScrollTo().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk"); shot("06b_example_result")
         c.onNodeWithTag("copy").performScrollTo().performClick(); await(hasTestTag("copied"))
         // This emulator has no internet, so the answer cannot be sent, and the app says so rather than thanking for nothing.
-        c.onNodeWithTag("right_yes").performScrollTo().performClick(); await(hasTestTag("right_failed"), 40_000); assertFalse(has("right_thanks")); shot("06c_was_right")
+        c.onNodeWithTag("right_yes").performScrollTo().performClick(); c.waitUntil(40_000) { has("right_failed") || has("right_later") }; assertFalse(has("right_thanks")); shot("06c_was_right")
     }
     @Test fun b_malayPrizeScamIsFlaggedSavedAndListed() {
         home(); quick("Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duit proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut"); shot("07_result_message")
@@ -85,14 +85,41 @@ class AppTest {
         c.onNodeWithTag("batch_title").assertTextEquals("1 of 3 look risky"); assertEquals(3, c.onAllNodesWithTag("batch_row").fetchSemanticsNodes().size); shot("15_batch_links")
         c.onAllNodesWithTag("batch_row").onFirst().performClick(); await(hasTestTag("score")); c.onNodeWithTag("level").assertTextEquals("Critical risk")
     }
-    @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_unknown_number").performScrollTo().assertIsDisplayed(); shot("16_result_phone") }
+    @Test fun e1_unknownNumberIsNotAScam() { home(); scan("tool_3", "+60 12-345 6789", "told"); c.onNodeWithTag("level").assertTextEquals("No record found"); assertFalse(has("score")); c.onNodeWithTag("mule_open").assertIsDisplayed(); shot("16_result_phone") }
     @Test fun e2_numbersFromOtherCountries() {
         home(); scan("tool_3", "+65 6123 4567, +44 20 7946 0958, +1 212 555 0123", "batch_title"); await(hasText("Singapore", substring = true)); await(hasText("United Kingdom", substring = true)); await(hasText("United States", substring = true)); shot("17_batch_phones")
         c.onNodeWithTag("batch_title").assertTextEquals("None of the 3 stood out")
     }
     @Test fun e3_homeCountryCanBeChanged() {
         home(); c.onNodeWithTag("tool_3").performScrollTo().performClick(); await(hasTestTag("input")); c.onNodeWithText(s(R.string.home_country_b), useUnmergedTree = true).performScrollTo().performClick(); await(hasTestTag("country_search")); c.onNodeWithTag("country_search").performTextInput("Singap"); await(hasTestTag("country_SG")); shot("18_country"); c.onNodeWithTag("country_SG").performClick()
-        await(hasText("+65", substring = true)); c.onNodeWithTag("input").performScrollTo().performTextInput("81234567"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("score")); await(hasText("Singapore", substring = true))
+        await(hasText("+65", substring = true)); c.onNodeWithTag("input").performScrollTo().performTextInput("81234567"); c.onNodeWithTag("check").performScrollTo().performClick(); await(hasTestTag("told")); assertFalse(has("mule_open")); await(hasText("Singapore", substring = true))
+    }
+    /** The four things a reviewer tried by hand: another language, a real courier notice, a stranger, and this app's own address. */
+    @Test fun e4_whatTheReviewerTried() {
+        home(); quick("我是警察，你的银行账户涉及洗钱案。请立即把钱转到安全账户，不要告诉任何人。", "told"); c.onNodeWithTag("level").assertTextEquals("We cannot check this language"); assertFalse(has("score")); shot("60_other_language"); back()
+        await(hasTestTag("scan_now")); quick("Pos Laju: Your parcel EN123456789MY could not be delivered. Please reschedule your delivery at https://www.pos.com.my/track"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk"); c.onNodeWithTag("ind_official_sender").performScrollTo().assertIsDisplayed(); shot("61_real_courier"); back()
+        await(hasTestTag("scan_now")); quick("Hi, is this Dr Tan? I'm Emily, we met at the conference in Penang last month."); c.onNodeWithTag("level").assertTextEquals("Caution"); c.onNodeWithTag("ind_stranger_opening").performScrollTo().assertIsDisplayed(); shot("62_stranger"); back()
+        await(hasTestTag("scan_now")); quick("Hi! Install the ScamShield AI app to check scam messages: https://scamshield-ai-seven-sable.vercel.app/download"); c.onNodeWithTag("level").assertTextEquals("Low apparent risk")
+    }
+    private fun shell(x: String) = ins.uiAutomation.executeShellCommand(x).use { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).readBytes() }
+    /** With Wi-Fi and mobile data off, checking works and the app says what does not. New rules come from a stand-in website and wait for the next start. */
+    @Test fun e5_withoutInternet() {
+        val w = okhttp3.mockwebserver.MockWebServer(); home()
+        try {
+            shell("svc wifi disable"); shell("svc data disable"); await(hasTestTag("no_internet"), 60_000); shot("63_no_internet")
+            quick("Tahniah! Anda memenangi RM8,888. Bayar RM250 duti proses di http://shopee-hadiah.top/tuntut"); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+            c.onNodeWithTag("right_yes").performScrollTo().performClick(); await(hasTestTag("right_later"), 40_000); back()
+            await(hasTestTag("no_internet")); c.onNodeWithTag("no_internet").performScrollTo().performClick(); await(hasTestTag("off_waiting")); shot("64_offline_page"); c.onNodeWithTag("off_waiting").performScrollTo(); shot("65_offline_waiting")
+            c.onNodeWithText(s(R.string.guide_title)).performScrollTo().performClick(); await(hasTestTag("guide_officer")); shot("66_guide"); back()
+            val a = com.scamshield.engine.DetectionAssets::class.java; val d = a.getResourceAsStream("/detection.json")!!.bufferedReader().use { it.readText() }; val now = com.scamshield.engine.DetectionAssets.data.revision
+            val newer = d.replace(Regex("\"revision\": *$now"), "\"revision\": ${now + 1}"); assertNotEquals(d, newer); val m = a.getResourceAsStream("/model.json")!!.bufferedReader().use { it.readText() }
+            fun sum(x: String) = java.security.MessageDigest.getInstance("SHA-256").digest(x.toByteArray()).joinToString("") { "%02x".format(it) }
+            val text = "Send me the 6 digit code you just received"; val score = com.scamshield.engine.Analyzer().message(text).score
+            w.dispatcher = object : okhttp3.mockwebserver.Dispatcher() { override fun dispatch(r: okhttp3.mockwebserver.RecordedRequest) = when (r.path) {
+                "/rules/3/manifest.json" -> okhttp3.mockwebserver.MockResponse().setBody("""{"engine":3,"revision":${now + 1},"detection":{"sha256":"${sum(newer)}","size":${newer.toByteArray().size}},"model":{"sha256":"${sum(m)}","size":${m.toByteArray().size}},"probes":[{"text":"$text","score":$score}]}""")
+                "/rules/3/detection.json" -> okhttp3.mockwebserver.MockResponse().setBody(newer); "/rules/3/model.json" -> okhttp3.mockwebserver.MockResponse().setBody(m); else -> okhttp3.mockwebserver.MockResponse().setResponseCode(404) } }
+            w.start(); c.activity.account.api.standIn = w.url("/").toString(); c.onNodeWithTag("off_update").performScrollTo().performClick(); await(hasText("Newer rules have arrived", substring = true), 120_000); c.onNodeWithTag("off_rules").performScrollTo(); shot("67_new_rules")
+        } finally { c.activity.account.api.standIn = null; w.shutdown(); shell("svc wifi enable"); shell("svc data enable") }
     }
     @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
         assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
