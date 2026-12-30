@@ -5,7 +5,7 @@ permissions: { contents: write, actions: read }
 jobs:
   release:
     runs-on: ubuntu-latest
-    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", RUN: "52745411163", TAG: mmbert-1 }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", RUN: "52761280438", TAG: mmbert-2 }
     steps:
       - run: |
           gh run download "$RUN" -n mmbert-small -D m && cp m/checkpoints/mmbert-small/q8.onnx "$TAG.onnx" && sha256sum "$TAG.onnx" && stat -c '%s bytes' "$TAG.onnx"
