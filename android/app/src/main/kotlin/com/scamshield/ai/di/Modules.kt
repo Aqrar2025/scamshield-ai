@@ -29,6 +29,7 @@ interface BindModule {
     @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
     @Binds fun settings(b: DataStoreSettings): SettingsStore
     @Binds fun waiting(b: DataStoreWaiting): WaitingStore
+    @Binds fun deep(b: Strong): Deep
     @Binds fun account(b: SealedAccountStore): AccountStore
     @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
 }
