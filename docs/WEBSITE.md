@@ -4,7 +4,7 @@ A Next.js site in `web/`, hosted on Vercel. Code is versioned here, the database
 
 | Part | Where | What it does |
 |---|---|---|
-| Checker | visitor's browser | `web/engine` packs the shared engine into `public/engine.js` at build time. Nothing pasted leaves the browser |
+| Checker | visitor's browser | `web/engine` packs the shared engine into `public/engine.js` at build time. Nothing pasted leaves the browser. mmBERT is fetched from the branch `model`, which `.github/workflows/mmbert-parts.yml` writes; run it after changing `shared/mmbert/mmbert.json` |
 | Second opinion | `/api/opinion` | Signed-in only. Sends the text through our Neon server to scam.ai. 3 a month on Free, 100 on Plus, 300 on Pro. Not counted when scam.ai does not answer |
 | Accounts | Clerk | Pages and routes that need an account check it themselves with `auth()` |
 | Payments | Stripe | Checkout and customer portal on Stripe's pages. `/api/stripe/webhook` believes only signed messages and then reads the current state from Stripe |
