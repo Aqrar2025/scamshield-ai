@@ -24,7 +24,7 @@ Listed in `web/.env.example`, set in Vercel under Project, Settings, Environment
 
 ## Scam guide, practice and working offline
 
-`/scams` describes ten common scams. `/practice` is a quiz built from `shared/practice.json`, the same messages as in the app; answers stay in the page. `public/sw.js` keeps the checker, the guide and the practice for use without internet. It always prefers the live version and never touches accounts, payments or anything sent. The site can be added to a phone's Home Screen (`app/manifest.ts`). The number of warning signs and the model version on the home page are read from `shared/` at build time.
+`/scams` describes ten common scams, from `shared/guide.json`, which the app shows too. The build also writes `public/rules/3/`, where the app looks for newer rules. `/practice` is a quiz built from `shared/practice.json`, the same messages as in the app; answers stay in the page. `public/sw.js` keeps the checker, the guide and the practice for use without internet. It always prefers the live version and never touches accounts, payments or anything sent. The site can be added to a phone's Home Screen (`app/manifest.ts`). The number of warning signs and the model version on the home page are read from `shared/` at build time.
 
 ## Signing in from the Android app
 
