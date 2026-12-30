@@ -28,7 +28,7 @@ await new Promise<void>((ready) => createServer(async (q, a) => {
   const x = await standIn(new Request("http://localhost" + q.url, { method: q.method, headers: q.headers as Record<string, string>, body: parts.length ? Buffer.concat(parts) : undefined }));
   a.writeHead(x.status, Object.fromEntries(x.headers)); a.end(Buffer.from(await x.arrayBuffer()));
 }).listen(8099, ready));
-const E: Record<string, string> = { DATA_KEY: btoa("k".repeat(32)), DAILY_KEY: "daily-secret", SCAMAI_URL: T + "/scamai", RDAP_URL: T + "/rdap/", BNM_URL: T + "/none", COPY_URL: T + "/copy/{}", FCM_URL: T + "/fcm/", RATE_ANALYZE_PER_MINUTE: "100000" };
+const E: Record<string, string> = { DATA_KEY: btoa("k".repeat(32)), DAILY_KEY: "daily-secret", SCAMAI_URL: T + "/scamai", RDAP_URL: T + "/rdap/", BNM_URL: T + "/none", COPY_URL: T + "/copy/{}", FCM_URL: T + "/fcm/", MMBERT: "off", RATE_ANALYZE_PER_MINUTE: "100000" };
 for (const [k, v] of Object.entries(E)) process.env[k] = (v);
 const { handle } = await import("../functions/api/handler.ts");
 const daily = (await import("../functions/daily/handler.ts")).handle;
