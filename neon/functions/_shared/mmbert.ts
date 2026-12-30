@@ -3,7 +3,7 @@
 import config from "../../../shared/mmbert/model.json";
 import { type Big, classifyQr, clean, type Kind, URL_RE } from "./engine.ts";
 
-export const BIG: { name: string; bytes: number; sha256: string; file: string; fusion: Record<string, number> } = JSON.parse(config);
+export const BIG: { name: string; bytes: number; sha256: string; file: string; fusion: Record<string, number>; runtime: { version: string; file: string; bytes: number; sha256: string } } = JSON.parse(config);
 const PART = 128, STEP = 96, PARTS = 6, MARK = "\u2581";
 
 /** The words of something that has words. Links and numbers have none, so mmBERT has nothing to say about them. */

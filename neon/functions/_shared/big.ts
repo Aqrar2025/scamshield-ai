@@ -1,7 +1,11 @@
 // Runs mmBERT on the server. The model is too large to travel with the function, so each new copy of the function fetches it once, in parts,
 // from this project's releases page, and uses it only when its fingerprint is right. While it is not there, the small model answers.
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { gunzipSync } from "node:zlib";
 import table from "../../../shared/mmbert/pieces.txt";
 import type { Big, Kind } from "./engine.ts";
 import { ask, BIG, Pieces, wordsOf } from "./mmbert.ts";
@@ -25,11 +29,21 @@ async function fetchModel(): Promise<Uint8Array> {
   }));
   return all;
 }
+const print = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
+/** The library that does the arithmetic. Its largest file is too big to upload with the function, so on Neon's machines it is fetched too, checked, and put beside the rest in a temporary folder. */
+async function runtime() {
+  const require = createRequire(import.meta.url), at = require.resolve("onnxruntime-node").replace(/dist[\\/]index\.js$/, ""), lib = "bin/napi-v6/linux/arm64/libonnxruntime.so.1";
+  if (process.platform !== "linux" || process.arch !== "arm64" || existsSync(at + lib)) return require("onnxruntime-node");
+  const home = `${tmpdir()}/onnxruntime-${BIG.runtime.version}/node_modules`;
+  const r = await fetch(BIG.runtime.file, { signal: AbortSignal.timeout(30_000) }); if (!r.ok) throw new Error(`The runtime answered ${r.status}`);
+  const file = gunzipSync(new Uint8Array(await r.arrayBuffer()), { maxOutputLength: BIG.runtime.bytes }); if (print(file) !== BIG.runtime.sha256) throw new Error("The runtime is damaged");
+  await cp(at, `${home}/onnxruntime-node`, { recursive: true }); await cp(at.replace(/onnxruntime-node([\\/])$/, "onnxruntime-common$1"), `${home}/onnxruntime-common`, { recursive: true });
+  await writeFile(`${home}/onnxruntime-node/${lib}`, file);
+  return require(`${home}/onnxruntime-node`);
+}
 export async function load(): Promise<Run> {
-  const file = await fetchModel();
-  if (createHash("sha256").update(file).digest("hex") !== BIG.sha256) throw new Error("The model is damaged");
-  // @ts-ignore: only there at run time (pack.sh)
-  const ort = await import("onnxruntime-node").then((m) => m.default ?? m);
+  const [file, ort] = await Promise.all([fetchModel(), runtime()]);
+  if (print(file) !== BIG.sha256) throw new Error("The model is damaged");
   const s = await ort.InferenceSession.create(file, { intraOpNumThreads: 2, enableCpuMemArena: false, enableMemPattern: false });
   // One at a time: two at once would only make both slower.
   let last: Promise<unknown> = Promise.resolve();
