@@ -68,7 +68,7 @@ object TextFeatures {
 
     fun tokens(text: String): List<String> {
         var t = clean(text).text
-        t = URL.replace(t, " xxurl ")
+        t = URL.replace(t, " ")   // a link is judged by its own part of the engine, not by being there
         t = MONEY.replace(t, " xxmoney ")
         t = NUM.replace(t, "0")
         return TOKEN.findAll(t).map { it.value }.toList()
