@@ -86,7 +86,8 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         @Suppress("UNCHECKED_CAST") val hits = s.hits as List<Hit>
         val f = if (big == null) m.fusion else reader.fusion
         // Clear evidence, such as a request for a code or a false address, cannot be talked away by words that sound ordinary.
-        val clear = s.url >= .6 || hits.any { it.rule.weight >= 1.5 }
+        // The larger model has read few friendly strangers, so there that sign keeps its place too.
+        val clear = s.url >= .6 || hits.any { it.rule.weight >= 1.5 || (big != null && it.rule.id == "stranger_opening") }
         val parts = linkedMapOf("language" to f.language * s.logit.coerceIn(if (clear) -1.0 else -6.0, 6.0), "rules" to f.rules * min(s.ruleSum, 5.0), "link" to f.link * s.url + f.hasLink * s.hasUrl)
         val p = sigmoid(f.intercept + parts.values.sum())
         val ind = mutableListOf<Indicator>(); val cat = sortedMapOf<String, Double>()

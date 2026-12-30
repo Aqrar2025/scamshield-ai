@@ -39,7 +39,7 @@ The rules, brand list, advice, thresholds and trained model live in `shared/`. T
 
 1. **Clean.** Unicode is normalised, invisible characters are dropped and digit-for-letter swaps are undone. Every character keeps its original position, so highlights land on the user's own text.
 2. **Rules.** 55 bilingual warning signs are matched sentence by sentence. "Never share your OTP" cancels the OTP sign. A bank name alone counts for nothing.
-3. **Language model.** Logistic regression over word and character n-grams gives log-odds.
+3. **Language model.** Logistic regression over word and character n-grams gives log-odds. It does not see links, only the words around them. In the app, mmBERT can take its place (below).
 4. **Links.** Every address is parsed and inspected without opening it.
 5. **Fusion.** A calibrated logistic layer turns the three into 0 to 100. Weights cannot be negative, so each part can be shown as "this added 40".
 6. **Official links.** When every link in a message really belongs to one brand, ordinary signs in such a notice stop counting: a courier may mention a parcel, a bank may mention an account. One sign that is never ordinary, such as asking for a code, a mobile number to call, or a second hidden address keeps them all.
@@ -69,6 +69,9 @@ Only a list can produce `confirmed`. Tests enforce this on both sides.
 - **Checks** run on the phone and need nothing. The official lists, the scam guide and the practice are on the phone too.
 - **Rules** (`data/Rules.kt`): once a day, and on request, the app asks the website for `/rules/3/manifest.json`. New rules or a new model are used only when their SHA-256 matches and a few known messages still get the expected score, and only from the next start. Otherwise the app keeps what it has.
 - **Waiting line** (`data/Later.kt`): an answer to "Was this right?" or a request for a second opinion made without internet is kept on the phone and sent when there is a connection. The person chooses this for each item and can remove it on the Offline page.
+
+- **The larger language model** (`data/Strong.kt`, `engine/Pieces.kt`): a person can fetch mmBERT once (156 MB, from this repository's releases, through Android's download service, on Wi-Fi unless they allow mobile data). The app uses it only when its SHA-256 is the one built into the app, runs it with ONNX Runtime, and lets it go from memory two minutes after a check. It replaces step 3 only: rules, links and lists stay. It is not offered on phones with less than about 4 GB of memory, live protection keeps to the small model, and if it fails the small model answers.
+- **What cannot be talked away:** a sign with a weight of 1.5 or more, or a clearly false address, limits how much ordinary-sounding words can lower a score.
 
 ## Server
 
