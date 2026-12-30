@@ -1,0 +1,1 @@
+The parts of mmbert-2, for the checker on the website, and the runtime of ONNX Runtime Web (MIT licence, by Microsoft) for our server. See .github/workflows/mmbert-parts.yml on the main branch. Based on mmBERT-base (MIT licence).
