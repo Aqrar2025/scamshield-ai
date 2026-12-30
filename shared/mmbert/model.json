@@ -5,6 +5,12 @@
  "file": "https://github.com/Aqrar2025/scamshield-ai/releases/download/mmbert-2/mmbert-2.onnx",
  "part": 40000000,
  "parts": "https://raw.githubusercontent.com/Aqrar2025/scamshield-ai/model/",
+ "runtime": {
+  "version": "1.31.1",
+  "file": "https://raw.githubusercontent.com/Aqrar2025/scamshield-ai/model/onnxruntime-1.31.1-linux-arm64.gz",
+  "bytes": 25266408,
+  "sha256": "152fb7d2f4f06acc5a38627fbca3e56ba2a9b984cb060d2ac500ac272afbb9ba"
+ },
  "fusion": {
   "intercept": -1.5275,
   "language": 0.91186,
