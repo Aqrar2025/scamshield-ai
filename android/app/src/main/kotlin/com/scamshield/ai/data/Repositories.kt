@@ -76,7 +76,8 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
         // A Wi-Fi code holds a password, so it never leaves the phone.
         val onServer = s.usesServer && !forceDevice && !(type == ScanType.QR && QrAnalyzer.classify(content).kind == "wifi")
         var result = if (onServer) server { remote.analyze(s.serverUrl, type, AnalyzeRequest(content, ui, s.homeRegion)).result } else onDevice(type, content, s.homeRegion)
-        if (type == ScanType.MESSAGE && (language == "other" || otherScript(content))) result = result.copy(confidence = "low", details = result.details + ("language" to "unsupported"))
+        // The engine notices other languages by itself. This is for someone who said so, about a text it took for one it knows.
+        if (type == ScanType.MESSAGE && language == "other" && result.level == "low" && result.verdict == null) result = result.copy(score = 0, contributions = emptyMap(), details = result.details + ("verdict" to "unread"), actions = engine.d.verdicts.getValue("unread").actions)
         return keep(type, content, result, s.autoSave, if (onServer) Origin.SERVER else Origin.DEVICE)
     }
 
@@ -97,7 +98,8 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
     private suspend fun keep(type: ScanType, content: String, a: Analysis, saved: Boolean, origin: Origin) =
         Scan(UUID.randomUUID().toString(), type.api, content, a, System.currentTimeMillis(), saved, origin).also { dao.put(seal(it)); if (origin != Origin.GUARD) store.update { s -> s.counted(a.level == "high" || a.level == "critical") } }
 
-    private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)))
+    /** An unread message has no result, so there is nothing for the account to hear. */
+    private fun seal(s: Scan) = ScanEntity(s.id, s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.createdAt, s.saved, s.origin.name, crypto.seal(s.content), crypto.seal(EngineJson.encodeToString(Analysis.serializer(), s.analysis)), synced = s.analysis.verdict == "unread")
     /** Version 1 had more kinds of origin. They all map to one of today's. */
     private fun origin(v: String) = Origin.entries.firstOrNull { it.name == v } ?: if (v.startsWith("CLOUD") || v == "EDGE") Origin.SERVER else Origin.DEVICE
     private fun open(e: ScanEntity): Scan? = runCatching { Scan(e.id, e.type, crypto.open(e.content), EngineJson.decodeFromString(Analysis.serializer(), crypto.open(e.analysis)), e.createdAt, e.saved, origin(e.origin)) }.getOrNull()
@@ -114,8 +116,6 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
 
     companion object {
         const val DAY = 24 * 3600_000L
-        /** The model knows English and Malay. Mostly Chinese, Tamil or other scripts means the score deserves little trust. */
-        fun otherScript(t: String): Boolean { val letters = t.filter { it.isLetter() }; return letters.length >= 6 && letters.count { Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN } > letters.length * .4 }
         fun filter(all: List<Scan>, query: String, type: String?, level: String?) = all.filter {
             (type == null || it.type == type) && (level == null || it.analysis.level == level) && (query.isBlank() || it.content.contains(query.trim(), true))
         }
@@ -178,6 +178,8 @@ class ReportRepository @Inject constructor(private val dao: ReportDao, private v
 
     /** "Was this right?". True once the website has it. Nothing is stored on the phone, and the text that was checked is not in the request. */
     suspend fun answer(s: Scan, answer: String, site: String = BuildConfig.SITE_URL): Boolean = try {
-        api.site(site).feedback(BuildConfig.VERSION_NAME.substringBefore('-'), FeedbackRequest(s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.analysis.modelVersion, answer)); true
+        api.site(site).feedback(BuildConfig.VERSION_NAME.substringBefore('-'), reply(s, answer)); true
     } catch (_: IOException) { false } catch (_: HttpException) { false } catch (_: SerializationException) { false }
+
+    companion object { /** All that an answer holds. */ fun reply(s: Scan, answer: String) = FeedbackRequest(s.type, s.analysis.level, s.analysis.score, s.analysis.category, s.analysis.modelVersion, answer) }
 }

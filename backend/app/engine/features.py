@@ -10,6 +10,7 @@ URL_RE = re.compile(
 MONEY_RE = re.compile(r"(?:\brm|\bmyr|\$|£|€)\s?\d[\d,.]*(?:k|juta|ribu)?")
 NUM_RE = re.compile(r"\d+")
 TOKEN_RE = re.compile(r"[a-z0-9]+")
+WORD_RE = re.compile(r"[a-z\u00c0-\u024f\u1e00-\u1eff]+")
 
 
 INVISIBLE = set("\u200b\u200c\u200d\u200e\u200f\u2060\ufeff\u00ad")
@@ -34,6 +35,25 @@ def clean_map(text: str) -> tuple[str, list[tuple[int, int]]]:
     masked = URL_RE.sub(lambda m: "\x00" * len(m.group(0)), t)  # leave addresses untouched
     fold = {m.start(): LEET[m.group(0)] for m in LEET_RE.finditer(masked)}
     return ("".join(fold.get(i, c) for i, c in enumerate(t)) if fold else t), idx
+
+
+FOREIGN_SHARE, FOREIGN_LEAST, WORDS_LEAST, KNOWN_SHARE = .5, 2, 8, .13
+
+
+def is_latin(ch: str) -> bool:
+    """The letters of English, Malay and their neighbours. Written as ranges so that every copy of the engine agrees."""
+    return ord(ch) < 0x250 or 0x1E00 <= ord(ch) < 0x1F00
+
+
+def unreadable(text: str, common: frozenset) -> bool:
+    """True for a text mostly in a language the model never learned: another alphabet, or hardly one everyday English or Malay word."""
+    t = URL_RE.sub(" ", clean_map(text)[0])
+    letters = [c for c in t if unicodedata.category(c)[0] == "L"]
+    other = sum(not is_latin(c) for c in letters)
+    if other >= FOREIGN_LEAST and other >= FOREIGN_SHARE * len(letters):
+        return True
+    words = [w for w in dict.fromkeys(WORD_RE.findall(t)) if len(w) > 1]
+    return len(words) >= WORDS_LEAST and sum(w in common for w in words) < KNOWN_SHARE * len(words)
 
 
 def tokens(text: str) -> list[str]:

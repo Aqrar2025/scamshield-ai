@@ -48,10 +48,10 @@ fun BatchScreen(onBack: () -> Unit, onResult: (String) -> Unit, vm: BatchViewMod
         Soft(stringResource(if (risky == 0) R.string.basis_low else R.string.batch_hint), Modifier.padding(top = 6.dp, bottom = 14.dp))
         l.sortedByDescending { it.analysis.score }.forEach { s ->
             Panel(Modifier.padding(bottom = 10.dp).testTag("batch_row"), padding = 14.dp, onClick = { onResult(s.id) }) { Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${s.analysis.score}", Modifier.widthIn(min = 48.dp), color = shield.level(s.analysis.level), style = MaterialTheme.typography.headlineMedium)
+                if (s.analysis.verdict != null) Icon(Icons.Rounded.QuestionMark, null, Modifier.widthIn(min = 48.dp).size(28.dp), shield.cyan) else Text("${s.analysis.score}", Modifier.widthIn(min = 48.dp), color = shield.level(s.analysis.level), style = MaterialTheme.typography.headlineMedium)
                 Column(Modifier.weight(1f).padding(start = 10.dp)) {
                     Text(s.analysis.details["display"] ?: s.content, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Text(listOfNotNull(d.levels[s.analysis.level]?.show(), d.countries[s.analysis.details["region"]]?.show(), s.analysis.indicators.firstOrNull { it.status == "confirmed" || it.status == "suspicion" }?.title?.show()).joinToString(". "), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+                    Text(listOfNotNull(s.outcome(vm.engine)?.show(), d.countries[s.analysis.details["region"]]?.show(), s.analysis.indicators.firstOrNull { it.status == "confirmed" || it.status == "suspicion" }?.title?.show()).joinToString(". "), color = shield.soft, style = MaterialTheme.typography.bodySmall)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft)
             } }

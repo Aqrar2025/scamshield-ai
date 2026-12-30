@@ -1,0 +1,192 @@
+[
+ {
+  "id": "officer",
+  "name": {
+   "en": "The fake officer",
+   "ms": "Pegawai palsu"
+  },
+  "says": {
+   "en": "This is Sergeant Azman from Bukit Aman. Your IC is linked to a money laundering case. Do not tell anyone.",
+   "ms": "Ini Sarjan Azman dari Bukit Aman. IC anda terlibat dalam kes pengubahan wang haram. Jangan beritahu sesiapa."
+  },
+  "how": {
+   "en": "Someone calls as the police, the court, customs or LHDN. They frighten you, keep you on the phone for hours and ask you to move your savings to a “safe” account.",
+   "ms": "Seseorang menghubungi anda sebagai polis, mahkamah, kastam atau LHDN. Mereka menakutkan anda, mengekalkan panggilan berjam-jam dan meminta anda memindahkan simpanan ke akaun “selamat”."
+  },
+  "act": {
+   "en": "Hang up. Find the office’s number yourself and call it. No agency keeps money for you.",
+   "ms": "Letak telefon. Cari sendiri nombor pejabat itu, kemudian hubungi mereka. Tiada agensi yang menyimpan wang untuk anda."
+  }
+ },
+ {
+  "id": "code",
+  "name": {
+   "en": "The code favour",
+   "ms": "Minta tolong kod"
+  },
+  "says": {
+   "en": "Hi, I sent a 6 digit code to your number by mistake. Can you pass it to me?",
+   "ms": "Hai, saya tersilap hantar kod 6 digit ke nombor awak. Boleh bagi pada saya?"
+  },
+  "how": {
+   "en": "The message seems to come from a friend. The code opens your own WhatsApp or bank, and your account is then used to cheat your friends.",
+   "ms": "Mesej itu kelihatan seperti datang daripada kawan. Kod itu membuka WhatsApp atau bank anda sendiri, dan akaun anda kemudian digunakan untuk menipu kawan-kawan anda."
+  },
+  "act": {
+   "en": "Never pass on a code, for any reason. Turn on two-step verification in WhatsApp.",
+   "ms": "Jangan beri kod kepada sesiapa, walau apa pun sebabnya. Hidupkan pengesahan dua langkah dalam WhatsApp."
+  }
+ },
+ {
+  "id": "task",
+  "name": {
+   "en": "The easy online job",
+   "ms": "Kerja online yang mudah"
+  },
+  "says": {
+   "en": "Like three videos and earn RM15 today. No experience needed.",
+   "ms": "Like tiga video dan dapat RM15 hari ini. Tidak perlu pengalaman."
+  },
+  "how": {
+   "en": "The first few ringgit are paid. Then you must put in your own money for bigger tasks, and there is always one more payment before you can take it out.",
+   "ms": "Beberapa ringgit yang pertama memang dibayar. Kemudian anda perlu memasukkan wang sendiri untuk tugasan lebih besar, dan sentiasa ada satu lagi bayaran sebelum anda boleh mengeluarkannya."
+  },
+  "act": {
+   "en": "Leave the group. A real employer never asks you to pay.",
+   "ms": "Tinggalkan kumpulan itu. Majikan sebenar tidak pernah meminta anda membayar."
+  }
+ },
+ {
+  "id": "invest",
+  "name": {
+   "en": "The sure profit",
+   "ms": "Untung yang pasti"
+  },
+  "says": {
+   "en": "Put in RM1,000 and get RM8,000 in three days. Many members have been paid.",
+   "ms": "Masukkan RM1,000 dan dapat RM8,000 dalam tiga hari. Ramai ahli sudah dibayar."
+  },
+  "how": {
+   "en": "Famous faces and happy members fill the group. The videos are often made with AI and the members are actors. The profit is only a number on a page.",
+   "ms": "Wajah terkenal dan ahli yang gembira memenuhi kumpulan itu. Videonya sering dibuat dengan AI dan ahli-ahlinya berlakon. Keuntungan itu hanyalah nombor di laman web."
+  },
+  "act": {
+   "en": "Look the name up on the Securities Commission’s Investor Alert List before you pay anything.",
+   "ms": "Semak namanya dalam Senarai Amaran Pelabur Suruhanjaya Sekuriti sebelum membayar apa-apa."
+  }
+ },
+ {
+  "id": "parcel",
+  "name": {
+   "en": "The small delivery fee",
+   "ms": "Bayaran penghantaran yang kecil"
+  },
+  "says": {
+   "en": "Your parcel is held. Pay RM1.99 within 12 hours at the link.",
+   "ms": "Bungkusan anda ditahan. Bayar RM1.99 dalam 12 jam di pautan ini."
+  },
+  "how": {
+   "en": "The page looks like Pos Malaysia or a courier. The small amount is only there so that you type in your card and the code from your bank.",
+   "ms": "Laman itu kelihatan seperti Pos Malaysia atau syarikat kurier. Jumlah yang kecil itu hanya supaya anda menaip butiran kad dan kod daripada bank."
+  },
+  "act": {
+   "en": "Do not use the link. Type your tracking number into the courier’s own app.",
+   "ms": "Jangan gunakan pautan itu. Taip nombor penjejakan anda dalam aplikasi rasmi kurier."
+  }
+ },
+ {
+  "id": "apk",
+  "name": {
+   "en": "The invitation that is an app",
+   "ms": "Jemputan yang sebenarnya aplikasi"
+  },
+  "says": {
+   "en": "You are invited to our wedding. Open Wedding_Card.apk",
+   "ms": "Anda dijemput ke majlis kami. Buka Kad_Kahwin.apk"
+  },
+  "how": {
+   "en": "It arrives as a wedding card, a traffic summons or a shop’s app. Once installed it reads your SMS, codes included, and empties your account.",
+   "ms": "Ia datang sebagai kad kahwin, saman trafik atau aplikasi kedai. Sebaik sahaja dipasang, ia membaca SMS anda termasuk kod, dan mengosongkan akaun anda."
+  },
+  "act": {
+   "en": "Never open a file that ends in .apk from a chat. If you did, switch on flight mode and call your bank from another phone.",
+   "ms": "Jangan buka fail yang berakhir dengan .apk daripada sembang. Jika sudah, hidupkan mod penerbangan dan hubungi bank anda menggunakan telefon lain."
+  }
+ },
+ {
+  "id": "family",
+  "name": {
+   "en": "“Mum, this is my new number”",
+   "ms": "“Mak, ini nombor baru saya”"
+  },
+  "says": {
+   "en": "Mum, my phone is spoilt. Can you bank in RM800 to my friend’s account?",
+   "ms": "Mak, telefon saya rosak. Boleh bank in RM800 ke akaun kawan saya?"
+  },
+  "how": {
+   "en": "They sound like your child, your boss or an old friend, cannot talk right now, and need money sent to someone else. Voices can be copied with AI.",
+   "ms": "Mereka berbunyi seperti anak, bos atau kawan lama anda, tidak boleh bercakap sekarang, dan mahu wang dihantar kepada orang lain. Suara pun boleh ditiru dengan AI."
+  },
+  "act": {
+   "en": "Call the old number. Agree on a family password that only you know.",
+   "ms": "Hubungi nombor lama. Tetapkan kata laluan keluarga yang hanya anda sekeluarga tahu."
+  }
+ },
+ {
+  "id": "sale",
+  "name": {
+   "en": "The bargain you cannot see",
+   "ms": "Barang murah yang tidak boleh dilihat"
+  },
+  "says": {
+   "en": "Condo RM700, fully furnished. I am overseas, pay two months first.",
+   "ms": "Kondo RM700, lengkap perabot. Saya di luar negara, bayar dua bulan dahulu."
+  },
+  "how": {
+   "en": "Phones, tickets, rooms and cars at a price that is too good. The seller cannot meet you and others are always about to buy it.",
+   "ms": "Telefon, tiket, bilik dan kereta pada harga yang terlalu baik. Penjual tidak dapat berjumpa dan sentiasa ada orang lain yang hampir membelinya."
+  },
+  "act": {
+   "en": "See it before you pay, or pay inside the shop’s own checkout. Check the account number on Semak Mule.",
+   "ms": "Lihat sebelum membayar, atau bayar melalui pembayaran rasmi platform itu. Semak nombor akaun di Semak Mule."
+  }
+ },
+ {
+  "id": "love",
+  "name": {
+   "en": "The love that needs money",
+   "ms": "Cinta yang memerlukan wang"
+  },
+  "says": {
+   "en": "I sent you a gift from London. Customs will call you, please pay them for me.",
+   "ms": "Saya hantar hadiah dari London. Kastam akan telefon, tolong bayarkan untuk saya."
+  },
+  "how": {
+   "en": "Weeks of sweet messages from someone you have never met. Then comes a parcel, a hospital bill, a ticket or a way to trade together.",
+   "ms": "Berminggu-minggu mesej manis daripada seseorang yang tidak pernah anda jumpa. Kemudian muncul bungkusan, bil hospital, tiket atau cara melabur bersama."
+  },
+  "act": {
+   "en": "Ask for a video call and tell a friend about it. Do not send money to someone you have not met.",
+   "ms": "Minta panggilan video dan ceritakan kepada kawan. Jangan hantar wang kepada orang yang belum pernah anda jumpa."
+  }
+ },
+ {
+  "id": "recover",
+  "name": {
+   "en": "The helper after a scam",
+   "ms": "Pembantu selepas penipuan"
+  },
+  "says": {
+   "en": "We found the money you lost. Pay a 5% release fee to get it back.",
+   "ms": "Kami menemui wang anda yang hilang. Bayar yuran pelepasan 5% untuk mendapatkannya semula."
+  },
+  "how": {
+   "en": "Scammers sell lists of the people they cheated. The next group calls as a lawyer, a hacker or the scam centre itself.",
+   "ms": "Penipu menjual senarai orang yang pernah mereka tipu. Kumpulan seterusnya menghubungi anda sebagai peguam, penggodam atau pusat scam itu sendiri."
+  },
+  "act": {
+   "en": "Only your bank and the National Scam Response Centre on 997 can help, and neither charges a fee.",
+   "ms": "Hanya bank anda dan Pusat Respons Penipuan Kebangsaan (NSRC) di talian 997 boleh membantu, dan kedua-duanya tidak mengenakan bayaran."
+  }
+ }
+]

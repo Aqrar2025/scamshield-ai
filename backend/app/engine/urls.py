@@ -29,6 +29,7 @@ class UrlResult:
     score: int
     indicators: list = field(default_factory=list)  # (id, params)
     official: str | None = None
+    clear: bool = False  # official, and nothing in the address leads elsewhere
 
 
 def registrable(host: str) -> str:
@@ -174,13 +175,14 @@ def analyze(raw: str, domain_age_days: int | None = None) -> UrlResult:
     if domain_age_days is not None:
         k = "new_domain" if domain_age_days < 30 else "young_domain" if domain_age_days < 180 else "older_domain"
         ind.append((k, {"days": str(domain_age_days)}))
-    return finish(raw, p, ind, brand["name"] if official else None)
+    return finish(raw, p, ind, brand if official else None)
 
 
-def finish(raw, p, ind, official) -> UrlResult:
+def finish(raw, p, ind, brand) -> UrlResult:
     w = detection()["urlIndicators"]
     s = sum(w[i]["weight"] for i, _ in ind)
     score = round(100 * (1 - math.exp(-s)))
-    if official and not any(i in ("redirect_param", "userinfo", "apk_download") for i, _ in ind):
-        score = min(score, 10)
-    return UrlResult(raw, p, score, ind, official)
+    # A real address can still send people on, or serve an app that someone else put there. Only our own app comes from our own address.
+    doubt = {"redirect_param", "userinfo"} | (set() if brand and brand.get("trust") == "own" else {"apk_download"})
+    clear = bool(brand) and not any(i in doubt for i, _ in ind)
+    return UrlResult(raw, p, min(score, 10) if clear else score, ind, brand["name"] if brand else None, clear)

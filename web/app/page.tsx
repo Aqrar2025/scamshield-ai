@@ -105,8 +105,8 @@ export default function Home() {
         <table>
           <thead><tr><th scope="col"><T en="Test" ms="Ujian" /></th><th scope="col"><T en="Scams caught" ms="Penipuan dikesan" /></th><th scope="col"><T en="False alarms" ms="Amaran palsu" /></th></tr></thead>
           <tbody>
-            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="17 of 24" ms="17 / 24" /></b></td><td><b><T en="1 of 24" ms="1 / 24" /></b></td></tr>
-            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>88.7%</b></td><td><b>1.0%</b></td></tr>
+            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="19 of 24" ms="19 / 24" /></b></td><td><b><T en="2 of 24" ms="2 / 24" /></b></td></tr>
+            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>90.7%</b></td><td><b>1.2%</b></td></tr>
           </tbody>
         </table>
         <p className="fine"><T en={`Version ${about.model} with ${about.signs} written rules, without scam.ai. Real messages will differ.`} ms={`Versi ${about.model} dengan ${about.signs} peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza.`} /></p>

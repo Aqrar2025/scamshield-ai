@@ -43,21 +43,22 @@ import javax.inject.Inject
 
 val toolIcons = listOf(Icons.Rounded.Sms, Icons.Rounded.Link, Icons.Rounded.QrCodeScanner, Icons.Rounded.Phone)
 
-data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val settings: Settings = Settings(), val phone: PhoneState? = null, val notice: OwnerNotice? = null)
+data class HomeState(val recent: List<Scan> = emptyList(), val levels: Map<String, Int> = emptyMap(), val settings: Settings = Settings(), val phone: PhoneState? = null, val notice: OwnerNotice? = null, val online: Boolean = true)
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsStore, phone: PhoneCheck, private val news: News, val engine: Analyzer) : ViewModel() {
-    val state = combine(scans.history(3), scans.levels, store.settings, phone.state, news.now) { r, l, s, p, n -> HomeState(r, l, s, p, n) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
+class HomeViewModel @Inject constructor(scans: ScanRepository, store: SettingsStore, phone: PhoneCheck, private val news: News, online: Online, val engine: Analyzer) : ViewModel() {
+    val state = combine(combine(scans.history(3), scans.levels, store.settings, phone.state, news.now) { r, l, s, p, n -> HomeState(r, l, s, p, n) }, online.now) { h, o -> h.copy(online = o) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeState())
     fun close(n: OwnerNotice) = viewModelScope.launch { news.close(n) }
 }
 
 @Composable
-fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onAccount: () -> Unit, onPractice: () -> Unit, onServer: () -> Unit) {
+fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltViewModel(), onScan: (String) -> Unit, onQr: () -> Unit, onResults: (List<String>) -> Unit, onHelp: () -> Unit, onHistory: () -> Unit, onProtection: () -> Unit, onAccount: () -> Unit, onPractice: () -> Unit, onGuide: () -> Unit, onOffline: () -> Unit, onServer: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle(); val q by quick.state.collectAsStateWithLifecycle()
     LaunchedEffect(q.done) { q.done?.let { quick.opened(); quick.text(""); onResults(it) } }
     Body(Modifier.backdrop().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) { ShieldMark(32.dp); Brand(Modifier.weight(1f).padding(start = 10.dp, end = 10.dp)); AccountButton(onClick = onAccount) }
         s.notice?.let { FromUs(it) { vm.close(it) } }
+        if (!s.online) NoInternet(s.settings.usesServer, onOffline) { quick.useThisPhone() }
         QuickCheck(q, quick, onServer, samples = s.recent.isEmpty())
         Spacer(Modifier.height(12.dp))
         val tools = listOf(R.string.t_message to { onScan("message") }, R.string.t_url to { onScan("url") }, R.string.t_qr to onQr, R.string.t_phone to { onScan("phone") })
@@ -73,9 +74,22 @@ fun HomeScreen(vm: HomeViewModel = hiltViewModel(), quick: ScanViewModel = hiltV
         }
         Spacer(Modifier.height(12.dp))
         Panel(padding = 14.dp, onClick = onPractice, modifier = Modifier.testTag("practice")) { Row(verticalAlignment = Alignment.CenterVertically) { Art(R.drawable.art_robot, Modifier.size(64.dp)); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.pr_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.pr_card)) }; Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } }
+        Spacer(Modifier.height(12.dp))
+        Panel(padding = 14.dp, onClick = onGuide, modifier = Modifier.testTag("guide")) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.MenuBook, null, Modifier.size(28.dp), shield.cyan); Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.guide_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.guide_card)) }; Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) } }
         Heading(stringResource(R.string.habits))
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Row2(Icons.Rounded.Password, stringResource(R.string.habit1), stringResource(R.string.habit1b)); Row2(Icons.Rounded.PhoneCallback, stringResource(R.string.habit2), stringResource(R.string.habit2b)); Row2(Icons.Rounded.VerifiedUser, stringResource(R.string.habit3), stringResource(R.string.habit3b)) }
     }
+}
+
+/** Shown only while there is no connection. Someone who chose the server is offered this phone, never moved to it. */
+@Composable
+private fun NoInternet(server: Boolean, onMore: () -> Unit, onPhone: () -> Unit) = Panel(Modifier.padding(bottom = 14.dp).testTag("no_internet"), border = shield.caution, padding = 14.dp, onClick = onMore) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.CloudOff, null, Modifier.size(28.dp), shield.caution)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(stringResource(R.string.off_none), style = MaterialTheme.typography.titleMedium); Soft(stringResource(if (server) R.string.off_banner_server else R.string.off_banner)) }
+        Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft)
+    }
+    if (server) { Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.switch_local), onPhone, Modifier.fillMaxWidth().testTag("no_internet_phone"), Icons.Rounded.PhoneAndroid) }
 }
 
 /** A notice from the owner. Plain words only: an address in it cannot be tapped. */
@@ -138,11 +152,14 @@ private fun Tool(icon: ImageVector, label: String, modifier: Modifier, onClick: 
     Icon(icon, null, Modifier.size(28.dp), shield.cyan); Spacer(Modifier.height(8.dp)); Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+/** The words for a result: its level, or what the app says in place of a score. */
+fun Scan.outcome(e: Analyzer): com.scamshield.engine.LocalText? = analysis.verdict?.let { e.d.verdicts[it]?.title } ?: e.d.levels[analysis.level]
+
 @Composable
 fun ScanRow(s: Scan, engine: Analyzer, onClick: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick).padding(10.dp).testTag("scan_row"), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(shield.level(s.analysis.level).copy(alpha = .18f)), Alignment.Center) { Text("${s.analysis.score}", color = shield.level(s.analysis.level), style = MaterialTheme.typography.titleMedium) }
+    Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small).background(shield.level(s.analysis.level).copy(alpha = .18f)), Alignment.Center) { if (s.analysis.verdict != null) Icon(Icons.Rounded.QuestionMark, null, Modifier.size(22.dp), shield.cyan) else Text("${s.analysis.score}", color = shield.level(s.analysis.level), style = MaterialTheme.typography.titleMedium) }
     Column(Modifier.weight(1f).padding(start = 12.dp)) {
         Text(s.content.replace('\n', ' '), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-        Text("${engine.d.levels[s.analysis.level]?.show()}, ${ago(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
+        Text("${s.outcome(engine)?.show()}, ${ago(s.createdAt)}", color = shield.soft, style = MaterialTheme.typography.bodySmall)
     }
 }

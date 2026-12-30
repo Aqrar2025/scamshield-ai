@@ -25,8 +25,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <Header />
         <Notice />
         <main id="main">{children}</main>
-        <Footer address={new URL(process.env.SITE_URL ?? "http://localhost:3000").host} />
         <Statistics />
+        <Footer address={new URL(process.env.SITE_URL ?? "http://localhost:3000").host} />
         <Offline />
       </Accounts></LangProvider></body></html>
   );

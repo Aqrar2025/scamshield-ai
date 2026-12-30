@@ -71,6 +71,8 @@ class ScanViewModel @Inject constructor(private val repo: ScanRepository, privat
     /** Server down or in maintenance: switch every future check to this phone, then redo this one. */
     fun switchToLocal(type: ScanType) = viewModelScope.launch { store.update { it.copy(mode = ScanMode.DEVICE) }; run(type) }
 
+    /** Every check from now on runs here. Used from the notice about missing internet. */
+    fun useThisPhone() = viewModelScope.launch { store.update { it.copy(mode = ScanMode.DEVICE) }; _s.update { it.copy(error = null, failed = false) } }
     /** For text picked in another app. It starts by itself only when it stays on this phone. */
     fun checkNow() = viewModelScope.launch { if (!store.settings.first().usesServer) run(ScanType.MESSAGE) }
     fun run(type: ScanType, onPhone: Boolean = false) {

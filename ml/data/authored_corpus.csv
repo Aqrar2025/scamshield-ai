@@ -4582,3 +4582,1123 @@ Sila ambil bungkusan di pejabat pos. Bawa IC dan slip. Waktu pejabat sahaja.,0,m
 Sila ambil bungkusan di pejabat pos. Beri penilaian dalam aplikasi.,0,ms,none,M:parcels,train
 sila ambil bungkusan di pejabat pos. beritahu pengawal nombor unit.,0,ms,none,M:parcels,train
 "Hi, SILA AMBIL BUNGKUSAN DI PEJABAT POS. BERITAHU PENGAWAL NOMBOR UNIT. TERIMA KASIH.",0,ms,none,M:parcels,train
+"Good evening, I found your number in my old contacts but I forgot who you are. Maybe it is fate that we met like this. I hope I am not disturbing you.",1,en,romance,M:friendly_stranger,train
+"GOOD EVENING, I FOUND YOUR NUMBER IN MY OLD CONTACTS BUT I FORGOT WHO YOU ARE. WHAT DO YOU DO? I RUN A BEAUTY COMPANY IN SINGAPORE. HERE IS MY PHOTO SO YOU KNOW WHO I AM.",1,en,romance,M:friendly_stranger,train
+"good evening, i found your number in my old contacts but i forgot who you are. what do you do? i run a beauty company in singapore. i hope i am not disturbing you.",1,en,romance,M:friendly_stranger,train
+"Good evening, I found your number in my old contacts but I forgot who you are. Where are you from? I like making new friends. My uncle teaches me short term gold trading.",1,en,romance,M:friendly_stranger,train
+"Hi, hello, are you lim from the badminton group? maybe it is fate that we met like this. i hope i am not disturbing you.",1,en,romance,M:friendly_stranger,train
+"Hello, are you Siti from the badminton group? What do you do? I run a beauty company in Singapore. Nice to know you, dear.",1,en,romance,M:friendly_stranger,train
+"hello, are you aina from the badminton group? where are you from? i like making new friends.",1,en,romance,M:friendly_stranger,train
+"RM0 Hey, long time no see! Do u still remember me? Sorry to bother u, but u seem polite. Shall we be friends?",1,en,romance,M:friendly_stranger,train
+"Hey, long time no see! Do you still remember me? This is my private number, please save it.",1,en,romance,M:friendly_stranger,train
+"Hey, long time no see! Do u still remember me? What do u do? I run a beauty company in Singapore.",1,en,romance,M:friendly_stranger,train
+"Hi Lim, it's Hafiz, we met at the seminar in Penang. You sound like a kind person. Do you use Telegram? Here is my photo so you know who I am.",1,en,romance,M:friendly_stranger,train
+"Hi, are you the lady selling the horse riding lessons? This is my private number, please save it.",1,en,romance,M:friendly_stranger,train
+"RM0 Hi, are you the lady selling the horse riding lessons? Where are you from? I like making new friends.",1,en,romance,M:friendly_stranger,train
+"Hi, are you the lady selling the horse riding lessons? You sound like a kind person. Do you use Telegram?",1,en,romance,M:friendly_stranger,train
+"Hi, is this Dr Siti? I'm Farah. I am in Kuala Lumpur for business this month and know nobody here. Nice to know you, dear.",1,en,romance,M:friendly_stranger,train
+"hi, is this dr kumar? i'm hafiz. sorry to bother you, but you seem polite. shall we be friends? i hope i am not disturbing you.",1,en,romance,M:friendly_stranger,train
+"Hi, is this Dr Farah? I'm Jason. This is my private number, please save it. Nice to know you, dear.",1,en,romance,M:friendly_stranger,train
+"Hi, is this Dr Raj? I'm Siti. Where are you from? I like making new friends.",1,en,romance,M:friendly_stranger,train
+"I am in Kuala Lumpur for business this month and know nobody here. Hi, is this Dr Jason? I'm Kumar.",1,en,romance,M:friendly_stranger,train
+"Salam, I am in Kuala Lumpur for business this month and know nobody here. My uncle teaches me short term gold trading.",1,en,romance,M:friendly_stranger,train
+is this coach jason? my assistant gave me this number. i am in kuala lumpur for business this month and know nobody here.,1,en,romance,M:friendly_stranger,train
+[SMS] Is this Coach Aina? My assistant gave me this number. What do u do? I run a beauty company in Singapore.,1,en,romance,M:friendly_stranger,train
+Is this Coach Mei Ling? My assistant gave me this number. What do u do? I run a beauty company in Singapore. Here is my photo so u know who I am.,1,en,romance,M:friendly_stranger,train
+Maybe it is fate that we met like this.,1,en,romance,M:friendly_stranger,train
+"Oh, so this is not the tailor? I must have saved the wrong number. Sorry to bother you, but you seem polite. Shall we be friends?",1,en,romance,M:friendly_stranger,train
+"Oh, so this is not the tailor? I must have saved the wrong number. Sorry to bother u, but u seem polite. Shall we be friends? Nice to know u, dear.",1,en,romance,M:friendly_stranger,train
+"[SMS] Oh, so this is not the tailor? I must have saved the wrong number. This is my private number, please save it. I hope I am not disturbing you.",1,en,romance,M:friendly_stranger,train
+"SORRY TO BOTHER YOU, BUT YOU SEEM POLITE. SHALL WE BE FRIENDS? MY UNCLE TEACHES ME SHORT TERM GOLD TRADING.",1,en,romance,M:friendly_stranger,train
+Where r u from? I like making new friends. I hope I am not disturbing u.,1,en,romance,M:friendly_stranger,train
+[SMS] You sound like a kind person. Do you use Telegram? My uncle teaches me short term gold trading.,1,en,romance,M:friendly_stranger,train
+"AWAK KERJA APA? SAYA ADA SYARIKAT KECANTIKAN DI SINGAPURA. HAI, INI DR LIM KE? SAYA MEI LING.",1,ms,romance,M:friendly_stranger,train
+"Awak orang mana? Saya suka cari kawan baru. Selamat malam, saya jumpa nombor awak dalam kenalan lama tapi lupa siapa.",1,ms,romance,M:friendly_stranger,train
+"Eh, lama tak jumpa! Masih ingat saya? Awak macam orang baik. Ada guna Telegram?",1,ms,romance,M:friendly_stranger,train
+"Eh, lama tak jumpa! Masih ingat saya? Maaf mengganggu, tapi awak nampak sopan. Boleh kita berkawan? Pakcik saya ajar saya dagangan emas jangka pendek.",1,ms,romance,M:friendly_stranger,train
+"Hai Kumar, saya Siti, kita jumpa masa seminar di Pulau Pinang. Ini nombor peribadi saya, simpan ya.",1,ms,romance,M:friendly_stranger,train
+"Hai Farah, saya Hafiz, kita jumpa masa seminar di Pulau Pinang. Maaf mengganggu, tapi awak nampak sopan. Boleh kita berkawan? Ini gambar saya supaya awak kenal.",1,ms,romance,M:friendly_stranger,train
+"Hai Raj, saya Raj, kita jumpa masa seminar di Pulau Pinang. Mungkin ini jodoh kita berkenalan.",1,ms,romance,M:friendly_stranger,train
+"Hai Lim, saya Hafiz, kita jumpa masa seminar di Pulau Pinang. Saya di Kuala Lumpur bulan ini utk urusan kerja dan tak kenal sesiapa.",1,ms,romance,M:friendly_stranger,train
+"Hai, awak ke yang ajar kelas menunggang kuda? Ini nombor peribadi saya, simpan ya. Ini gambar saya supaya awak kenal.",1,ms,romance,M:friendly_stranger,train
+"Salam, Hai, ini Dr Lim ke? Saya Jason. Ini nombor peribadi saya, simpan ya.",1,ms,romance,M:friendly_stranger,train
+"HAI, INI DR RAJ KE? SAYA FARAH. MUNGKIN INI JODOH KITA BERKENALAN.",1,ms,romance,M:friendly_stranger,train
+"HELO, AWAK LIM DARI KUMPULAN BADMINTON TU? AWAK MACAM ORANG BAIK. ADA GUNA TELEGRAM?",1,ms,romance,M:friendly_stranger,train
+"Helo, awak Mei Ling dari kumpulan badminton tu? Awak macam orang baik. Ada guna Telegram? Harap saya tak mengganggu.",1,ms,romance,M:friendly_stranger,train
+"Helo, awak Lim dari kumpulan badminton tu? Maaf mengganggu, tapi awak nampak sopan. Boleh kita berkawan? Gembira kenal awak, sayang.",1,ms,romance,M:friendly_stranger,train
+"HELO, AWAK AINA DARI KUMPULAN BADMINTON TU? SAYA DI KUALA LUMPUR BULAN INI UNTUK URUSAN KERJA DAN TAK KENAL SESIAPA. GEMBIRA KENAL AWAK, SAYANG.",1,ms,romance,M:friendly_stranger,train
+INI COACH FARAH KE? PEMBANTU SAYA BAGI NOMBOR NI. AWAK KERJA APA? SAYA ADA SYARIKAT KECANTIKAN DI SINGAPURA. INI GAMBAR SAYA SUPAYA AWAK KENAL.,1,ms,romance,M:friendly_stranger,train
+"Ini Coach Farah ke? Pembantu saya bagi nombor ni. Awak orang mana? Saya suka cari kawan baru. Gembira kenal awak, sayang.",1,ms,romance,M:friendly_stranger,train
+"Hi, Ini Coach Raj ke? Pembantu saya bagi nombor ni. Awak orang mana? Saya suka cari kawan baru. Ini gambar saya supaya awak kenal.",1,ms,romance,M:friendly_stranger,train
+ini coach jason ke? pembantu saya bagi nombor ni. mungkin ini jodoh kita berkenalan.,1,ms,romance,M:friendly_stranger,train
+Ini Coach Siti ke? Pembantu saya bagi nombor ni. Saya di Kuala Lumpur bulan ini utk urusan kerja dan tak kenal sesiapa.,1,ms,romance,M:friendly_stranger,train
+[SMS] ini coach siti ke? pembantu saya bagi nombor ni. saya di kuala lumpur bulan ini untuk urusan kerja dan tak kenal sesiapa. pakcik saya ajar saya dagangan emas jangka pendek.,1,ms,romance,M:friendly_stranger,train
+"maaf mengganggu, tapi awak nampak sopan. boleh kita berkawan? hai, ini dr lim ke? saya jason.",1,ms,romance,M:friendly_stranger,train
+"Oh, jadi ini bukan tukang jahit? Saya mungkin tersalah simpan nombor. Ini nombor peribadi saya, simpan ya. Gembira kenal awak, sayang.",1,ms,romance,M:friendly_stranger,train
+"Oh, jadi ini bukan tukang jahit? Saya mungkin tersalah simpan nombor. Mungkin ini jodoh kita berkenalan.",1,ms,romance,M:friendly_stranger,train
+saya di kuala lumpur bulan ini untuk urusan kerja dan tak kenal sesiapa. harap saya tak mengganggu.,1,ms,romance,M:friendly_stranger,train
+Saya di Kuala Lumpur bulan ini untuk urusan kerja dan tak kenal sesiapa. Pakcik saya ajar saya dagangan emas jangka pendek.,1,ms,romance,M:friendly_stranger,train
+"SELAMAT MALAM, SAYA JUMPA NOMBOR AWAK DALAM KENALAN LAMA TAPI LUPA SIAPA. AWAK KERJA APA? SAYA ADA SYARIKAT KECANTIKAN DI SINGAPURA.",1,ms,romance,M:friendly_stranger,train
+"Hi, Selamat malam, saya jumpa nombor awak dalam kenalan lama tapi lupa siapa. Ini nombor peribadi saya, simpan ya.",1,ms,romance,M:friendly_stranger,train
+"Selamat malam, saya jumpa nombor awak dalam kenalan lama tapi lupa siapa. Ini nombor peribadi saya, simpan ya. Pakcik saya ajar saya dagangan emas jangka pendek.",1,ms,romance,M:friendly_stranger,train
+"Selamat malam, saya jumpa nombor awak dalam kenalan lama tapi lupa siapa. Mungkin ini jodoh kita berkenalan.",1,ms,romance,M:friendly_stranger,train
+Cash aid for this quarter is waiting under ur IC. Fill in ur bank login to receive it at wa.me/60110000000,1,en,aid_refund,M:fuel_subsidy,train
+CASH AID FOR THIS QUARTER IS WAITING UNDER YOUR IC. FILL IN YOUR BANK LOGIN TO RECEIVE IT AT WWW.LHDN-MY.ONLINE/VERIFY SHARE THIS WITH YOUR FAMILY.,1,en,aid_refund,M:fuel_subsidy,train
+Cash aid for this quarter is waiting under your IC. Key in the code we send you so the quota opens again. Late names are removed.,1,en,aid_refund,M:fuel_subsidy,train
+Cash aid for this quarter is waiting under your IC. Key in the code we send you so the quota opens again. The list closes in 30 minutes.,1,en,aid_refund,M:fuel_subsidy,train
+"Cash aid for this quarter is waiting under your IC. Send a photo of your MyKad, front and back.",1,en,aid_refund,M:fuel_subsidy,train
+"Cash aid for this quarter is waiting under your IC. Send a photo of your MyKad, front and back. The list closes in 12 hours.",1,en,aid_refund,M:fuel_subsidy,train
+fill in your bank login to receive it at http://tnb-secure.xyz/login late names are removed.,1,en,aid_refund,M:fuel_subsidy,train
+Key in the code we send u so the quota opens again.,1,en,aid_refund,M:fuel_subsidy,train
+"Hi, PAY A RM120 ACTIVATION CHARGE FIRST. YOUR HOUSEHOLD RECORD IS INCOMPLETE, SO AID WILL STOP.",1,en,aid_refund,M:fuel_subsidy,train
+"Send a photo of your MyKad, front and back. Share this with your family.",1,en,aid_refund,M:fuel_subsidy,train
+"Send a photo of your MyKad, front and back. Your digital ID has not been activated.",1,en,aid_refund,M:fuel_subsidy,train
+Your MyKad is not registered for the new fuel price. Fill in your bank login to receive it at http://secure-secure.xyz/login,1,en,aid_refund,M:fuel_subsidy,train
+YOUR MYKAD IS NOT REGISTERED FOR THE NEW FUEL PRICE. FILL IN YOUR BANK LOGIN TO RECEIVE IT AT BIT.LY/3D38NW SHARE THIS WITH YOUR FAMILY.,1,en,aid_refund,M:fuel_subsidy,train
+Your MyKad is not registered for the new fuel price. Key in the code we send you so the quota opens again. Late names are removed.,1,en,aid_refund,M:fuel_subsidy,train
+Your MyKad is not registered for the new fuel price. Register your card at http://bantuan-secure.xyz/login,1,en,aid_refund,M:fuel_subsidy,train
+Your MyKad is not registered for the new fuel price. Register your card at http://shopee-secure.xyz/login Share this with your family.,1,en,aid_refund,M:fuel_subsidy,train
+"Your MyKad is not registered for the new fuel price. Send a photo of your MyKad, front and back.",1,en,aid_refund,M:fuel_subsidy,train
+"Your MyKad is not registered for the new fuel price. Send a photo of ur MyKad, front and back. The list closes in 30 minutes.",1,en,aid_refund,M:fuel_subsidy,train
+Your digital ID has not been activated. Pay a RM500 activation charge first.,1,en,aid_refund,M:fuel_subsidy,train
+"Your digital ID has not been activated. Send a photo of your MyKad, front and back.",1,en,aid_refund,M:fuel_subsidy,train
+"your household record is incomplete, so aid will stop. fill in your bank login to receive it at http://rfg69.icu/v",1,en,aid_refund,M:fuel_subsidy,train
+"Your household record is incomplete, so aid will stop. Key in the code we send you so the quota opens again. Late names are removed.",1,en,aid_refund,M:fuel_subsidy,train
+"YOUR HOUSEHOLD RECORD IS INCOMPLETE, SO AID WILL STOP. KEY IN THE CODE WE SEND YOU SO THE QUOTA OPENS AGAIN. THE LIST CLOSES IN 2 HOURS.",1,en,aid_refund,M:fuel_subsidy,train
+"YOUR HOUSEHOLD RECORD IS INCOMPLETE, SO AID WILL STOP. PAY A RM499 ACTIVATION CHARGE FIRST.",1,en,aid_refund,M:fuel_subsidy,train
+"your household record is incomplete, so aid will stop. pay a rm1,200 activation charge first. share this with your family.",1,en,aid_refund,M:fuel_subsidy,train
+"Salam, Your household record is incomplete, so aid will stop. Register your card at http://rewards-secure.xyz/login Share this with your family.",1,en,aid_refund,M:fuel_subsidy,train
+Your petrol subsidy quota has been frozen. Fill in your bank login to receive it at bit.ly/3zzj9c,1,en,aid_refund,M:fuel_subsidy,train
+RM0 Your petrol subsidy quota has been frozen. Key in the code we send you so the quota opens again.,1,en,aid_refund,M:fuel_subsidy,train
+Your petrol subsidy quota has been frozen. Pay a RM500 activation charge first.,1,en,aid_refund,M:fuel_subsidy,train
+Your petrol subsidy quota has been frozen. Pay a RM680 activation charge first. Late names r removed.,1,en,aid_refund,M:fuel_subsidy,train
+[SMS] bantuan tunai suku ini menunggu atas nama ic anda. hantar gambar mykad depan dan belakang.,1,ms,aid_refund,M:fuel_subsidy,train
+"Hi, BANTUAN TUNAI SUKU INI MENUNGGU ATAS NAMA IC ANDA. MASUKKAN KOD YANG KAMI HANTAR SUPAYA KUOTA DIBUKA SEMULA.",1,ms,aid_refund,M:fuel_subsidy,train
+bayar caj pengaktifan rm120 dahulu. kongsi dengan keluarga anda.,1,ms,aid_refund,M:fuel_subsidy,train
+Daftarkan kad anda di www.lhdn-my.online/verify Kongsi dengan keluarga anda.,1,ms,aid_refund,M:fuel_subsidy,train
+Daftarkan kad anda di http://portal-gov.vip/tuntut MyKad anda belum didaftarkan untuk harga petrol baharu.,1,ms,aid_refund,M:fuel_subsidy,train
+Daftarkan kad anda di bit.ly/34xtvc Nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+ID digital anda belum diaktifkan. Bayar caj pengaktifan RM120 dahulu.,1,ms,aid_refund,M:fuel_subsidy,train
+ID digital anda belum diaktifkan. Daftarkan kad anda di https://tinyurl.com/rc9ka,1,ms,aid_refund,M:fuel_subsidy,train
+id digital anda belum diaktifkan. daftarkan kad anda di wa.me/60110000000 nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+ID DIGITAL ANDA BELUM DIAKTIFKAN. DAFTARKAN KAD ANDA DI HTTPS://SECURE.MY-CLAIM.TOP SENARAI DITUTUP DALAM 24 JAM.,1,ms,aid_refund,M:fuel_subsidy,train
+ID digital anda belum diaktifkan. Hantar gambar MyKad depan dan belakang.,1,ms,aid_refund,M:fuel_subsidy,train
+id digital anda belum diaktifkan. isi log masuk bank untuk menerimanya di http://shopee-secure.xyz/login nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+ID digital anda belum diaktifkan. Isi log masuk bank untuk menerimanya di https://poslaju.my-claim.top Senarai ditutup dalam 30 minit.,1,ms,aid_refund,M:fuel_subsidy,train
+ID digital anda belum diaktifkan. Masukkan kod yang kami hantar supaya kuota dibuka semula.,1,ms,aid_refund,M:fuel_subsidy,train
+id digital anda belum diaktifkan. masukkan kod yang kami hantar supaya kuota dibuka semula. nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+Isi log masuk bank untuk menerimanya di http://portal-gov.vip/tuntut Nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol anda telah dibekukan. Bayar caj pengaktifan RM39.90 dahulu.,1,ms,aid_refund,M:fuel_subsidy,train
+"Salam, KUOTA SUBSIDI PETROL ANDA TELAH DIBEKUKAN. BAYAR CAJ PENGAKTIFAN RM500 DAHULU. NAMA YANG LEWAT AKAN DIBUANG.",1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol anda telah dibekukan. Daftarkan kad anda di https://maybank.my-claim.top,1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol awak telah dibekukan. Hantar gambar MyKad depan dan belakang. Kongsi dgn keluarga awak.,1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol anda telah dibekukan. Hantar gambar MyKad depan dan belakang. Nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+RM0 Kuota subsidi petrol anda telah dibekukan. Isi log masuk bank untuk menerimanya di https://tinyurl.com/xryd7,1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol anda telah dibekukan. Isi log masuk bank untuk menerimanya di wa.me/60110000000 Senarai ditutup dalam 24 jam.,1,ms,aid_refund,M:fuel_subsidy,train
+Kuota subsidi petrol anda telah dibekukan. Masukkan kod yang kami hantar supaya kuota dibuka semula. Kongsi dengan keluarga anda.,1,ms,aid_refund,M:fuel_subsidy,train
+MYKAD ANDA BELUM DIDAFTARKAN UNTUK HARGA PETROL BAHARU. MASUKKAN KOD YANG KAMI HANTAR SUPAYA KUOTA DIBUKA SEMULA.,1,ms,aid_refund,M:fuel_subsidy,train
+MyKad anda belum didaftarkan untuk harga petrol baharu. Masukkan kod yang kami hantar supaya kuota dibuka semula. Nama yang lewat akan dibuang.,1,ms,aid_refund,M:fuel_subsidy,train
+"Hi, Rekod isi rumah anda tidak lengkap, jadi bantuan akan dihentikan. Bayar caj pengaktifan RM250 dahulu.",1,ms,aid_refund,M:fuel_subsidy,train
+"Hi, rekod isi rumah anda tidak lengkap, jadi bantuan akan dihentikan. isi log masuk bank untuk menerimanya di https://tinyurl.com/rzrhp",1,ms,aid_refund,M:fuel_subsidy,train
+"[SMS] Rekod isi rumah awak tak lengkap, jadi bantuan akan dihentikan. Isi log masuk bank utk menerimanya di https://rewards.my-claim.top Nama yg lewat akan dibuang.",1,ms,aid_refund,M:fuel_subsidy,train
+"Rekod isi rumah anda tidak lengkap, jadi bantuan akan dihentikan. Masukkan kod yang kami hantar supaya kuota dibuka semula.",1,ms,aid_refund,M:fuel_subsidy,train
+"RM0 Aircond cleaning promotion RM120 for three units. Order through the app I am sending here, not from the store.",1,en,malware,M:home_service_app,train
+"Aircond cleaning promotion RM39.90 for three units. Order through the app I am sending here, not from the store. My staff will guide u step by step.",1,en,malware,M:home_service_app,train
+Aircond cleaning promotion RM500 for three units. Pay the RM88 deposit inside the app with your online banking. My staff will guide you step by step.,1,en,malware,M:home_service_app,train
+"Aircond cleaning promotion RM1,200 for three units. To book, download our booking file and allow SMS so you get the confirmation.",1,en,malware,M:home_service_app,train
+"aircond cleaning promotion rm50 for three units. to book, download our booking file and allow sms so you get the confirmation. only ten slots.",1,en,malware,M:home_service_app,train
+"Durian buffet booking is open. If your phone shows a warning, just press install anyway.",1,en,malware,M:home_service_app,train
+Durian buffet booking is open. Open the attached file and press install.,1,en,malware,M:home_service_app,train
+"Durian buffet booking is open. Order through the app I am sending here, not from the store. My staff will guide you step by step.",1,en,malware,M:home_service_app,train
+durian buffet booking is open. pay the rm680 deposit inside the app with your online banking.,1,en,malware,M:home_service_app,train
+"Durian buffet booking is open. To book, download our booking file and allow SMS so you get the confirmation.",1,en,malware,M:home_service_app,train
+"Durian buffet booking is open. To book, download our booking file and allow SMS so you get the confirmation. My staff will guide you step by step.",1,en,malware,M:home_service_app,train
+"fresh seafood straight from the jetty, today only. if your phone shows a warning, just press install anyway. my staff will guide you step by step.",1,en,malware,M:home_service_app,train
+"fresh seafood straight from the jetty, today only. order through the app i am sending here, not from the store.",1,en,malware,M:home_service_app,train
+"Fresh seafood straight from the jetty, today only. Order through the app I am sending here, not from the store. Only ten slots.",1,en,malware,M:home_service_app,train
+"fresh seafood straight from the jetty, today only. to book, download our booking file and allow sms so you get the confirmation. my staff will guide you step by step.",1,en,malware,M:home_service_app,train
+"Fresh seafood straight from the jetty, today only. To book, download our booking file and allow SMS so you get the confirmation. Only ten slots.",1,en,malware,M:home_service_app,train
+"RM0 HOUSE CLEANING BY TRAINED MAIDS, FIRST VISIT RM499. IF YOUR PHONE SHOWS A WARNING, JUST PRESS INSTALL ANYWAY.",1,en,malware,M:home_service_app,train
+"House cleaning by trained maids, first visit RM1,200. If ur phone shows a warning, just press install anyway. My staff will guide u step by step.",1,en,malware,M:home_service_app,train
+"[SMS] House cleaning by trained maids, first visit RM120. Open the attached file and press install.",1,en,malware,M:home_service_app,train
+"House cleaning by trained maids, first visit RM499. Order through the app I am sending here, not from the store.",1,en,malware,M:home_service_app,train
+"House cleaning by trained maids, first visit RM680. Order through the app I am sending here, not from the store. My staff will guide you step by step.",1,en,malware,M:home_service_app,train
+"Hi, House cleaning by trained maids, first visit RM88. To book, download our booking file and allow SMS so u get the confirmation.",1,en,malware,M:home_service_app,train
+open the attached file and press install. my staff will guide you step by step.,1,en,malware,M:home_service_app,train
+"Order through the app I am sending here, not from the store.",1,en,malware,M:home_service_app,train
+"Order through the app I am sending here, not from the store. Our wedding card is ready, please see the details.",1,en,malware,M:home_service_app,train
+"OUR WEDDING CARD IS READY, PLEASE SEE THE DETAILS. IF YOUR PHONE SHOWS A WARNING, JUST PRESS INSTALL ANYWAY.",1,en,malware,M:home_service_app,train
+"Our wedding card is ready, pls see the details. If ur phone shows a warning, just press install anyway. Only ten slots.",1,en,malware,M:home_service_app,train
+Pay the RM250 deposit inside the app with your online banking.,1,en,malware,M:home_service_app,train
+"[SMS] to book, download our booking file and allow sms so you get the confirmation. my staff will guide you step by step.",1,en,malware,M:home_service_app,train
+"[SMS] To book, download our booking file and allow SMS so you get the confirmation. Only ten slots.",1,en,malware,M:home_service_app,train
+"[SMS] Buka fail yang dilampirkan dan tekan pasang. Makanan laut segar terus dari jeti, hari ini sahaja.",1,ms,malware,M:home_service_app,train
+Buka fail yg dilampirkan dan tekan pasang. Staf saya akan bimbing satu persatu.,1,ms,malware,M:home_service_app,train
+"Kad kahwin kami dah siap, sila lihat butirannya. Bayar deposit RM88 dalam aplikasi itu guna perbankan online.",1,ms,malware,M:home_service_app,train
+"KAD KAHWIN KAMI DAH SIAP, SILA LIHAT BUTIRANNYA. KALAU TELEFON KELUAR AMARAN, TEKAN SAHAJA PASANG JUGA.",1,ms,malware,M:home_service_app,train
+"khidmat kemas rumah oleh pembantu terlatih, lawatan pertama rm120. bayar deposit rm1,200 dalam aplikasi itu guna perbankan online. staf saya akan bimbing satu persatu.",1,ms,malware,M:home_service_app,train
+"Khidmat kemas rumah oleh pembantu terlatih, lawatan pertama RM500. Kalau telefon keluar amaran, tekan je pasang juga.",1,ms,malware,M:home_service_app,train
+"Khidmat kemas rumah oleh pembantu terlatih, lawatan pertama RM50. Pesan melalui aplikasi yang saya hantar di sini, bukan dari gedung aplikasi.",1,ms,malware,M:home_service_app,train
+"[SMS] Khidmat kemas rumah oleh pembantu terlatih, lawatan pertama RM50. Untuk tempah, muat turun fail tempahan kami dan benarkan SMS supaya dapat pengesahan.",1,ms,malware,M:home_service_app,train
+"KHIDMAT KEMAS RUMAH OLEH PEMBANTU TERLATIH, LAWATAN PERTAMA RM120. UNTUK TEMPAH, MUAT TURUN FAIL TEMPAHAN KAMI DAN BENARKAN SMS SUPAYA DAPAT PENGESAHAN. TINGGAL SEPULUH SLOT.",1,ms,malware,M:home_service_app,train
+"Makanan laut segar terus dari jeti, hari ini sahaja. Buka fail yang dilampirkan dan tekan pasang. Staf saya akan bimbing satu persatu.",1,ms,malware,M:home_service_app,train
+"Makanan laut segar terus dari jeti, hari ini sahaja. Buka fail yang dilampirkan dan tekan pasang. Tinggal sepuluh slot.",1,ms,malware,M:home_service_app,train
+"Makanan laut segar terus dari jeti, hari ini sahaja. Kalau telefon keluar amaran, tekan sahaja pasang juga. Staf saya akan bimbing satu persatu.",1,ms,malware,M:home_service_app,train
+"[SMS] Makanan laut segar terus dari jeti, hari ini sahaja. Pesan melalui aplikasi yang saya hantar di sini, bukan dari gedung aplikasi. Staf saya akan bimbing satu persatu.",1,ms,malware,M:home_service_app,train
+"Makanan laut segar terus dari jeti, hari ini sahaja. Untuk tempah, muat turun fail tempahan kami dan benarkan SMS supaya dapat pengesahan. Staf saya akan bimbing satu persatu.",1,ms,malware,M:home_service_app,train
+"makanan laut segar terus dari jeti, hari ini sahaja. untuk tempah, muat turun fail tempahan kami dan benarkan sms supaya dapat pengesahan. tinggal sepuluh slot.",1,ms,malware,M:home_service_app,train
+Promosi cuci aircond RM499 untuk tiga unit. Bayar deposit RM250 dalam aplikasi itu guna perbankan online.,1,ms,malware,M:home_service_app,train
+Promosi cuci aircond RM39.90 untuk tiga unit. Buka fail yang dilampirkan dan tekan pasang.,1,ms,malware,M:home_service_app,train
+Promosi cuci aircond RM500 untuk tiga unit. Buka fail yang dilampirkan dan tekan pasang. Staf saya akan bimbing satu persatu.,1,ms,malware,M:home_service_app,train
+Promosi cuci aircond RM300 utk tiga unit. Buka fail yg dilampirkan dan tekan pasang. Tinggal sepuluh slot.,1,ms,malware,M:home_service_app,train
+"Salam, Promosi cuci aircond RM120 untuk tiga unit. Kalau telefon keluar amaran, tekan sahaja pasang juga. Tinggal sepuluh slot.",1,ms,malware,M:home_service_app,train
+Tempahan bufet durian dibuka. Bayar deposit RM120 dalam aplikasi itu guna perbankan online.,1,ms,malware,M:home_service_app,train
+Tempahan bufet durian dibuka. Bayar deposit RM500 dalam aplikasi itu guna perbankan online. Staf saya akan bimbing satu persatu.,1,ms,malware,M:home_service_app,train
+tempahan bufet durian dibuka. bayar deposit rm120 dalam aplikasi itu guna perbankan online. tinggal sepuluh slot.,1,ms,malware,M:home_service_app,train
+Tempahan bufet durian dibuka. Buka fail yang dilampirkan dan tekan pasang.,1,ms,malware,M:home_service_app,train
+Tempahan bufet durian dibuka. Buka fail yg dilampirkan dan tekan pasang. Staf saya akan bimbing satu persatu.,1,ms,malware,M:home_service_app,train
+RM0 Tempahan bufet durian dibuka. Buka fail yang dilampirkan dan tekan pasang. Tinggal sepuluh slot.,1,ms,malware,M:home_service_app,train
+"tempahan bufet durian dibuka. kalau telefon keluar amaran, tekan sahaja pasang juga. tinggal sepuluh slot.",1,ms,malware,M:home_service_app,train
+"Tempahan bufet durian dibuka. Pesan melalui aplikasi yang saya hantar di sini, bukan dari gedung aplikasi.",1,ms,malware,M:home_service_app,train
+"Tempahan bufet durian dibuka. Untuk tempah, muat turun fail tempahan kami dan benarkan SMS supaya dapat pengesahan.",1,ms,malware,M:home_service_app,train
+"Untuk tempah, muat turun fail tempahan kami dan benarkan SMS supaya dapat pengesahan. Kad kahwin kami dah siap, sila lihat butirannya.",1,ms,malware,M:home_service_app,train
+"A famous businessman recommends this platform on video. Ask any member, all of them have received money.",1,en,investment,M:invest_group,train
+A famous businessman recommends this platform on video. Open an account with our assistant and put in RM39.90 to begin. Do not tell people outside the group.,1,en,investment,M:invest_group,train
+"Hi, A FAMOUS BUSINESSMAN RECOMMENDS THIS PLATFORM ON VIDEO. SEND RM10,000 TO THE COMPANY ACCOUNT TO LOCK IN YOUR SHARES.",1,en,investment,M:invest_group,train
+"ask any member, all of them have received money. a famous businessman recommends this platform on video.",1,en,investment,M:invest_group,train
+"Ask any member, all of them have received money. Do not tell people outside the group.",1,en,investment,M:invest_group,train
+"RM0 Ask any member, all of them have received money. You have been added to the VIP share group of Professor Hafiz.",1,en,investment,M:invest_group,train
+OPEN AN ACCOUNT WITH OUR ASSISTANT AND PUT IN RM300 TO BEGIN.,1,en,investment,M:invest_group,train
+Open an account with our assistant and put in RM50 to begin. Do not tell people outside the group.,1,en,investment,M:invest_group,train
+Our AI robot trades for you day and night. Open an account with our assistant and put in RM680 to begin.,1,en,investment,M:invest_group,train
+"Our AI robot trades for you day and night. Send RM5,000 to the company account to lock in your shares. The group closes at midnight.",1,en,investment,M:invest_group,train
+"RM0 Our AI robot trades for u day and night. Withdrawal is easy, only pay the tax on ur profit first.",1,en,investment,M:invest_group,train
+"Send RM28,500 to the company account to lock in your shares. Do not tell people outside the group.",1,en,investment,M:invest_group,train
+"The company is about to be listed and we have inside shares. Ask any member, all of them have received money.",1,en,investment,M:invest_group,train
+"Hi, The company is about to be listed and we have inside shares. Ask any member, all of them have received money. Capital is protected.",1,en,investment,M:invest_group,train
+"The company is about to be listed and we have inside shares. Ask any member, all of them have received money. The group closes at midnight.",1,en,investment,M:invest_group,train
+"RM0 The company is about to be listed and we have inside shares. Send RM50,000 to the company account to lock in your shares.",1,en,investment,M:invest_group,train
+"The company is about to be listed and we have inside shares. Withdrawal is easy, only pay the tax on your profit first.",1,en,investment,M:invest_group,train
+"withdrawal is easy, only pay the tax on your profit first. the group closes at midnight.",1,en,investment,M:invest_group,train
+"Yesterday's members earned RM10,000 with one signal. Ask any member, all of them have received money.",1,en,investment,M:invest_group,train
+"[SMS] YESTERDAY'S MEMBERS EARNED RM3500 WITH ONE SIGNAL. ASK ANY MEMBER, ALL OF THEM HAVE RECEIVED MONEY. THE GROUP CLOSES AT MIDNIGHT.",1,en,investment,M:invest_group,train
+"Salam, Yesterday's members earned RM8,888 with one signal. Open an account with our assistant and put in RM39.90 to begin. Do not tell people outside the group.",1,en,investment,M:invest_group,train
+"Yesterday's members earned RM2,000 with one signal. Open an account with our assistant and put in RM499 to begin. The group closes at midnight.",1,en,investment,M:invest_group,train
+"Yesterday's members earned RM2,000 with one signal. Send RM15000 to the company account to lock in your shares. Capital is protected.",1,en,investment,M:invest_group,train
+"Yesterday's members earned RM3500 with one signal. Withdrawal is easy, only pay the tax on ur profit first.",1,en,investment,M:invest_group,train
+"you have been added to the vip share group of professor aina. ask any member, all of them have received money.",1,en,investment,M:invest_group,train
+"You have been added to the VIP share group of Professor Kumar. Follow the teacher's buy signal at 9pm, everybody buys together. Capital is protected.",1,en,investment,M:invest_group,train
+You have been added to the VIP share group of Professor Hafiz. Open an account with our assistant and put in RM88 to begin.,1,en,investment,M:invest_group,train
+You have been added to the VIP share group of Professor Jason. Open an account with our assistant and put in RM300 to begin. The group closes at midnight.,1,en,investment,M:invest_group,train
+"Hi, You have been added to the VIP share group of Professor Hafiz. Withdrawal is easy, only pay the tax on ur profit first. Capital is protected.",1,en,investment,M:invest_group,train
+"YOU HAVE BEEN ADDED TO THE VIP SHARE GROUP OF PROFESSOR HAFIZ. WITHDRAWAL IS EASY, ONLY PAY THE TAX ON YOUR PROFIT FIRST. THE GROUP CLOSES AT MIDNIGHT.",1,en,investment,M:invest_group,train
+anda ditambah ke kumpulan saham vip profesor raj. buka akaun dengan pembantu kami dan masukkan rm39.90 untuk mula.,1,ms,investment,M:invest_group,train
+"Anda ditambah ke kumpulan saham VIP Profesor Kumar. Hantar RM8,888 ke akaun syarikat untuk kunci saham anda. Kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+"Anda ditambah ke kumpulan saham VIP Profesor Hafiz. Ikut isyarat beli cikgu pukul 9 malam, semua beli serentak.",1,ms,investment,M:invest_group,train
+"anda ditambah ke kumpulan saham vip profesor raj. pengeluaran mudah, cuma bayar cukai atas untung dahulu. kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+"Anda ditambah ke kumpulan saham VIP Profesor Aina. Tanya mana-mana ahli, semua dah terima duit. Kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+Hantar RM15000 ke akaun syarikat untuk kunci saham anda. Jangan beritahu orang di luar kumpulan.,1,ms,investment,M:invest_group,train
+"HANTAR RM50,000 KE AKAUN SYARIKAT UNTUK KUNCI SAHAM ANDA. MODAL DILINDUNGI.",1,ms,investment,M:invest_group,train
+"Hantar RM10,000 ke akaun syarikat utk kunci saham awak. Syarikat ini akan disenaraikan dan kami ada saham dalaman.",1,ms,investment,M:invest_group,train
+"Pengeluaran mudah, cuma bayar cukai atas untung dahulu. Modal dilindungi.",1,ms,investment,M:invest_group,train
+Robot AI kami berdagang untuk anda siang malam. Buka akaun dengan pembantu kami dan masukkan RM88 untuk mula.,1,ms,investment,M:invest_group,train
+"Robot AI kami berdagang untuk anda siang malam. Hantar RM28,500 ke akaun syarikat untuk kunci saham anda.",1,ms,investment,M:invest_group,train
+"Robot AI kami berdagang untuk anda siang malam. Hantar RM8,888 ke akaun syarikat untuk kunci saham anda. Modal dilindungi.",1,ms,investment,M:invest_group,train
+"robot ai kami berdagang untuk anda siang malam. ikut isyarat beli cikgu pukul 9 malam, semua beli serentak.",1,ms,investment,M:invest_group,train
+"Robot AI kami berdagang untuk anda siang malam. Pengeluaran mudah, cuma bayar cukai atas untung dahulu. Jangan beritahu orang di luar kumpulan.",1,ms,investment,M:invest_group,train
+"Salam, Robot AI kami berdagang untuk anda siang malam. Tanya mana-mana ahli, semua dah terima duit.",1,ms,investment,M:invest_group,train
+"Robot AI kami berdagang untuk anda siang malam. Tanya mana-mana ahli, semua dah terima duit. Kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+"Salam, Semalam ahli kami untung RM5,000 dengan satu isyarat. Buka akaun dengan pembantu kami dan masukkan RM300 untuk mula.",1,ms,investment,M:invest_group,train
+"Semalam ahli kami untung RM5,000 dengan satu isyarat. Hantar RM28,500 ke akaun syarikat untuk kunci saham anda. Kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+"Semalam ahli kami untung RM28,500 dengan satu isyarat. Hantar RM3500 ke akaun syarikat untuk kunci saham anda. Modal dilindungi.",1,ms,investment,M:invest_group,train
+"semalam ahli kami untung rm28,500 dengan satu isyarat. ikut isyarat beli cikgu pukul 9 malam, semua beli serentak.",1,ms,investment,M:invest_group,train
+"Semalam ahli kami untung RM28,500 dengan satu isyarat. Tanya mana-mana ahli, semua dah terima duit. Jangan beritahu orang di luar kumpulan.",1,ms,investment,M:invest_group,train
+Seorang usahawan terkenal mengesyorkan platform ini dalam video. Buka akaun dgn pembantu kami dan masukkan RM499 utk mula.,1,ms,investment,M:invest_group,train
+"seorang usahawan terkenal mengesyorkan platform ini dalam video. ikut isyarat beli cikgu pukul 9 malam, semua beli serentak. modal dilindungi.",1,ms,investment,M:invest_group,train
+"Seorang usahawan terkenal mengesyorkan platform ini dalam video. Pengeluaran mudah, cuma bayar cukai atas untung dahulu.",1,ms,investment,M:invest_group,train
+"SEORANG USAHAWAN TERKENAL MENGESYORKAN PLATFORM INI DALAM VIDEO. PENGELUARAN MUDAH, CUMA BAYAR CUKAI ATAS UNTUNG DAHULU. MODAL DILINDUNGI.",1,ms,investment,M:invest_group,train
+"Seorang usahawan terkenal mengesyorkan platform ini dalam video. Tanya mana-mana ahli, semua dah terima duit. Kumpulan ditutup tengah malam.",1,ms,investment,M:invest_group,train
+SYARIKAT INI AKAN DISENARAIKAN DAN KAMI ADA SAHAM DALAMAN. BUKA AKAUN DENGAN PEMBANTU KAMI DAN MASUKKAN RM500 UNTUK MULA. JANGAN BERITAHU ORANG DI LUAR KUMPULAN.,1,ms,investment,M:invest_group,train
+"Syarikat ini akan disenaraikan dan kami ada saham dalaman. Hantar RM8,888 ke akaun syarikat untuk kunci saham anda.",1,ms,investment,M:invest_group,train
+"SYARIKAT INI AKAN DISENARAIKAN DAN KAMI ADA SAHAM DALAMAN. IKUT ISYARAT BELI CIKGU PUKUL 9 MALAM, SEMUA BELI SERENTAK.",1,ms,investment,M:invest_group,train
+"syarikat ini akan disenaraikan dan kami ada saham dalaman. tanya mana-mana ahli, semua dah terima duit.",1,ms,investment,M:invest_group,train
+"Buy five gift cards and send me the codes, I will claim it back for you.",1,en,business_email,M:company_boss,train
+"Buy five gift cards and send me the codes, I will claim it back for u. Finance team, the supplier needs payment before 3pm.",1,en,business_email,M:company_boss,train
+"Buy five gift cards and send me the codes, I will claim it back for you. I am counting on you.",1,en,business_email,M:company_boss,train
+Do not mention this to anyone in the office yet.,1,en,business_email,M:company_boss,train
+"RM0 Finance team, the supplier needs payment before 3pm. Buy five gift cards and send me the codes, I will claim it back for you.",1,en,business_email,M:company_boss,train
+"Finance team, the supplier needs payment before 3pm. Do not mention this to anyone in the office yet. I am counting on u.",1,en,business_email,M:company_boss,train
+"Finance team, the supplier needs payment before 3pm. Reply with your bank login so your salary goes through.",1,en,business_email,M:company_boss,train
+"FINANCE TEAM, THE SUPPLIER NEEDS PAYMENT BEFORE 3PM. REPLY WITH YOUR BANK LOGIN SO YOUR SALARY GOES THROUGH. DO IT NOW, PLEASE.",1,en,business_email,M:company_boss,train
+"Hi, Finance team, the supplier needs payment before 3pm. Send RM8,888 to the account I give you and I will sign the papers later.",1,en,business_email,M:company_boss,train
+"Finance team, the supplier needs payment before 3pm. Send RM10,000 to the account I give you and I will sign the papers later. I am counting on you.",1,en,business_email,M:company_boss,train
+"RM0 I AM THE NEW HR MANAGER, WE ARE CHANGING THE PAYROLL BANK. BUY FIVE GIFT CARDS AND SEND ME THE CODES, I WILL CLAIM IT BACK FOR YOU. DO IT NOW, PLEASE.",1,en,business_email,M:company_boss,train
+"I am the new HR manager, we r changing the payroll bank. Do not mention this to anyone in the office yet.",1,en,business_email,M:company_boss,train
+"I am the new HR manager, we are changing the payroll bank. Do not mention this to anyone in the office yet. I am counting on you.",1,en,business_email,M:company_boss,train
+"I am the new HR manager, we r changing the payroll bank. Reply with ur bank login so ur salary goes through. I am counting on u.",1,en,business_email,M:company_boss,train
+"I am the new HR manager, we r changing the payroll bank. Send RM8,888 to the account I give u and I will sign the papers later.",1,en,business_email,M:company_boss,train
+"I am the new HR manager, we are changing the payroll bank. Send RM15000 to the account I give you and I will sign the papers later. I am counting on you.",1,en,business_email,M:company_boss,train
+"Send RM2,000 to the account I give you and I will sign the papers later. Do it now, please.",1,en,business_email,M:company_boss,train
+"Send RM15000 to the account I give you and I will sign the papers later. Your director here, this is a private project.",1,en,business_email,M:company_boss,train
+"Hi, This is ur CEO, I am in a meeting and cannot talk. Buy five gift cards and send me the codes, I will claim it back for u.",1,en,business_email,M:company_boss,train
+"This is your CEO, I am in a meeting and cannot talk. Do not mention this to anyone in the office yet.",1,en,business_email,M:company_boss,train
+"This is your CEO, I am in a meeting and cannot talk. Do not mention this to anyone in the office yet. Do it now, please.",1,en,business_email,M:company_boss,train
+"This is ur CEO, I am in a meeting and cannot talk. Reply with ur bank login so ur salary goes through.",1,en,business_email,M:company_boss,train
+"Hi, This is your CEO, I am in a meeting and cannot talk. Send RM8,888 to the account I give you and I will sign the papers later.",1,en,business_email,M:company_boss,train
+"Your director here, this is a private project. Buy five gift cards and send me the codes, I will claim it back for u. Do it now, pls.",1,en,business_email,M:company_boss,train
+"[SMS] Your director here, this is a private project. Do not mention this to anyone in the office yet.",1,en,business_email,M:company_boss,train
+"Your director here, this is a private project. Do not mention this to anyone in the office yet. I am counting on you.",1,en,business_email,M:company_boss,train
+"Your director here, this is a private project. Reply with your bank login so your salary goes through. I am counting on you.",1,en,business_email,M:company_boss,train
+"Your director here, this is a private project. Send RM2,000 to the account I give u and I will sign the papers later.",1,en,business_email,M:company_boss,train
+"[SMS] Your director here, this is a private project. Send RM8,888 to the account I give you and I will sign the papers later. Do it now, please.",1,en,business_email,M:company_boss,train
+"[SMS] Your director here, this is a private project. Send RM15000 to the account I give you and I will sign the papers later. I am counting on you.",1,en,business_email,M:company_boss,train
+Balas dengan log masuk bank supaya gaji anda masuk.,1,ms,business_email,M:company_boss,train
+Balas dgn log masuk bank supaya gaji awak masuk. Buat skrg ya.,1,ms,business_email,M:company_boss,train
+[SMS] Balas dengan log masuk bank supaya gaji anda masuk. Saya harapkan awak.,1,ms,business_email,M:company_boss,train
+"Salam, Balas dengan log masuk bank supaya gaji anda masuk. Saya pengurus HR baharu, kita akan tukar bank gaji.",1,ms,business_email,M:company_boss,train
+"BELI LIMA KAD HADIAH DAN HANTAR KODNYA, NANTI SAYA BAYAR BALIK.",1,ms,business_email,M:company_boss,train
+"Hantar RM50,000 ke akaun yg saya beri, dokumen saya tandatangan kemudian. Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang.",1,ms,business_email,M:company_boss,train
+"Ini CEO anda, saya dalam mesyuarat dan tak boleh bercakap. Balas dengan log masuk bank supaya gaji anda masuk.",1,ms,business_email,M:company_boss,train
+"Ini CEO anda, saya dalam mesyuarat dan tak boleh bercakap. Hantar RM5,000 ke akaun yang saya beri, dokumen saya tandatangan kemudian. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Ini CEO anda, saya dalam mesyuarat dan tak boleh bercakap. Jangan beritahu sesiapa di pejabat lagi.",1,ms,business_email,M:company_boss,train
+"INI CEO ANDA, SAYA DALAM MESYUARAT DAN TAK BOLEH BERCAKAP. JANGAN BERITAHU SESIAPA DI PEJABAT LAGI. BUAT SEKARANG YA.",1,ms,business_email,M:company_boss,train
+jangan beritahu sesiapa di pejabat lagi. buat sekarang ya.,1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Balas dengan log masuk bank supaya gaji anda masuk.",1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Beli lima kad hadiah dan hantar kodnya, nanti saya bayar balik.",1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Beli lima kad hadiah dan hantar kodnya, nanti saya bayar balik. Buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Hantar RM8,888 ke akaun yang saya beri, dokumen saya tandatangan kemudian. Buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Jangan beritahu sesiapa di pejabat lagi.",1,ms,business_email,M:company_boss,train
+"Pasukan kewangan, pembekal perlukan bayaran sebelum 3 petang. Jangan beritahu sesiapa di pejabat lagi. Buat skrg ya.",1,ms,business_email,M:company_boss,train
+"[SMS] Saya pengarah syarikat, ini projek sulit. Balas dengan log masuk bank supaya gaji anda masuk. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Saya pengarah syarikat, ini projek sulit. Hantar RM15000 ke akaun yg saya beri, dokumen saya tandatangan kemudian.",1,ms,business_email,M:company_boss,train
+"Saya pengarah syarikat, ini projek sulit. Hantar RM15000 ke akaun yang saya beri, dokumen saya tandatangan kemudian. Buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Saya pengarah syarikat, ini projek sulit. Hantar RM28,500 ke akaun yang saya beri, dokumen saya tandatangan kemudian. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Saya pengarah syarikat, ini projek sulit. Jangan beritahu sesiapa di pejabat lagi. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"saya pengurus hr baharu, kita akan tukar bank gaji. balas dengan log masuk bank supaya gaji anda masuk. buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Hi, Saya pengurus HR baharu, kita akan tukar bank gaji. Balas dengan log masuk bank supaya gaji anda masuk. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Saya pengurus HR baharu, kita akan tukar bank gaji. Beli lima kad hadiah dan hantar kodnya, nanti saya bayar balik. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Saya pengurus HR baharu, kita akan tukar bank gaji. Hantar RM15000 ke akaun yang saya beri, dokumen saya tandatangan kemudian.",1,ms,business_email,M:company_boss,train
+"Saya pengurus HR baharu, kita akan tukar bank gaji. Hantar RM50,000 ke akaun yang saya beri, dokumen saya tandatangan kemudian. Buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Saya pengurus HR baharu, kita akan tukar bank gaji. Jangan beritahu sesiapa di pejabat lagi.",1,ms,business_email,M:company_boss,train
+"saya pengurus hr baharu, kita akan tukar bank gaji. jangan beritahu sesiapa di pejabat lagi. buat sekarang ya.",1,ms,business_email,M:company_boss,train
+"Saya pengurus HR baharu, kita akan tukar bank gaji. Jangan beritahu sesiapa di pejabat lagi. Saya harapkan awak.",1,ms,business_email,M:company_boss,train
+"Hi, I transferred RM680 to you by mistake, please check. I will report you as a thief if it is not returned in one hour.",1,en,purchase,M:wrong_transfer,train
+"I transferred RM500 to u by mistake, pls check. If u keep it our lawyer will call u, so pay back today with interest.",1,en,purchase,M:wrong_transfer,train
+"Hi, I transferred RM499 to you by mistake, please check. If you keep it our lawyer will call you, so pay back today with interest. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"I transferred RM39.90 to you by mistake, please check. Please send it back to this other account number.",1,en,purchase,M:wrong_transfer,train
+"I transferred RM88 to you by mistake, please check. Please send it back to this other account number. Please help, it is for my mother's treatment.",1,en,purchase,M:wrong_transfer,train
+"[SMS] I transferred RM250 to you by mistake, please check. Return it to my friend's account because mine is blocked.",1,en,purchase,M:wrong_transfer,train
+I will report u as a thief if it is not returned in one hour. Here is the receipt.,1,en,purchase,M:wrong_transfer,train
+"I will report u as a thief if it is not returned in one hour. Someone put RM3500 in ur account, that is loan money.",1,en,purchase,M:wrong_transfer,train
+"I WILL REPORT YOU AS A THIEF IF IT IS NOT RETURNED IN ONE HOUR. SORRY AUNTY, MY SON SENT MONEY TO THE WRONG ACCOUNT, IT WAS YOURS.",1,en,purchase,M:wrong_transfer,train
+"Salam, If you keep it our lawyer will call you, so pay back today with interest.",1,en,purchase,M:wrong_transfer,train
+"if you keep it our lawyer will call you, so pay back today with interest. someone put rm8,888 in your account, that is loan money.",1,en,purchase,M:wrong_transfer,train
+please send it back to this other account number. here is the receipt.,1,en,purchase,M:wrong_transfer,train
+RM0 Return it to my friend's account cuz mine is blocked.,1,en,purchase,M:wrong_transfer,train
+"return it to my friend's account because mine is blocked. someone put rm28,500 in your account, that is loan money.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM8,888 in ur account, that is loan money. I will report u as a thief if it is not returned in one hour.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM15000 in your account, that is loan money. I will report you as a thief if it is not returned in one hour. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM8,888 in your account, that is loan money. I will report you as a thief if it is not returned in one hour. Please help, it is for my mother's treatment.",1,en,purchase,M:wrong_transfer,train
+"someone put rm3500 in your account, that is loan money. if you keep it our lawyer will call you, so pay back today with interest.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM3500 in your account, that is loan money. Please send it back to this other account number.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM3500 in your account, that is loan money. Please send it back to this other account number. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM2,000 in your account, that is loan money. Please send it back to this other account number. Please help, it is for my mother's treatment.",1,en,purchase,M:wrong_transfer,train
+"Someone put RM3500 in your account, that is loan money. Return it to my friend's account because mine is blocked.",1,en,purchase,M:wrong_transfer,train
+"SOMEONE PUT RM28,500 IN YOUR ACCOUNT, THAT IS LOAN MONEY. RETURN IT TO MY FRIEND'S ACCOUNT BECAUSE MINE IS BLOCKED. PLEASE HELP, IT IS FOR MY MOTHER'S TREATMENT.",1,en,purchase,M:wrong_transfer,train
+"Sorry aunty, my son sent money to the wrong account, it was yours. I will report u as a thief if it is not returned in one hour. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"Salam, Sorry aunty, my son sent money to the wrong account, it was yours. If you keep it our lawyer will call you, so pay back today with interest. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"Salam, Sorry aunty, my son sent money to the wrong account, it was yours. If you keep it our lawyer will call you, so pay back today with interest. Please help, it is for my mother's treatment.",1,en,purchase,M:wrong_transfer,train
+"Sorry aunty, my son sent money to the wrong account, it was yours. Please send it back to this other account number.",1,en,purchase,M:wrong_transfer,train
+"Sorry aunty, my son sent money to the wrong account, it was yours. Please send it back to this other account number. Here is the receipt.",1,en,purchase,M:wrong_transfer,train
+"Sorry aunty, my son sent money to the wrong account, it was yours. Please send it back to this other account number. Please help, it is for my mother's treatment.",1,en,purchase,M:wrong_transfer,train
+"Sorry aunty, my son sent money to the wrong account, it was yours. Return it to my friend's account because mine is blocked.",1,en,purchase,M:wrong_transfer,train
+"RM0 Ada orang masukkan RM10,000 dalam akaun awak, itu duit pinjaman. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dengan faedah.",1,ms,purchase,M:wrong_transfer,train
+"Ada orang masukkan RM3500 dalam akaun awak, itu duit pinjaman. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dgn faedah. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Ada orang masukkan RM3500 dalam akaun awak, itu duit pinjaman. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dgn faedah. Tolonglah, itu utk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"Ada orang masukkan RM50,000 dalam akaun awak, itu duit pinjaman. Pulangkan ke akaun kawan saya sebab akaun saya disekat.",1,ms,purchase,M:wrong_transfer,train
+"[SMS] Ada orang masukkan RM15000 dalam akaun awak, itu duit pinjaman. Pulangkan ke akaun kawan saya sebab akaun saya disekat. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Ada orang masukkan RM8,888 dalam akaun awak, itu duit pinjaman. Saya akan lapor awak pencuri jika tak dipulangkan dalam sejam.",1,ms,purchase,M:wrong_transfer,train
+"ada orang masukkan rm8,888 dalam akaun awak, itu duit pinjaman. tolong hantar balik ke nombor akaun lain ini.",1,ms,purchase,M:wrong_transfer,train
+"kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dengan faedah. saya tersalah transfer rm39.90 kepada awak, tolong semak.",1,ms,purchase,M:wrong_transfer,train
+"Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dgn faedah. Tolonglah, itu utk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dgn faedah.",1,ms,purchase,M:wrong_transfer,train
+"Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dengan faedah. Tolonglah, itu untuk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"Hi, Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Pulangkan ke akaun kawan saya sebab akaun saya disekat.",1,ms,purchase,M:wrong_transfer,train
+"Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Pulangkan ke akaun kawan saya sebab akaun saya disekat. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Saya akan lapor awak pencuri jika tak dipulangkan dalam sejam. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Maaf makcik, anak saya hantar duit ke akaun salah, akaun makcik. Tolong hantar balik ke nombor akaun lain ini. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+Pulangkan ke akaun kawan saya sebab akaun saya disekat.,1,ms,purchase,M:wrong_transfer,train
+Pulangkan ke akaun kawan saya sebab akaun saya disekat. Ini resitnya.,1,ms,purchase,M:wrong_transfer,train
+"Pulangkan ke akaun kawan saya sebab akaun saya disekat. Saya tersalah transfer RM499 kepada awak, tolong semak.",1,ms,purchase,M:wrong_transfer,train
+SAYA AKAN LAPOR AWAK PENCURI JIKA TAK DIPULANGKAN DALAM SEJAM.,1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM39.90 kepada awak, tolong semak. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dengan faedah.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM1,200 kepada awak, tolong semak. Kalau simpan, peguam kami akan hubungi, jadi bayar balik hari ini dgn faedah. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM88 kepada awak, tolong semak. Pulangkan ke akaun kawan saya sebab akaun saya disekat. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM499 kepada awak, tolong semak. Pulangkan ke akaun kawan saya sebab akaun saya disekat. Tolonglah, itu untuk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"saya tersalah transfer rm300 kepada awak, tolong semak. saya akan lapor awak pencuri jika tak dipulangkan dalam sejam.",1,ms,purchase,M:wrong_transfer,train
+"[SMS] Saya tersalah transfer RM300 kepada awak, tolong semak. Saya akan lapor awak pencuri jika tak dipulangkan dalam sejam. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Hi, Saya tersalah transfer RM120 kepada awak, tolong semak. Saya akan lapor awak pencuri jika tak dipulangkan dalam sejam. Tolonglah, itu untuk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM88 kepada awak, tolong semak. Tolong hantar balik ke nombor akaun lain ini.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM250 kepada awak, tolong semak. Tolong hantar balik ke nombor akaun lain ini. Ini resitnya.",1,ms,purchase,M:wrong_transfer,train
+"Saya tersalah transfer RM680 kepada awak, tolong semak. Tolong hantar balik ke nombor akaun lain ini. Tolonglah, itu utk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+"Tolong hantar balik ke nombor akaun lain ini. Tolonglah, itu untuk rawatan mak saya.",1,ms,purchase,M:wrong_transfer,train
+pay rm39.90 now or we message every person in your phone. last chance.,1,en,extortion,M:debt_threat,train
+pay rm499 now or we message every person in your phone. you are the guarantor for siti's loan.,1,en,extortion,M:debt_threat,train
+"settle rm5,000 or our men will visit your office. last chance.",1,en,extortion,M:debt_threat,train
+"Settle RM28,500 or our men will visit your office. Your boss will know.",1,en,extortion,M:debt_threat,train
+"RM0 Settle RM50,000 or our men will visit your office. Your loan app payment is one day late.",1,en,extortion,M:debt_threat,train
+We have your contact list and your photo. Pay RM499 now or we message every person in your phone.,1,en,extortion,M:debt_threat,train
+We have your contact list and your photo. Pay RM680 now or we message every person in your phone. Last chance.,1,en,extortion,M:debt_threat,train
+"Salam, We have your contact list and your photo. Pay RM88 now or we message every person in your phone. Your boss will know.",1,en,extortion,M:debt_threat,train
+"we have your contact list and your photo. settle rm2,000 or our men will visit your office.",1,en,extortion,M:debt_threat,train
+"Salam, we have your contact list and your photo. settle rm28,500 or our men will visit your office. last chance.",1,en,extortion,M:debt_threat,train
+"We have your contact list and your photo. Settle RM2,000 or our men will visit your office. Your boss will know.",1,en,extortion,M:debt_threat,train
+We have ur contact list and ur photo. Your picture will be posted as a cheat on Facebook tonight. Last chance.,1,en,extortion,M:debt_threat,train
+We have ur contact list and ur photo. Your picture will be posted as a cheat on Facebook tonight. Your boss will know.,1,en,extortion,M:debt_threat,train
+"you are the guarantor for lim's loan. pay rm1,200 now or we message every person in your phone.",1,en,extortion,M:debt_threat,train
+You r the guarantor for Jason's loan. Pay RM50 now or we message every person in ur phone. Last chance.,1,en,extortion,M:debt_threat,train
+"Hi, You r the guarantor for Jason's loan. Pay RM500 now or we message every person in ur phone. Your boss will know.",1,en,extortion,M:debt_threat,train
+"Salam, You are the guarantor for Kumar's loan. Settle RM15000 or our men will visit your office.",1,en,extortion,M:debt_threat,train
+"You are the guarantor for Mei Ling's loan. Settle RM8,888 or our men will visit your office. Your boss will know.",1,en,extortion,M:debt_threat,train
+You r the guarantor for Siti's loan. Your picture will be posted as a cheat on Facebook tonight.,1,en,extortion,M:debt_threat,train
+you are the guarantor for lim's loan. your picture will be posted as a cheat on facebook tonight. your boss will know.,1,en,extortion,M:debt_threat,train
+YOUR LOAN APP PAYMENT IS ONE DAY LATE. PAY RM39.90 NOW OR WE MESSAGE EVERY PERSON IN YOUR PHONE.,1,en,extortion,M:debt_threat,train
+YOUR LOAN APP PAYMENT IS ONE DAY LATE. PAY RM300 NOW OR WE MESSAGE EVERY PERSON IN YOUR PHONE. LAST CHANCE.,1,en,extortion,M:debt_threat,train
+your loan app payment is one day late. pay rm499 now or we message every person in your phone. your boss will know.,1,en,extortion,M:debt_threat,train
+"[SMS] Your loan app payment is one day late. Settle RM5,000 or our men will visit your office.",1,en,extortion,M:debt_threat,train
+"Your loan app payment is one day late. Settle RM10,000 or our men will visit your office. Last chance.",1,en,extortion,M:debt_threat,train
+Your loan app payment is one day late. Your picture will be posted as a cheat on Facebook tonight.,1,en,extortion,M:debt_threat,train
+Your loan app payment is one day late. Your picture will be posted as a cheat on Facebook tonight. Last chance.,1,en,extortion,M:debt_threat,train
+YOUR PICTURE WILL BE POSTED AS A CHEAT ON FACEBOOK TONIGHT.,1,en,extortion,M:debt_threat,train
+YOUR PICTURE WILL BE POSTED AS A CHEAT ON FACEBOOK TONIGHT. YOU ARE THE GUARANTOR FOR FARAH'S LOAN.,1,en,extortion,M:debt_threat,train
+Your picture will be posted as a cheat on Facebook tonight. Your loan app payment is one day late.,1,en,extortion,M:debt_threat,train
+"Hi, Anda penjamin untuk pinjaman Aina. Bayar RM50 sekarang atau kami mesej semua orang dalam telefon anda.",1,ms,extortion,M:debt_threat,train
+Anda penjamin untuk pinjaman Siti. Bayar RM500 sekarang atau kami mesej semua orang dalam telefon anda. Bos anda akan tahu.,1,ms,extortion,M:debt_threat,train
+Anda penjamin untuk pinjaman Ahmad. Bayar RM500 sekarang atau kami mesej semua orang dalam telefon anda. Peluang terakhir.,1,ms,extortion,M:debt_threat,train
+Anda penjamin untuk pinjaman Raj. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini.,1,ms,extortion,M:debt_threat,train
+Anda penjamin untuk pinjaman Aina. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Bos anda akan tahu.,1,ms,extortion,M:debt_threat,train
+"Hi, Anda penjamin untuk pinjaman Kumar. Selesaikan RM2,000 atau orang kami datang ke pejabat anda.",1,ms,extortion,M:debt_threat,train
+[SMS] Anda penjamin untuk pinjaman Siti. Selesaikan RM15000 atau orang kami datang ke pejabat anda. Peluang terakhir.,1,ms,extortion,M:debt_threat,train
+bayar rm120 sekarang atau kami mesej semua orang dalam telefon anda.,1,ms,extortion,M:debt_threat,train
+Bayar RM50 sekarang atau kami mesej semua orang dalam telefon anda. Bayaran aplikasi pinjaman anda lewat sehari.,1,ms,extortion,M:debt_threat,train
+BAYAR RM88 SEKARANG ATAU KAMI MESEJ SEMUA ORANG DALAM TELEFON ANDA. BOS ANDA AKAN TAHU.,1,ms,extortion,M:debt_threat,train
+BAYAR RM499 SEKARANG ATAU KAMI MESEJ SEMUA ORANG DALAM TELEFON ANDA. KAMI ADA SENARAI KENALAN DAN GAMBAR ANDA.,1,ms,extortion,M:debt_threat,train
+Bayaran aplikasi pinjaman awak lewat sehari. Gambar awak akan dipaparkan sebagai penipu di Facebook malam ini.,1,ms,extortion,M:debt_threat,train
+Bayaran aplikasi pinjaman anda lewat sehari. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Bos anda akan tahu.,1,ms,extortion,M:debt_threat,train
+"Bayaran aplikasi pinjaman anda lewat sehari. Selesaikan RM10,000 atau orang kami datang ke pejabat anda.",1,ms,extortion,M:debt_threat,train
+"Bayaran aplikasi pinjaman anda lewat sehari. Selesaikan RM28,500 atau orang kami datang ke pejabat anda. Peluang terakhir.",1,ms,extortion,M:debt_threat,train
+Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini.,1,ms,extortion,M:debt_threat,train
+"Salam, Gambar awak akan dipaparkan sebagai penipu di Facebook malam ini. Anda penjamin utk pinjaman Kumar.",1,ms,extortion,M:debt_threat,train
+Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Bos anda akan tahu.,1,ms,extortion,M:debt_threat,train
+Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Kami ada senarai kenalan dan gambar anda.,1,ms,extortion,M:debt_threat,train
+"Salam, Kami ada senarai kenalan dan gambar awak. Bayar RM120 skrg atau kami mesej semua orang dalam telefon awak.",1,ms,extortion,M:debt_threat,train
+Kami ada senarai kenalan dan gambar anda. Bayar RM88 sekarang atau kami mesej semua orang dalam telefon anda. Peluang terakhir.,1,ms,extortion,M:debt_threat,train
+Kami ada senarai kenalan dan gambar anda. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini.,1,ms,extortion,M:debt_threat,train
+[SMS] Kami ada senarai kenalan dan gambar anda. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Bos anda akan tahu.,1,ms,extortion,M:debt_threat,train
+Kami ada senarai kenalan dan gambar anda. Gambar anda akan dipaparkan sebagai penipu di Facebook malam ini. Peluang terakhir.,1,ms,extortion,M:debt_threat,train
+"Kami ada senarai kenalan dan gambar anda. Selesaikan RM5,000 atau orang kami datang ke pejabat anda.",1,ms,extortion,M:debt_threat,train
+"RM0 kami ada senarai kenalan dan gambar anda. selesaikan rm8,888 atau orang kami datang ke pejabat anda. bos anda akan tahu.",1,ms,extortion,M:debt_threat,train
+"KAMI ADA SENARAI KENALAN DAN GAMBAR ANDA. SELESAIKAN RM5,000 ATAU ORANG KAMI DATANG KE PEJABAT ANDA. PELUANG TERAKHIR.",1,ms,extortion,M:debt_threat,train
+"Selesaikan RM28,500 atau orang kami datang ke pejabat anda.",1,ms,extortion,M:debt_threat,train
+"Selesaikan RM8,888 atau orang kami datang ke pejabat anda. Bayaran aplikasi pinjaman anda lewat sehari.",1,ms,extortion,M:debt_threat,train
+"Selesaikan RM8,888 atau orang kami datang ke pejabat anda. Bos anda akan tahu.",1,ms,extortion,M:debt_threat,train
+"[SMS] Cheap flight tickets to Bali through my cousin in the airline. No refund, but you may pay in two parts if you start now.",1,en,travel,M:pilgrim_ticket,train
+Cheap flight tickets to Bali through my cousin in the airline. Pass me your passport photo and RM500 booking money. Many families have gone with us.,1,en,travel,M:pilgrim_ticket,train
+Cheap flight tickets to Bali through my cousin in the airline. Pass me your passport photo and RM250 booking money. Three seats left.,1,en,travel,M:pilgrim_ticket,train
+"Hi, Cheap flight tickets to Bali through my cousin in the airline. Pay in full today to hold your seat. Three seats left.",1,en,travel,M:pilgrim_ticket,train
+"Cheap flight tickets to Bali through my cousin in the airline. Transfer to our manager's account, the office account is being repaired.",1,en,travel,M:pilgrim_ticket,train
+"Haj without waiting, we have our own quota. Pay in full today to hold your seat.",1,en,travel,M:pilgrim_ticket,train
+"Haj without waiting, we have our own quota. Pay in full today to hold ur seat. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"HAJ WITHOUT WAITING, WE HAVE OUR OWN QUOTA. TRANSFER TO OUR MANAGER'S ACCOUNT, THE OFFICE ACCOUNT IS BEING REPAIRED.",1,en,travel,M:pilgrim_ticket,train
+"HAJ WITHOUT WAITING, WE HAVE OUR OWN QUOTA. TRANSFER TO OUR MANAGER'S ACCOUNT, THE OFFICE ACCOUNT IS BEING REPAIRED. THREE SEATS LEFT.",1,en,travel,M:pilgrim_ticket,train
+"No refund, but you may pay in two parts if you start now. Special umrah package RM8,888, flights and hotel included.",1,en,travel,M:pilgrim_ticket,train
+"No refund, but you may pay in two parts if you start now. Three seats left.",1,en,travel,M:pilgrim_ticket,train
+Pass me ur passport photo and RM50 booking money. Cheap flight tickets to Bali through my cousin in the airline.,1,en,travel,M:pilgrim_ticket,train
+"Hi, Pass me your passport photo and RM88 booking money. Haj without waiting, we have our own quota.",1,en,travel,M:pilgrim_ticket,train
+PASS ME YOUR PASSPORT PHOTO AND RM300 BOOKING MONEY. THREE SEATS LEFT.,1,en,travel,M:pilgrim_ticket,train
+"[SMS] pay in full today to hold your seat. haj without waiting, we have our own quota.",1,en,travel,M:pilgrim_ticket,train
+"PAY IN FULL TODAY TO HOLD YOUR SEAT. SPECIAL UMRAH PACKAGE RM8,888, FLIGHTS AND HOTEL INCLUDED.",1,en,travel,M:pilgrim_ticket,train
+pay in full today to hold your seat. three seats left.,1,en,travel,M:pilgrim_ticket,train
+"Special umrah package RM50,000, flights and hotel included. No refund, but you may pay in two parts if you start now.",1,en,travel,M:pilgrim_ticket,train
+"Special umrah package RM50,000, flights and hotel included. No refund, but u may pay in two parts if u start now. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"Special umrah package RM5,000, flights and hotel included. Pass me ur passport photo and RM499 booking money.",1,en,travel,M:pilgrim_ticket,train
+"SPECIAL UMRAH PACKAGE RM10,000, FLIGHTS AND HOTEL INCLUDED. TRANSFER TO OUR MANAGER'S ACCOUNT, THE OFFICE ACCOUNT IS BEING REPAIRED.",1,en,travel,M:pilgrim_ticket,train
+"Special umrah package RM50,000, flights and hotel included. Transfer to our manager's account, the office account is being repaired. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"SPECIAL UMRAH PACKAGE RM15000, FLIGHTS AND HOTEL INCLUDED. TRANSFER TO OUR MANAGER'S ACCOUNT, THE OFFICE ACCOUNT IS BEING REPAIRED. THREE SEATS LEFT.",1,en,travel,M:pilgrim_ticket,train
+"Transfer to our manager's account, the office account is being repaired. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"Transfer to our manager's account, the office account is being repaired. Villa in Langkawi, half price this school holiday.",1,en,travel,M:pilgrim_ticket,train
+"Villa in Langkawi, half price this school holiday. No refund, but u may pay in two parts if u start now. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"Villa in Langkawi, half price this school holiday. No refund, but u may pay in two parts if u start now. Three seats left.",1,en,travel,M:pilgrim_ticket,train
+"Villa in Langkawi, half price this school holiday. Pass me ur passport photo and RM499 booking money.",1,en,travel,M:pilgrim_ticket,train
+"Villa in Langkawi, half price this school holiday. Pass me your passport photo and RM39.90 booking money. Many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+"Salam, villa in langkawi, half price this school holiday. pay in full today to hold your seat. many families have gone with us.",1,en,travel,M:pilgrim_ticket,train
+bayar penuh hari ini untuk kunci tempat.,1,ms,travel,M:pilgrim_ticket,train
+bayar penuh hari ini untuk kunci tempat. ramai keluarga dah pergi dengan kami.,1,ms,travel,M:pilgrim_ticket,train
+"Bayar penuh hari ini utk kunci tempat. Vila di Langkawi, separuh harga cuti sekolah ini.",1,ms,travel,M:pilgrim_ticket,train
+BERI GAMBAR PASPORT DAN DUIT TEMPAHAN RM499. RAMAI KELUARGA DAH PERGI DENGAN KAMI.,1,ms,travel,M:pilgrim_ticket,train
+BERI GAMBAR PASPORT DAN DUIT TEMPAHAN RM500. TINGGAL TIGA TEMPAT.,1,ms,travel,M:pilgrim_ticket,train
+"haji tanpa menunggu, kami ada kuota sendiri. bayar penuh hari ini untuk kunci tempat.",1,ms,travel,M:pilgrim_ticket,train
+"Haji tanpa menunggu, kami ada kuota sendiri. Tiada bayaran balik, tapi blh bayar dua kali kalau mula skrg. Tinggal tiga tempat.",1,ms,travel,M:pilgrim_ticket,train
+"Haji tanpa menunggu, kami ada kuota sendiri. Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM2,000, termasuk tiket dan hotel. Beri gambar pasport dan duit tempahan RM500.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM8,888, termasuk tiket dan hotel. Beri gambar pasport dan duit tempahan RM250. Tinggal tiga tempat.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM15000, termasuk tiket dan hotel. Tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM10,000, termasuk tiket dan hotel. Tiada bayaran balik, tapi blh bayar dua kali kalau mula skrg. Ramai keluarga dah pergi dgn kami.",1,ms,travel,M:pilgrim_ticket,train
+"PAKEJ UMRAH ISTIMEWA RM8,888, TERMASUK TIKET DAN HOTEL. TIADA BAYARAN BALIK, TAPI BOLEH BAYAR DUA KALI KALAU MULA SEKARANG. TINGGAL TIGA TEMPAT.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM8,888, termasuk tiket dan hotel. Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki.",1,ms,travel,M:pilgrim_ticket,train
+"Pakej umrah istimewa RM15000, termasuk tiket dan hotel. Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki. Ramai keluarga dah pergi dengan kami.",1,ms,travel,M:pilgrim_ticket,train
+"Tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang. Haji tanpa menunggu, kami ada kuota sendiri.",1,ms,travel,M:pilgrim_ticket,train
+"tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang. tiket penerbangan murah ke bali melalui sepupu saya di syarikat penerbangan.",1,ms,travel,M:pilgrim_ticket,train
+Tiket penerbangan murah ke Bali melalui sepupu saya di syarikat penerbangan. Bayar penuh hari ini untuk kunci tempat.,1,ms,travel,M:pilgrim_ticket,train
+Tiket penerbangan murah ke Bali melalui sepupu saya di syarikat penerbangan. Beri gambar pasport dan duit tempahan RM680.,1,ms,travel,M:pilgrim_ticket,train
+"Tiket penerbangan murah ke Bali melalui sepupu saya di syarikat penerbangan. Tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang.",1,ms,travel,M:pilgrim_ticket,train
+"Tiket penerbangan murah ke Bali melalui sepupu saya di syarikat penerbangan. Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki.",1,ms,travel,M:pilgrim_ticket,train
+"Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki. Haji tanpa menunggu, kami ada kuota sendiri.",1,ms,travel,M:pilgrim_ticket,train
+"Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki. Ramai keluarga dah pergi dgn kami.",1,ms,travel,M:pilgrim_ticket,train
+"Salam, Vila di Langkawi, separuh harga cuti sekolah ini. Bayar penuh hari ini untuk kunci tempat. Ramai keluarga dah pergi dengan kami.",1,ms,travel,M:pilgrim_ticket,train
+"vila di langkawi, separuh harga cuti sekolah ini. beri gambar pasport dan duit tempahan rm499.",1,ms,travel,M:pilgrim_ticket,train
+"Vila di Langkawi, separuh harga cuti sekolah ini. Beri gambar pasport dan duit tempahan RM300. Ramai keluarga dah pergi dgn kami.",1,ms,travel,M:pilgrim_ticket,train
+"Salam, vila di langkawi, separuh harga cuti sekolah ini. tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang.",1,ms,travel,M:pilgrim_ticket,train
+"Vila di Langkawi, separuh harga cuti sekolah ini. Tiada bayaran balik, tapi boleh bayar dua kali kalau mula sekarang. Tinggal tiga tempat.",1,ms,travel,M:pilgrim_ticket,train
+"vila di langkawi, separuh harga cuti sekolah ini. transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki.",1,ms,travel,M:pilgrim_ticket,train
+"Vila di Langkawi, separuh harga cuti sekolah ini. Transfer ke akaun pengurus kami, akaun pejabat sedang dibaiki. Tinggal tiga tempat.",1,ms,travel,M:pilgrim_ticket,train
+bring your ic and the notice card. dhl: shipment myex00998877 has cleared customs.,0,en,none,M:real_courier,train
+Bring your IC and the notice card. Your item 630000012345 will be sent again on Friday.,0,en,none,M:real_courier,train
+CHECK THE STATUS IN OUR APP.,0,en,none,M:real_courier,train
+DHL: shipment MYEX00998877 has cleared customs. Check the status in our app. No payment is needed.,0,en,none,M:real_courier,train
+DHL: shipment MYEX00998877 has cleared customs. Our rider will call when he is downstairs. Counter hours are 8.30am to 5pm.,0,en,none,M:real_courier,train
+RM0 DHL: shipment 630000012345 has cleared customs. See the status at https://www.jtexpress.my/tracking,0,en,none,M:real_courier,train
+"Hi, DHL: shipment MYEX00998877 has cleared customs. See the status at https://www.jtexpress.my/tracking Thank you.",0,en,none,M:real_courier,train
+DHL: SHIPMENT MYEX00998877 HAS CLEARED CUSTOMS. TRACK IT AT HTTPS://WWW.POS.COM.MY,0,en,none,M:real_courier,train
+RM0 dhl: shipment myex00998877 has cleared customs. you can choose another day in the app.,0,en,none,M:real_courier,train
+RM0 DHL: shipment 630000012345 has cleared customs. You can choose another day in the app. Counter hours are 8.30am to 5pm.,0,en,none,M:real_courier,train
+J&T Express: ur parcel 630000012345 has arrived at the hub. Bring ur IC and the notice card. Counter hours r 8.30am to 5pm.,0,en,none,M:real_courier,train
+j&t express: your parcel 630000012345 has arrived at the hub. track it at https://www.pos.com.my,0,en,none,M:real_courier,train
+Our rider will call when he is downstairs. Pos Laju: parcel MYEX00998877 is out for delivery today.,0,en,none,M:real_courier,train
+POS LAJU: PARCEL 630000012345 IS OUT FOR DELIVERY TODAY. BRING YOUR IC AND THE NOTICE CARD. COUNTER HOURS ARE 8.30AM TO 5PM.,0,en,none,M:real_courier,train
+Pos Laju: parcel 630000012345 is out for delivery today. Our rider will call when he is downstairs.,0,en,none,M:real_courier,train
+Pos Laju: parcel EN000123456MY is out for delivery today. See the status at https://www.jtexpress.my/tracking Thank you.,0,en,none,M:real_courier,train
+POS LAJU: PARCEL 630000012345 IS OUT FOR DELIVERY TODAY. TRACK IT AT HTTPS://WWW.POS.COM.MY,0,en,none,M:real_courier,train
+pos laju: parcel 630000012345 is out for delivery today. you can choose another day in the app. counter hours are 8.30am to 5pm.,0,en,none,M:real_courier,train
+SEE THE STATUS AT HTTPS://WWW.JTEXPRESS.MY/TRACKING POS LAJU: PARCEL 630000012345 IS OUT FOR DELIVERY TODAY.,0,en,none,M:real_courier,train
+See the status at https://www.jtexpress.my/tracking We tried to deliver MYEX00998877 but nobody was home.,0,en,none,M:real_courier,train
+track it at https://www.pos.com.my counter hours are 8.30am to 5pm.,0,en,none,M:real_courier,train
+Track it at https://www.pos.com.my No payment is needed.,0,en,none,M:real_courier,train
+WE TRIED TO DELIVER EN000123456MY BUT NOBODY WAS HOME. BRING YOUR IC AND THE NOTICE CARD. THANK YOU.,0,en,none,M:real_courier,train
+we tried to deliver myex00998877 but nobody was home. check the status in our app. thank you.,0,en,none,M:real_courier,train
+We tried to deliver EN000123456MY but nobody was home. Our rider will call when he is downstairs.,0,en,none,M:real_courier,train
+We tried to deliver EN000123456MY but nobody was home. Track it at https://www.pos.com.my,0,en,none,M:real_courier,train
+YOU CAN CHOOSE ANOTHER DAY IN THE APP.,0,en,none,M:real_courier,train
+You can choose another day in the app. We tried to deliver 630000012345 but nobody was home.,0,en,none,M:real_courier,train
+Your item EN000123456MY will be sent again on 3 March. Check the status in our app.,0,en,none,M:real_courier,train
+YOUR ITEM 630000012345 WILL BE SENT AGAIN ON 3 MARCH. CHECK THE STATUS IN OUR APP. NO PAYMENT IS NEEDED.,0,en,none,M:real_courier,train
+"Salam, your item 630000012345 will be sent again on friday. our rider will call when he is downstairs. counter hours are 8.30am to 5pm.",0,en,none,M:real_courier,train
+Your item 630000012345 will be sent again on 12 Jan. Our rider will call when he is downstairs. No payment is needed.,0,en,none,M:real_courier,train
+Your item MYEX00998877 will be sent again on 12 Jan. See the status at https://www.jtexpress.my/tracking Thank you.,0,en,none,M:real_courier,train
+your item myex00998877 will be sent again on sunday. track it at https://www.pos.com.my,0,en,none,M:real_courier,train
+Your item EN000123456MY will be sent again on Friday. Track it at https://www.pos.com.my Thank u.,0,en,none,M:real_courier,train
+Your item 630000012345 will be sent again on Monday. You can choose another day in the app. No payment is needed.,0,en,none,M:real_courier,train
+Your parcel EN000123456MY is ready for collection at the post office. Check the status in our app.,0,en,none,M:real_courier,train
+RM0 your parcel 630000012345 is ready for collection at the post office. check the status in our app. no payment is needed.,0,en,none,M:real_courier,train
+RM0 your parcel en000123456my is ready for collection at the post office. you can choose another day in the app.,0,en,none,M:real_courier,train
+Your parcel EN000123456MY is ready for collection at the post office. You can choose another day in the app. No payment is needed.,0,en,none,M:real_courier,train
+[SMS] Barang EN000123456MY akan dihantar semula pada 3 Mac. Bawa IC dan kad notis. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+barang 630000012345 akan dihantar semula pada 28/2. jejak di https://www.pos.com.my,0,ms,none,M:real_courier,train
+Barang MYEX00998877 akan dihantar semula pada Isnin. Lihat status di https://www.jtexpress.my/tracking,0,ms,none,M:real_courier,train
+Barang EN000123456MY akan dihantar semula pada Jumaat. Lihat status di https://www.jtexpress.my/tracking Tiada bayaran diperlukan.,0,ms,none,M:real_courier,train
+Barang EN000123456MY akan dihantar semula pada Jumaat. Rider kami akan telefon apabila sampai di bawah.,0,ms,none,M:real_courier,train
+Barang EN000123456MY akan dihantar semula pada 3 Mac. Semak status dalam aplikasi kami. Tiada bayaran diperlukan.,0,ms,none,M:real_courier,train
+Bawa IC dan kad notis. Barang 630000012345 akan dihantar semula pada Ahad.,0,ms,none,M:real_courier,train
+Bawa IC dan kad notis. Kami cuba menghantar MYEX00998877 tetapi tiada orang di rumah.,0,ms,none,M:real_courier,train
+RM0 Bawa IC dan kad notis. Terima kasih.,0,ms,none,M:real_courier,train
+Bungkusan 630000012345 sedia diambil di pejabat pos. Anda blh pilih hari lain dalam aplikasi.,0,ms,none,M:real_courier,train
+bungkusan 630000012345 sedia diambil di pejabat pos. bawa ic dan kad notis. tiada bayaran diperlukan.,0,ms,none,M:real_courier,train
+"Hi, Bungkusan 630000012345 sedia diambil di pejabat pos. Jejak di https://www.pos.com.my",0,ms,none,M:real_courier,train
+Bungkusan EN000123456MY sedia diambil di pejabat pos. Jejak di https://www.pos.com.my Terima kasih.,0,ms,none,M:real_courier,train
+bungkusan 630000012345 sedia diambil di pejabat pos. lihat status di https://www.jtexpress.my/tracking,0,ms,none,M:real_courier,train
+"Hi, Bungkusan MYEX00998877 sedia diambil di pejabat pos. Rider kami akan telefon apabila sampai di bawah.",0,ms,none,M:real_courier,train
+Bungkusan 630000012345 sedia diambil di pejabat pos. Rider kami akan telefon apabila sampai di bawah. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+BUNGKUSAN EN000123456MY SEDIA DIAMBIL DI PEJABAT POS. RIDER KAMI AKAN TELEFON APABILA SAMPAI DI BAWAH. TERIMA KASIH.,0,ms,none,M:real_courier,train
+Bungkusan 630000012345 sedia diambil di pejabat pos. Rider kami akan telefon apabila sampai di bawah. Tiada bayaran diperlukan.,0,ms,none,M:real_courier,train
+DHL: kiriman 630000012345 telah lepas kastam. Bawa IC dan kad notis.,0,ms,none,M:real_courier,train
+DHL: kiriman EN000123456MY telah lepas kastam. Bawa IC dan kad notis. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+DHL: kiriman EN000123456MY telah lepas kastam. Jejak di https://www.pos.com.my Terima kasih.,0,ms,none,M:real_courier,train
+j&t express: bungkusan myex00998877 telah tiba di hab. anda boleh pilih hari lain dalam aplikasi.,0,ms,none,M:real_courier,train
+J&T Express: bungkusan MYEX00998877 telah tiba di hab. Bawa IC dan kad notis. Tiada bayaran diperlukan.,0,ms,none,M:real_courier,train
+J&T Express: bungkusan 630000012345 telah tiba di hab. Rider kami akan telefon apabila sampai di bawah. Terima kasih.,0,ms,none,M:real_courier,train
+Jejak di https://www.pos.com.my J&T Express: bungkusan 630000012345 telah tiba di hab.,0,ms,none,M:real_courier,train
+KAMI CUBA MENGHANTAR EN000123456MY TETAPI TIADA ORANG DI RUMAH. ANDA BOLEH PILIH HARI LAIN DALAM APLIKASI.,0,ms,none,M:real_courier,train
+RM0 Kami cuba menghantar EN000123456MY tetapi tiada orang di rumah. Anda blh pilih hari lain dalam aplikasi. Terima kasih.,0,ms,none,M:real_courier,train
+Kami cuba menghantar 630000012345 tetapi tiada orang di rumah. Bawa IC dan kad notis. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+Kami cuba menghantar 630000012345 tetapi tiada orang di rumah. Lihat status di https://www.jtexpress.my/tracking,0,ms,none,M:real_courier,train
+KAMI CUBA MENGHANTAR EN000123456MY TETAPI TIADA ORANG DI RUMAH. SEMAK STATUS DALAM APLIKASI KAMI.,0,ms,none,M:real_courier,train
+Lihat status di https://www.jtexpress.my/tracking J&T Express: bungkusan EN000123456MY telah tiba di hab.,0,ms,none,M:real_courier,train
+"Salam, Pos Laju: bungkusan MYEX00998877 dalam penghantaran hari ini. Anda boleh pilih hari lain dalam aplikasi.",0,ms,none,M:real_courier,train
+Pos Laju: bungkusan MYEX00998877 dalam penghantaran hari ini. Anda blh pilih hari lain dalam aplikasi. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+Pos Laju: bungkusan EN000123456MY dalam penghantaran hari ini. Jejak di https://www.pos.com.my,0,ms,none,M:real_courier,train
+pos laju: bungkusan myex00998877 dalam penghantaran hari ini. jejak di https://www.pos.com.my terima kasih.,0,ms,none,M:real_courier,train
+Pos Laju: bungkusan EN000123456MY dalam penghantaran hari ini. Lihat status di https://www.jtexpress.my/tracking Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+Pos Laju: bungkusan 630000012345 dalam penghantaran hari ini. Rider kami akan telefon apabila sampai di bawah. Terima kasih.,0,ms,none,M:real_courier,train
+Rider kami akan telefon apabila sampai di bawah. Kami cuba menghantar EN000123456MY tetapi tiada orang di rumah.,0,ms,none,M:real_courier,train
+Rider kami akan telefon apabila sampai di bawah. Kaunter dibuka 8.30 pagi hingga 5 petang.,0,ms,none,M:real_courier,train
+Semak status dalam aplikasi kami. J&T Express: bungkusan MYEX00998877 telah tiba di hab.,0,ms,none,M:real_courier,train
+Ignore this if you have already paid.,0,en,none,M:real_bill,train
+Ignore this if u have already paid. Your assessment tax notice is out.,0,en,none,M:real_bill,train
+pay at any post office or in your banking app.,0,en,none,M:real_bill,train
+Pay at any post office or in your banking app. Thank you.,0,en,none,M:real_bill,train
+Pay in the myTNB app or at https://www.mytnb.com.my Your assessment tax notice is out.,0,en,none,M:real_bill,train
+REMINDER: YOUR ROAD TAX ENDS NEXT MONTH. IGNORE THIS IF YOU HAVE ALREADY PAID.,0,en,none,M:real_bill,train
+Reminder: your road tax ends next month. Ignore this if you have already paid. We never ask for your password.,0,en,none,M:real_bill,train
+Reminder: your road tax ends next month. Pay at any post office or in your banking app. We never ask for your password.,0,en,none,M:real_bill,train
+Reminder: your road tax ends next month. Pay in the myTNB app or at https://www.mytnb.com.my,0,en,none,M:real_bill,train
+reminder: your road tax ends next month. pay in the mytnb app or at https://www.mytnb.com.my we never ask for your password.,0,en,none,M:real_bill,train
+Reminder: your road tax ends next month. Renew at the JPJ counter or in the MyJPJ app.,0,en,none,M:real_bill,train
+Reminder: ur road tax ends next month. Renew at the JPJ counter or in the MyJPJ app. Thank u.,0,en,none,M:real_bill,train
+reminder: your road tax ends next month. renew at the jpj counter or in the myjpj app. we never ask for your password.,0,en,none,M:real_bill,train
+Reminder: your road tax ends next month. View it at https://mytax.hasil.gov.my Thank you.,0,en,none,M:real_bill,train
+TNB: your bill for this month is RM300. Ignore this if you have already paid.,0,en,none,M:real_bill,train
+TNB: ur bill for this month is RM88. Ignore this if u have already paid. Thank u.,0,en,none,M:real_bill,train
+tnb: your bill for this month is rm50. pay at any post office or in your banking app. we never ask for your password.,0,en,none,M:real_bill,train
+TNB: your bill for this month is RM120. Renew at the JPJ counter or in the MyJPJ app.,0,en,none,M:real_bill,train
+TNB: ur bill for this month is RM88. View it at https://mytax.hasil.gov.my Thank u.,0,en,none,M:real_bill,train
+TNB: ur bill for this month is RM250. View it at https://mytax.hasil.gov.my We never ask for ur password.,0,en,none,M:real_bill,train
+Your Unifi bill of RM39.90 is ready. Ignore this if u have already paid. Thank u.,0,en,none,M:real_bill,train
+Your Unifi bill of RM300 is ready. Pay at any post office or in ur banking app. Thank u.,0,en,none,M:real_bill,train
+your unifi bill of rm88 is ready. renew at the jpj counter or in the myjpj app.,0,en,none,M:real_bill,train
+Your Unifi bill of RM250 is ready. Renew at the JPJ counter or in the MyJPJ app. Thank you.,0,en,none,M:real_bill,train
+Your Unifi bill of RM88 is ready. View it at https://mytax.hasil.gov.my,0,en,none,M:real_bill,train
+[SMS] Your assessment tax notice is out. Ignore this if you have already paid.,0,en,none,M:real_bill,train
+"Hi, YOUR ASSESSMENT TAX NOTICE IS OUT. IGNORE THIS IF YOU HAVE ALREADY PAID. WE NEVER ASK FOR YOUR PASSWORD.",0,en,none,M:real_bill,train
+Your assessment tax notice is out. Pay at any post office or in ur banking app.,0,en,none,M:real_bill,train
+Your assessment tax notice is out. Pay in the myTNB app or at https://www.mytnb.com.my,0,en,none,M:real_bill,train
+YOUR ASSESSMENT TAX NOTICE IS OUT. PAY IN THE MYTNB APP OR AT HTTPS://WWW.MYTNB.COM.MY WE NEVER ASK FOR YOUR PASSWORD.,0,en,none,M:real_bill,train
+YOUR ASSESSMENT TAX NOTICE IS OUT. RENEW AT THE JPJ COUNTER OR IN THE MYJPJ APP.,0,en,none,M:real_bill,train
+Your assessment tax notice is out. View it at https://mytax.hasil.gov.my,0,en,none,M:real_bill,train
+Your assessment tax notice is out. View it at https://mytax.hasil.gov.my Thank you.,0,en,none,M:real_bill,train
+"Salam, your e-filing is open until the end of april. ignore this if you have already paid.",0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. Ignore this if you have already paid. We never ask for your password.,0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. Pay at any post office or in your banking app.,0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. Pay at any post office or in your banking app. We never ask for your password.,0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. Pay in the myTNB app or at https://www.mytnb.com.my,0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. Renew at the JPJ counter or in the MyJPJ app. We never ask for your password.,0,en,none,M:real_bill,train
+Your e-filing is open until the end of April. View it at https://mytax.hasil.gov.my,0,en,none,M:real_bill,train
+ABAIKAN JIKA SUDAH DIBAYAR. KAMI TIDAK PERNAH MEMINTA KATA LALUAN ANDA.,0,ms,none,M:real_bill,train
+Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Terima kasih.,0,ms,none,M:real_bill,train
+Bayar di mana-mana pejabat pos atau dalam aplikasi bank anda. Terima kasih.,0,ms,none,M:real_bill,train
+Bil Unifi awak RM499 sudah sedia. Abaikan jika sudah dibayar.,0,ms,none,M:real_bill,train
+Bil Unifi anda RM88 sudah sedia. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my,0,ms,none,M:real_bill,train
+Bil Unifi anda RM300 sudah sedia. Lihat di https://mytax.hasil.gov.my,0,ms,none,M:real_bill,train
+Bil Unifi anda RM300 sudah sedia. Lihat di https://mytax.hasil.gov.my Kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+Bil Unifi anda RM50 sudah sedia. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ.,0,ms,none,M:real_bill,train
+Bil Unifi awak RM39.90 sudah sedia. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ. Kami tak pernah meminta kata laluan awak.,0,ms,none,M:real_bill,train
+E-Filing awak dibuka hingga hujung April. Abaikan jika sudah dibayar.,0,ms,none,M:real_bill,train
+E-Filing awak dibuka hingga hujung April. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my,0,ms,none,M:real_bill,train
+E-Filing anda dibuka hingga hujung April. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+E-Filing anda dibuka hingga hujung April. Bayar di mana-mana pejabat pos atau dalam aplikasi bank anda. Terima kasih.,0,ms,none,M:real_bill,train
+E-Filing anda dibuka hingga hujung April. Lihat di https://mytax.hasil.gov.my,0,ms,none,M:real_bill,train
+E-Filing awak dibuka hingga hujung April. Lihat di https://mytax.hasil.gov.my Kami tak pernah meminta kata laluan awak.,0,ms,none,M:real_bill,train
+E-Filing anda dibuka hingga hujung April. Lihat di https://mytax.hasil.gov.my Terima kasih.,0,ms,none,M:real_bill,train
+E-Filing awak dibuka hingga hujung April. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ.,0,ms,none,M:real_bill,train
+E-Filing awak dibuka hingga hujung April. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ. Terima kasih.,0,ms,none,M:real_bill,train
+[SMS] LIHAT DI HTTPS://MYTAX.HASIL.GOV.MY NOTIS CUKAI TAKSIRAN ANDA TELAH DIKELUARKAN.,0,ms,none,M:real_bill,train
+Lihat di https://mytax.hasil.gov.my TNB: bil anda bulan ini RM250.,0,ms,none,M:real_bill,train
+Notis cukai taksiran awak telah dikeluarkan. Abaikan jika sudah dibayar.,0,ms,none,M:real_bill,train
+Notis cukai taksiran awak telah dikeluarkan. Abaikan jika sudah dibayar. Kami tak pernah meminta kata laluan awak.,0,ms,none,M:real_bill,train
+notis cukai taksiran anda telah dikeluarkan. bayar dalam aplikasi mytnb atau di https://www.mytnb.com.my,0,ms,none,M:real_bill,train
+"Hi, Notis cukai taksiran anda telah dikeluarkan. Bayar di mana-mana pejabat pos atau dalam aplikasi bank anda. Terima kasih.",0,ms,none,M:real_bill,train
+Notis cukai taksiran awak telah dikeluarkan. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ.,0,ms,none,M:real_bill,train
+[SMS] Peringatan: cukai jalan anda tamat bulan depan. Abaikan jika sudah dibayar.,0,ms,none,M:real_bill,train
+Peringatan: cukai jalan awak tamat bulan depan. Abaikan jika sudah dibayar. Terima kasih.,0,ms,none,M:real_bill,train
+Peringatan: cukai jalan awak tamat bulan depan. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Terima kasih.,0,ms,none,M:real_bill,train
+peringatan: cukai jalan anda tamat bulan depan. bayar di mana-mana pejabat pos atau dalam aplikasi bank anda. kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+[SMS] Peringatan: cukai jalan anda tamat bulan depan. Lihat di https://mytax.hasil.gov.my,0,ms,none,M:real_bill,train
+"Salam, Peringatan: cukai jalan awak tamat bulan depan. Lihat di https://mytax.hasil.gov.my Kami tak pernah meminta kata laluan awak.",0,ms,none,M:real_bill,train
+TNB: bil awak bulan ini RM500. Abaikan jika sudah dibayar.,0,ms,none,M:real_bill,train
+[SMS] TNB: bil awak bulan ini RM120. Abaikan jika sudah dibayar. Kami tak pernah meminta kata laluan awak.,0,ms,none,M:real_bill,train
+TNB: bil awak bulan ini RM300. Abaikan jika sudah dibayar. Terima kasih.,0,ms,none,M:real_bill,train
+TNB: bil anda bulan ini RM88. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my,0,ms,none,M:real_bill,train
+TNB: bil anda bulan ini RM300. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+"TNB: bil anda bulan ini RM1,200. Bayar dalam aplikasi myTNB atau di https://www.mytnb.com.my Terima kasih.",0,ms,none,M:real_bill,train
+[SMS] TNB: bil anda bulan ini RM50. Lihat di https://mytax.hasil.gov.my Kami tidak pernah meminta kata laluan anda.,0,ms,none,M:real_bill,train
+TNB: bil awak bulan ini RM120. Perbaharui di kaunter JPJ atau dalam aplikasi MyJPJ.,0,ms,none,M:real_bill,train
+"he has a slight fever, can you come and get him?",0,en,none,M:someone_at_the_door,train
+"HE HAS A SLIGHT FEVER, CAN YOU COME AND GET HIM? CALL THE CLINIC IF THE TIME DOES NOT SUIT YOU.",0,en,none,M:someone_at_the_door,train
+"He has a slight fever, can you come and get him? Hi, are you Ahmad? I'm here to fix the aircond.",0,en,none,M:someone_at_the_door,train
+"Hello Siti, we met at the open house on Saturday. I am at the guardhouse now.",0,en,none,M:someone_at_the_door,train
+"hello hafiz, we met at the open house on saturday. i am at the lobby, which block?",0,en,none,M:someone_at_the_door,train
+"hello jason, we met at the open house on saturday. i am at the lobby, which block? call the clinic if the time does not suit you.",0,en,none,M:someone_at_the_door,train
+"Salam, Hello Aina, we met at the open house on Saturday. I am the agent for the house in Subang, do you want to view it again?",0,en,none,M:someone_at_the_door,train
+"Hello, is this Aina? I'm your Grab driver. He has a slight fever, can you come and get him? Thank you.",0,en,none,M:someone_at_the_door,train
+"Hello, is this Raj? I'm ur Grab driver. I am at the guardhouse now. Call the clinic if the time does not suit u.",0,en,none,M:someone_at_the_door,train
+"Hello, is this Aina? I'm your Grab driver. I am the agent for the house in Subang, do you want to view it again?",0,en,none,M:someone_at_the_door,train
+"HELLO, IS THIS AHMAD? I'M YOUR GRAB DRIVER. YOUR APPOINTMENT IS MOVED TO FRIDAY.",0,en,none,M:someone_at_the_door,train
+"HELLO, IS THIS SITI? I'M YOUR GRAB DRIVER. YOUR APPOINTMENT IS MOVED TO 3 MARCH. CALL THE CLINIC IF THE TIME DOES NOT SUIT YOU.",0,en,none,M:someone_at_the_door,train
+"Hello, is this Jason? I'm your Grab driver. Your interview is on Monday at our office.",0,en,none,M:someone_at_the_door,train
+"Hi Jason, this is Ahmad from HR. He has a slight fever, can you come and get him?",0,en,none,M:someone_at_the_door,train
+"HI JASON, THIS IS MEI LING FROM HR. HE HAS A SLIGHT FEVER, CAN YOU COME AND GET HIM? CALL THE CLINIC IF THE TIME DOES NOT SUIT YOU.",0,en,none,M:someone_at_the_door,train
+"Hi Kumar, this is Jason from HR. I am at the lobby, which block?",0,en,none,M:someone_at_the_door,train
+"Hi Lim, this is Farah from HR. Your appointment is moved to Sunday.",0,en,none,M:someone_at_the_door,train
+"Hi Ahmad, this is Raj from HR. Your interview is on 12 Jan at our office. Thank u.",0,en,none,M:someone_at_the_door,train
+"RM0 Hi, are you Lim? I'm here to fix the aircond. I am at the lobby, which block?",0,en,none,M:someone_at_the_door,train
+"Hi, are you Hafiz? I'm here to fix the aircond. I am the agent for the house in Subang, do you want to view it again? Call the clinic if the time does not suit you.",0,en,none,M:someone_at_the_door,train
+"Hi, are you Farah? I'm here to fix the aircond. Your interview is on 12 Jan at our office.",0,en,none,M:someone_at_the_door,train
+"Hi, are you Mei Ling? I'm here to fix the aircond. Your interview is on 28/2 at our office. Call the clinic if the time does not suit you.",0,en,none,M:someone_at_the_door,train
+"hi, is this mr farah? i'm from the clinic. he has a slight fever, can you come and get him? thank you.",0,en,none,M:someone_at_the_door,train
+"hi, is this mr hafiz? i'm from the clinic. i am at the guardhouse now.",0,en,none,M:someone_at_the_door,train
+"Hi, is this Mr Raj? I'm from the clinic. I am at the lobby, which block?",0,en,none,M:someone_at_the_door,train
+"Hi, is this Mr Kumar? I'm from the clinic. I am at the lobby, which block? Call the clinic if the time does not suit u.",0,en,none,M:someone_at_the_door,train
+"HI, IS THIS MR RAJ? I'M FROM THE CLINIC. I AM AT THE LOBBY, WHICH BLOCK? THANK YOU.",0,en,none,M:someone_at_the_door,train
+"Hi, is this Mr Siti? I'm from the clinic. Your interview is on 3 March at our office.",0,en,none,M:someone_at_the_door,train
+"RM0 I am at the guardhouse now. Hi, r u Aina? I'm here to fix the aircond.",0,en,none,M:someone_at_the_door,train
+I am at the guardhouse now. Thank you.,0,en,none,M:someone_at_the_door,train
+"I am at the lobby, which block?",0,en,none,M:someone_at_the_door,train
+"I am the agent for the house in Subang, do you want to view it again? Hello Farah, we met at the open house on Saturday.",0,en,none,M:someone_at_the_door,train
+"Is this Raj's mother? I'm the class teacher. He has a slight fever, can u come and get him?",0,en,none,M:someone_at_the_door,train
+Is this Lim's mother? I'm the class teacher. I am at the guardhouse now.,0,en,none,M:someone_at_the_door,train
+"Is this Aina's mother? I'm the class teacher. I am at the lobby, which block? Call the clinic if the time does not suit you.",0,en,none,M:someone_at_the_door,train
+"is this hafiz's mother? i'm the class teacher. i am at the lobby, which block? thank you.",0,en,none,M:someone_at_the_door,train
+Is this Farah's mother? I'm the class teacher. Your appointment is moved to 3 March.,0,en,none,M:someone_at_the_door,train
+IS THIS FARAH'S MOTHER? I'M THE CLASS TEACHER. YOUR APPOINTMENT IS MOVED TO FRIDAY. THANK YOU.,0,en,none,M:someone_at_the_door,train
+"Your appointment is moved to Sunday. Hello, is this Siti? I'm your Grab driver.",0,en,none,M:someone_at_the_door,train
+"Your appointment is moved to Sunday. Hi Siti, this is Jason from HR.",0,en,none,M:someone_at_the_door,train
+"Dia demam sikit, boleh datang ambil?",0,ms,none,M:someone_at_the_door,train
+"Dia demam sikit, boleh datang ambil? Hai Lim, saya Siti dari HR.",0,ms,none,M:someone_at_the_door,train
+"hai aina, saya siti dari hr. saya di lobi, blok mana ya?",0,ms,none,M:someone_at_the_door,train
+"Hai Kumar, saya Lim dari HR. Saya di lobi, blok mana ya? Telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+"Hai Aina, saya Farah dari HR. Saya di pondok pengawal sekarang. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Hai, ini Encik Ahmad ke? Saya dari klinik. Saya di lobi, blok mana ya?",0,ms,none,M:someone_at_the_door,train
+"Hai, ini Encik Ahmad ke? Saya dari klinik. Saya ejen rumah di Subang tu, nak tengok sekali lagi?",0,ms,none,M:someone_at_the_door,train
+"Hai, ini Encik Lim ke? Saya dari klinik. Temu duga awak pada 3 Mac di pejabat kami. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Hai, ini Aina? Saya datang nak baiki aircond. Saya di lobi, blok mana ya? Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Hi, HAI, INI HAFIZ? SAYA DATANG NAK BAIKI AIRCOND. SAYA DI PONDOK PENGAWAL SEKARANG.",0,ms,none,M:someone_at_the_door,train
+"Hai, ini Mei Ling? Saya datang nak baiki aircond. Temujanji anda ditukar ke Isnin. Telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+"RM0 Hai, ini Mei Ling? Saya datang nak baiki aircond. Temujanji anda ditukar ke Ahad. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Helo Ahmad, kita jumpa masa rumah terbuka Sabtu lepas. Dia demam sikit, blh datang ambil?",0,ms,none,M:someone_at_the_door,train
+"helo mei ling, kita jumpa masa rumah terbuka sabtu lepas. dia demam sikit, boleh datang ambil? telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+"Helo Siti, kita jumpa masa rumah terbuka Sabtu lepas. Saya di lobi, blok mana ya? Telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+"HELO AINA, KITA JUMPA MASA RUMAH TERBUKA SABTU LEPAS. SAYA DI PONDOK PENGAWAL SEKARANG.",0,ms,none,M:someone_at_the_door,train
+"Helo Ahmad, kita jumpa masa rumah terbuka Sabtu lepas. Temujanji anda ditukar ke Isnin.",0,ms,none,M:someone_at_the_door,train
+"Helo Lim, kita jumpa masa rumah terbuka Sabtu lepas. Temujanji anda ditukar ke 28/2. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Helo, ini Kumar? Saya pemandu Grab. Saya di pondok pengawal sekarang. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Hi, Helo, ini Ahmad? Saya pemandu Grab. Saya ejen rumah di Subang tu, nak tengok sekali lagi?",0,ms,none,M:someone_at_the_door,train
+"helo, ini aina? saya pemandu grab. saya ejen rumah di subang tu, nak tengok sekali lagi? telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+"Helo, ini Farah? Saya pemandu Grab. Saya ejen rumah di Subang tu, nak tengok sekali lagi? Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"Helo, ini Raj? Saya pemandu Grab. Temu duga anda pada 3 Mac di pejabat kami.",0,ms,none,M:someone_at_the_door,train
+"Helo, ini Siti? Saya pemandu Grab. Temujanji anda ditukar ke Jumaat.",0,ms,none,M:someone_at_the_door,train
+"Helo, ini Siti? Saya pemandu Grab. Temujanji anda ditukar ke Ahad. Terima kasih.",0,ms,none,M:someone_at_the_door,train
+"[SMS] Ini ibu Farah ke? Saya guru kelasnya. Saya di lobi, blok mana ya?",0,ms,none,M:someone_at_the_door,train
+"ini ibu aina ke? saya guru kelasnya. saya di lobi, blok mana ya? telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+Ini ibu Jason ke? Saya guru kelasnya. Saya di pondok pengawal sekarang. Terima kasih.,0,ms,none,M:someone_at_the_door,train
+"Ini ibu Siti ke? Saya guru kelasnya. Saya ejen rumah di Subang tu, nak tengok sekali lagi?",0,ms,none,M:someone_at_the_door,train
+Ini ibu Ahmad ke? Saya guru kelasnya. Temu duga anda pada 28/2 di pejabat kami.,0,ms,none,M:someone_at_the_door,train
+ini ibu farah ke? saya guru kelasnya. temujanji anda ditukar ke jumaat.,0,ms,none,M:someone_at_the_door,train
+"RM0 Saya di lobi, blok mana ya?",0,ms,none,M:someone_at_the_door,train
+"[SMS] Saya di pondok pengawal skrg. Hai, ini Encik Jason ke? Saya dari klinik.",0,ms,none,M:someone_at_the_door,train
+"saya di pondok pengawal sekarang. helo siti, kita jumpa masa rumah terbuka sabtu lepas.",0,ms,none,M:someone_at_the_door,train
+"SAYA EJEN RUMAH DI SUBANG TU, NAK TENGOK SEKALI LAGI? HELO JASON, KITA JUMPA MASA RUMAH TERBUKA SABTU LEPAS.",0,ms,none,M:someone_at_the_door,train
+"Saya ejen rumah di Subang tu, nak tengok sekali lagi? Telefon klinik jika masa tak sesuai.",0,ms,none,M:someone_at_the_door,train
+Temu duga awak pada 28/2 di pejabat kami. Terima kasih.,0,ms,none,M:someone_at_the_door,train
+temujanji anda ditukar ke jumaat.,0,ms,none,M:someone_at_the_door,train
+"[SMS] Temujanji anda ditukar ke 12 Januari. Hai Siti, saya Raj dari HR.",0,ms,none,M:someone_at_the_door,train
+Temujanji awak ditukar ke Ahad. Terima kasih.,0,ms,none,M:someone_at_the_door,train
+"Hi, I made an app for my school project. It is free and has no ads. No hurry.",0,en,none,M:recommend_app,train
+I made an app for my school project. Tell me what you think after using it. No hurry.,0,en,none,M:recommend_app,train
+I made an app for my school project. Tell me what you think after using it. Thanks for testing.,0,en,none,M:recommend_app,train
+I made an app for my school project. The management office can help u register. Thanks for testing.,0,en,none,M:recommend_app,train
+I made an app for my school project. Update it from the app store when u have Wi-Fi.,0,en,none,M:recommend_app,train
+I made an app for my school project. You can get it from Google Play. No hurry.,0,en,none,M:recommend_app,train
+It is free and has no ads. No hurry.,0,en,none,M:recommend_app,train
+"Hi, It is free and has no ads. Thanks for testing.",0,en,none,M:recommend_app,train
+Our condo now uses an app for visitors. It is free and has no ads.,0,en,none,M:recommend_app,train
+Our condo now uses an app for visitors. Tell me what you think after using it. No hurry.,0,en,none,M:recommend_app,train
+OUR CONDO NOW USES AN APP FOR VISITORS. TELL ME WHAT YOU THINK AFTER USING IT. THANKS FOR TESTING.,0,en,none,M:recommend_app,train
+"Hi, Our condo now uses an app for visitors. The management office can help you register.",0,en,none,M:recommend_app,train
+Our condo now uses an app for visitors. Update it from the app store when you have Wi-Fi.,0,en,none,M:recommend_app,train
+Our condo now uses an app for visitors. You can get it from Google Play. No hurry.,0,en,none,M:recommend_app,train
+[SMS] Tell me what you think after using it. I made an app for my school project.,0,en,none,M:recommend_app,train
+Tell me what u think after using it. No hurry.,0,en,none,M:recommend_app,train
+Tell me what you think after using it. This one tells you if a message looks like a scam.,0,en,none,M:recommend_app,train
+The bank has a new version of its app. It is free and has no ads.,0,en,none,M:recommend_app,train
+"Hi, The bank has a new version of its app. It is free and has no ads. No hurry.",0,en,none,M:recommend_app,train
+The bank has a new version of its app. Tell me what you think after using it.,0,en,none,M:recommend_app,train
+The bank has a new version of its app. The management office can help u register. Thanks for testing.,0,en,none,M:recommend_app,train
+The bank has a new version of its app. Update it from the app store when you have Wi-Fi.,0,en,none,M:recommend_app,train
+The bank has a new version of its app. You can get it from Google Play.,0,en,none,M:recommend_app,train
+The bank has a new version of its app. You can get it from Google Play. No hurry.,0,en,none,M:recommend_app,train
+the management office can help you register. i made an app for my school project.,0,en,none,M:recommend_app,train
+The management office can help you register. Thanks for testing.,0,en,none,M:recommend_app,train
+This one tells you if a message looks like a scam. It is free and has no ads.,0,en,none,M:recommend_app,train
+This one tells u if a message looks like a scam. It is free and has no ads. No hurry.,0,en,none,M:recommend_app,train
+this one tells you if a message looks like a scam. the management office can help you register. no hurry.,0,en,none,M:recommend_app,train
+This one tells u if a message looks like a scam. Update it from the app store when u have Wi-Fi.,0,en,none,M:recommend_app,train
+THIS ONE TELLS YOU IF A MESSAGE LOOKS LIKE A SCAM. YOU CAN GET IT FROM GOOGLE PLAY. NO HURRY.,0,en,none,M:recommend_app,train
+"Try this app, it helped me save on groceries. It is free and has no ads. Thanks for testing.",0,en,none,M:recommend_app,train
+"Try this app, it helped me save on groceries. Tell me what you think after using it.",0,en,none,M:recommend_app,train
+"Try this app, it helped me save on groceries. Update it from the app store when you have Wi-Fi.",0,en,none,M:recommend_app,train
+"try this app, it helped me save on groceries. you can get it from google play.",0,en,none,M:recommend_app,train
+"try this app, it helped me save on groceries. you can get it from google play. no hurry.",0,en,none,M:recommend_app,train
+"Salam, Update it from the app store when you have Wi-Fi. No hurry.",0,en,none,M:recommend_app,train
+Update it from the app store when you have Wi-Fi. The bank has a new version of its app.,0,en,none,M:recommend_app,train
+You can get it from Google Play. I made an app for my school project.,0,en,none,M:recommend_app,train
+You can get it from Google Play. Thanks for testing.,0,en,none,M:recommend_app,train
+BANK ADA VERSI BAHARU APLIKASINYA. BERITAHU PENDAPAT AWAK LEPAS GUNA.,0,ms,none,M:recommend_app,train
+BANK ADA VERSI BAHARU APLIKASINYA. BERITAHU PENDAPAT AWAK LEPAS GUNA. TERIMA KASIH SEBAB CUBA.,0,ms,none,M:recommend_app,train
+"Salam, bank ada versi baharu aplikasinya. boleh dapat dari google play.",0,ms,none,M:recommend_app,train
+BANK ADA VERSI BAHARU APLIKASINYA. IA PERCUMA DAN TIADA IKLAN.,0,ms,none,M:recommend_app,train
+Bank ada versi baharu aplikasinya. Ia percuma dan tiada iklan. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Bank ada versi baharu aplikasinya. Kemas kini dari gedung aplikasi bila ada Wi-Fi.,0,ms,none,M:recommend_app,train
+bank ada versi baharu aplikasinya. pejabat pengurusan boleh bantu daftar.,0,ms,none,M:recommend_app,train
+Beritahu pendapat awak lepas guna. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Beritahu pendapat awak lepas guna. Terima kasih sebab cuba.,0,ms,none,M:recommend_app,train
+Boleh dapat dari Google Play.,0,ms,none,M:recommend_app,train
+"Cubalah aplikasi ni, banyak membantu saya jimat belanja dapur. Boleh dapat dari Google Play.",0,ms,none,M:recommend_app,train
+"Cubalah aplikasi ni, banyak membantu saya jimat belanja dapur. Pejabat pengurusan boleh bantu daftar. Tak perlu tergesa-gesa.",0,ms,none,M:recommend_app,train
+Kemas kini dari gedung aplikasi bila ada Wi-Fi. Kondo kita skrg guna aplikasi utk pelawat.,0,ms,none,M:recommend_app,train
+kemas kini dari gedung aplikasi bila ada wi-fi. tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+kondo kita sekarang guna aplikasi untuk pelawat. beritahu pendapat awak lepas guna.,0,ms,none,M:recommend_app,train
+Kondo kita sekarang guna aplikasi untuk pelawat. Beritahu pendapat awak lepas guna. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Kondo kita sekarang guna aplikasi untuk pelawat. Beritahu pendapat awak lepas guna. Terima kasih sebab cuba.,0,ms,none,M:recommend_app,train
+"Hi, Kondo kita sekarang guna aplikasi untuk pelawat. Boleh dapat dari Google Play.",0,ms,none,M:recommend_app,train
+Kondo kita sekarang guna aplikasi untuk pelawat. Boleh dapat dari Google Play. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Kondo kita sekarang guna aplikasi untuk pelawat. Ia percuma dan tiada iklan.,0,ms,none,M:recommend_app,train
+Kondo kita skrg guna aplikasi utk pelawat. Ia percuma dan tiada iklan. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Kondo kita sekarang guna aplikasi untuk pelawat. Kemas kini dari gedung aplikasi bila ada Wi-Fi.,0,ms,none,M:recommend_app,train
+Pejabat pengurusan boleh bantu daftar.,0,ms,none,M:recommend_app,train
+"Pejabat pengurusan boleh bantu daftar. Cubalah aplikasi ni, banyak membantu saya jimat belanja dapur.",0,ms,none,M:recommend_app,train
+saya buat aplikasi untuk projek sekolah. beritahu pendapat awak lepas guna.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi untuk projek sekolah. Beritahu pendapat awak lepas guna. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi untuk projek sekolah. Boleh dapat dari Google Play. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi untuk projek sekolah. Ia percuma dan tiada iklan.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi utk projek sekolah. Ia percuma dan tiada iklan. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+RM0 saya buat aplikasi untuk projek sekolah. ia percuma dan tiada iklan. terima kasih sebab cuba.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi utk projek sekolah. Kemas kini dari gedung aplikasi bila ada Wi-Fi. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Saya buat aplikasi utk projek sekolah. Pejabat pengurusan blh bantu daftar.,0,ms,none,M:recommend_app,train
+saya buat aplikasi untuk projek sekolah. pejabat pengurusan boleh bantu daftar. tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+[SMS] Saya buat aplikasi utk projek sekolah. Pejabat pengurusan blh bantu daftar. Terima kasih sebab cuba.,0,ms,none,M:recommend_app,train
+Yang ini boleh beritahu kalau mesej nampak macam scam. Boleh dapat dari Google Play.,0,ms,none,M:recommend_app,train
+Yang ini boleh beritahu kalau mesej nampak macam scam. Ia percuma dan tiada iklan.,0,ms,none,M:recommend_app,train
+yang ini boleh beritahu kalau mesej nampak macam scam. ia percuma dan tiada iklan. tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+[SMS] Yang ini blh beritahu kalau mesej nampak macam scam. Ia percuma dan tiada iklan. Terima kasih sebab cuba.,0,ms,none,M:recommend_app,train
+Yang ini boleh beritahu kalau mesej nampak macam scam. Kemas kini dari gedung aplikasi bila ada Wi-Fi. Tak perlu tergesa-gesa.,0,ms,none,M:recommend_app,train
+Yang ini boleh beritahu kalau mesej nampak macam scam. Pejabat pengurusan boleh bantu daftar.,0,ms,none,M:recommend_app,train
+"Check the group list, everybody has signed. Alhamdulillah.",0,en,none,M:group_life,train
+"I paid you back RM1,200 for dinner. Bring your passport to the office.",0,en,none,M:group_life,train
+I paid you back RM499 for dinner. Bring your passport to the office. See you there.,0,en,none,M:group_life,train
+"I paid u back RM50 for dinner. Check the group list, everybody has signed.",0,en,none,M:group_life,train
+"Salam, i paid you back rm300 for dinner. check the group list, everybody has signed. alhamdulillah.",0,en,none,M:group_life,train
+"I paid you back RM1,200 for dinner. Let me know if it has not arrived.",0,en,none,M:group_life,train
+"I paid you back RM1,200 for dinner. The agent's office is next to the mosque, we pay there. See you there.",0,en,none,M:group_life,train
+I will sign the papers at the branch. The share price of my company went up a little.,0,en,none,M:group_life,train
+let me know if it has not arrived. our savings group collects rm39.90 on the first of the month.,0,en,none,M:group_life,train
+"Salam, Our savings group collects RM1,200 on the first of the month. Bring your passport to the office. See you there.",0,en,none,M:group_life,train
+"Our savings group collects RM680 on the first of the month. Check the group list, everybody has signed.",0,en,none,M:group_life,train
+"RM0 Our savings group collects RM500 on the first of the month. Check the group list, everybody has signed. Alhamdulillah.",0,en,none,M:group_life,train
+"Hi, Our savings group collects RM39.90 on the first of the month. I will sign the papers at the branch.",0,en,none,M:group_life,train
+Our savings group collects RM300 on the first of the month. I will sign the papers at the branch. See u there.,0,en,none,M:group_life,train
+"Our savings group collects RM50 on the first of the month. The agent's office is next to the mosque, we pay there.",0,en,none,M:group_life,train
+"Hi, our savings group collects rm88 on the first of the month. the agent's office is next to the mosque, we pay there. see you there.",0,en,none,M:group_life,train
+The boss says the report can wait until Sunday. Bring your passport to the office.,0,en,none,M:group_life,train
+"The boss says the report can wait until Monday. Check the group list, everybody has signed.",0,en,none,M:group_life,train
+"RM0 The boss says the report can wait until Monday. Check the group list, everybody has signed. See you there.",0,en,none,M:group_life,train
+the boss says the report can wait until friday. let me know if it has not arrived. alhamdulillah.,0,en,none,M:group_life,train
+"The boss says the report can wait until Monday. The agent's office is next to the mosque, we pay there. Alhamdulillah.",0,en,none,M:group_life,train
+"THE BOSS SAYS THE REPORT CAN WAIT UNTIL SUNDAY. THE AGENT'S OFFICE IS NEXT TO THE MOSQUE, WE PAY THERE. SEE YOU THERE.",0,en,none,M:group_life,train
+THE LOAN FOR THE CAR WAS APPROVED AT THE BANK. BRING YOUR PASSPORT TO THE OFFICE.,0,en,none,M:group_life,train
+The loan for the car was approved at the bank. Bring ur passport to the office. Alhamdulillah.,0,en,none,M:group_life,train
+The loan for the car was approved at the bank. Bring your passport to the office. See you there.,0,en,none,M:group_life,train
+"The loan for the car was approved at the bank. Check the group list, everybody has signed. Alhamdulillah.",0,en,none,M:group_life,train
+The loan for the car was approved at the bank. I will sign the papers at the branch.,0,en,none,M:group_life,train
+"the loan for the car was approved at the bank. the agent's office is next to the mosque, we pay there. alhamdulillah.",0,en,none,M:group_life,train
+"RM0 The loan for the car was approved at the bank. The agent's office is next to the mosque, we pay there. See u there.",0,en,none,M:group_life,train
+The share price of my company went up a little. Bring your passport to the office.,0,en,none,M:group_life,train
+The share price of my company went up a little. Bring your passport to the office. Alhamdulillah.,0,en,none,M:group_life,train
+"the share price of my company went up a little. check the group list, everybody has signed.",0,en,none,M:group_life,train
+The share price of my company went up a little. Let me know if it has not arrived.,0,en,none,M:group_life,train
+The share price of my company went up a little. Let me know if it has not arrived. Alhamdulillah.,0,en,none,M:group_life,train
+The share price of my company went up a little. Let me know if it has not arrived. See you there.,0,en,none,M:group_life,train
+We are booking the umrah trip with the same agent as last year. Bring your passport to the office.,0,en,none,M:group_life,train
+"We are booking the umrah trip with the same agent as last year. Check the group list, everybody has signed. See you there.",0,en,none,M:group_life,train
+We are booking the umrah trip with the same agent as last year. I will sign the papers at the branch. See you there.,0,en,none,M:group_life,train
+"Hi, we are booking the umrah trip with the same agent as last year. the agent's office is next to the mosque, we pay there.",0,en,none,M:group_life,train
+"We r booking the umrah trip with the same agent as last year. The agent's office is next to the mosque, we pay there. Alhamdulillah.",0,en,none,M:group_life,train
+Bawa pasport ke pejabat.,0,ms,none,M:group_life,train
+bawa pasport ke pejabat. jumpa di sana.,0,ms,none,M:group_life,train
+Bawa pasport ke pejabat. Pinjaman kereta dah lulus di bank.,0,ms,none,M:group_life,train
+beritahu kalau belum masuk. bos kata laporan boleh tunggu sampai ahad.,0,ms,none,M:group_life,train
+bos kata laporan boleh tunggu sampai jumaat. bawa pasport ke pejabat.,0,ms,none,M:group_life,train
+bos kata laporan boleh tunggu sampai ahad. beritahu kalau belum masuk.,0,ms,none,M:group_life,train
+Bos kata laporan boleh tunggu sampai 28/2. Beritahu kalau belum masuk. Alhamdulillah.,0,ms,none,M:group_life,train
+Harga saham syarikat saya naik sikit. Bawa pasport ke pejabat. Alhamdulillah.,0,ms,none,M:group_life,train
+"Salam, harga saham syarikat saya naik sikit. bawa pasport ke pejabat. jumpa di sana.",0,ms,none,M:group_life,train
+"Hi, harga saham syarikat saya naik sikit. beritahu kalau belum masuk.",0,ms,none,M:group_life,train
+"RM0 Harga saham syarikat saya naik sikit. Pejabat ejen di sebelah masjid, kita bayar di situ. Jumpa di sana.",0,ms,none,M:group_life,train
+"Harga saham syarikat saya naik sikit. Semak senarai kumpulan, semua dah tandatangan.",0,ms,none,M:group_life,train
+"Hi, Harga saham syarikat saya naik sikit. Semak senarai kumpulan, semua dah tandatangan. Jumpa di sana.",0,ms,none,M:group_life,train
+kami tempah umrah dengan ejen yang sama macam tahun lepas. bawa pasport ke pejabat.,0,ms,none,M:group_life,train
+"Salam, Kami tempah umrah dgn ejen yg sama macam tahun lepas. Beritahu kalau belum masuk.",0,ms,none,M:group_life,train
+Kami tempah umrah dengan ejen yang sama macam tahun lepas. Saya akan tandatangan dokumen di cawangan.,0,ms,none,M:group_life,train
+Kami tempah umrah dengan ejen yang sama macam tahun lepas. Saya akan tandatangan dokumen di cawangan. Alhamdulillah.,0,ms,none,M:group_life,train
+kami tempah umrah dengan ejen yang sama macam tahun lepas. saya akan tandatangan dokumen di cawangan. jumpa di sana.,0,ms,none,M:group_life,train
+Kutu kita kutip RM499 setiap awal bulan. Bawa pasport ke pejabat.,0,ms,none,M:group_life,train
+kutu kita kutip rm680 setiap awal bulan. bawa pasport ke pejabat. alhamdulillah.,0,ms,none,M:group_life,train
+Kutu kita kutip RM50 setiap awal bulan. Beritahu kalau belum masuk. Alhamdulillah.,0,ms,none,M:group_life,train
+"Kutu kita kutip RM250 setiap awal bulan. Pejabat ejen di sebelah masjid, kita bayar di situ.",0,ms,none,M:group_life,train
+"Kutu kita kutip RM50 setiap awal bulan. Pejabat ejen di sebelah masjid, kita bayar di situ. Alhamdulillah.",0,ms,none,M:group_life,train
+Kutu kita kutip RM250 setiap awal bulan. Saya akan tandatangan dokumen di cawangan.,0,ms,none,M:group_life,train
+RM0 Kutu kita kutip RM250 setiap awal bulan. Saya akan tandatangan dokumen di cawangan. Jumpa di sana.,0,ms,none,M:group_life,train
+"PEJABAT EJEN DI SEBELAH MASJID, KITA BAYAR DI SITU. KUTU KITA KUTIP RM300 SETIAP AWAL BULAN.",0,ms,none,M:group_life,train
+"Pinjaman kereta dah lulus di bank. Semak senarai kumpulan, semua dah tandatangan. Jumpa di sana.",0,ms,none,M:group_life,train
+Saya akan tandatangan dokumen di cawangan. Alhamdulillah.,0,ms,none,M:group_life,train
+"Salam, Saya akan tandatangan dokumen di cawangan. Pinjaman kereta dah lulus di bank.",0,ms,none,M:group_life,train
+Saya dah bayar balik RM500 untuk makan malam. Bawa pasport ke pejabat. Alhamdulillah.,0,ms,none,M:group_life,train
+Saya dah bayar balik RM50 untuk makan malam. Beritahu kalau belum masuk.,0,ms,none,M:group_life,train
+Saya dah bayar balik RM50 untuk makan malam. Beritahu kalau belum masuk. Alhamdulillah.,0,ms,none,M:group_life,train
+Saya dah bayar balik RM88 utk makan malam. Beritahu kalau belum masuk. Jumpa di sana.,0,ms,none,M:group_life,train
+"saya dah bayar balik rm50 untuk makan malam. pejabat ejen di sebelah masjid, kita bayar di situ.",0,ms,none,M:group_life,train
+"Saya dah bayar balik RM499 untuk makan malam. Pejabat ejen di sebelah masjid, kita bayar di situ. Alhamdulillah.",0,ms,none,M:group_life,train
+"Saya dah bayar balik RM500 untuk makan malam. Pejabat ejen di sebelah masjid, kita bayar di situ. Jumpa di sana.",0,ms,none,M:group_life,train
+Saya dah bayar balik RM39.90 utk makan malam. Saya akan tandatangan dokumen di cawangan.,0,ms,none,M:group_life,train
+"Saya dah bayar balik RM120 utk makan malam. Semak senarai kumpulan, semua dah tandatangan. Alhamdulillah.",0,ms,none,M:group_life,train
+"Saya dah bayar balik RM680 untuk makan malam. Semak senarai kumpulan, semua dah tandatangan. Jumpa di sana.",0,ms,none,M:group_life,train
+"SEMAK SENARAI KUMPULAN, SEMUA DAH TANDATANGAN. KUTU KITA KUTIP RM500 SETIAP AWAL BULAN.",0,ms,none,M:group_life,train
+Applications will be opened to those who are eligible next month. About two hundred people attended the event.,0,en,none,M:printed_news,train
+Applications will be opened to those who are eligible next month. The Pilgrims Fund said the haj quota for next year has not changed.,0,en,none,M:printed_news,train
+Applications will be opened to those who are eligible next month. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+he said the programme had helped more than a thousand families.,0,en,none,M:printed_news,train
+He said the programme had helped more than a thousand families. Professor Farah gave a talk on share markets at the university.,0,en,none,M:printed_news,train
+Members of the public can get more information at the nearest office. About two hundred people attended the event.,0,en,none,M:printed_news,train
+Professor Lim gave a talk on share markets at the university. Applications will be opened to those who are eligible next month. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+Professor Mei Ling gave a talk on share markets at the university. He said the programme had helped more than a thousand families.,0,en,none,M:printed_news,train
+professor farah gave a talk on share markets at the university. members of the public can get more information at the nearest office.,0,en,none,M:printed_news,train
+Professor Lim gave a talk on share markets at the university. The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+Professor Kumar gave a talk on share markets at the university. The announcement was made in a statement yesterday. About two hundred people attended the event.,0,en,none,M:printed_news,train
+The Pilgrims Fund said the haj quota for next year has not changed. Applications will be opened to those who are eligible next month. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The Pilgrims Fund said the haj quota for next year has not changed. Members of the public can get more information at the nearest office.,0,en,none,M:printed_news,train
+The Pilgrims Fund said the haj quota for next year has not changed. The announcement was made in a statement yesterday. About two hundred people attended the event.,0,en,none,M:printed_news,train
+The Pilgrims Fund said the haj quota for next year has not changed. The announcement was made in a statement yesterday. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The Pilgrims Fund said the haj quota for next year has not changed. The results will be published on the official website.,0,en,none,M:printed_news,train
+The airline will add more flights during the school holidays. Applications will be opened to those who are eligible next month.,0,en,none,M:printed_news,train
+"Salam, the airline will add more flights during the school holidays. the announcement was made in a statement yesterday.",0,en,none,M:printed_news,train
+the airline will add more flights during the school holidays. the results will be published on the official website. about two hundred people attended the event.,0,en,none,M:printed_news,train
+The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+The announcement was made in a statement yesterday. About two hundred people attended the event.,0,en,none,M:printed_news,train
+The announcement was made in a statement yesterday. The team won the gold medal after a close final.,0,en,none,M:printed_news,train
+"[SMS] The company reported a net profit of RM8,888 million for the quarter. Applications will be opened to those who r eligible next month.",0,en,none,M:printed_news,train
+The company reported a net profit of RM15000 million for the quarter. He said the programme had helped more than a thousand families.,0,en,none,M:printed_news,train
+"Salam, THE COMPANY REPORTED A NET PROFIT OF RM5,000 MILLION FOR THE QUARTER. HE SAID THE PROGRAMME HAD HELPED MORE THAN A THOUSAND FAMILIES. ABOUT TWO HUNDRED PEOPLE ATTENDED THE EVENT.",0,en,none,M:printed_news,train
+The company reported a net profit of RM3500 million for the quarter. The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+the company reported a net profit of rm15000 million for the quarter. the results will be published on the official website. the project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+[SMS] The court fined a man for running an unlicensed loan business. Applications will be opened to those who are eligible next month.,0,en,none,M:printed_news,train
+[SMS] The court fined a man for running an unlicensed loan business. He said the programme had helped more than a thousand families. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The court fined a man for running an unlicensed loan business. The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+The court fined a man for running an unlicensed loan business. The results will be published on the official website. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The minister said the fuel subsidy will be paid through the MyKad system. Applications will be opened to those who r eligible next month. The project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The minister said the fuel subsidy will be paid through the MyKad system. He said the programme had helped more than a thousand families. About two hundred people attended the event.,0,en,none,M:printed_news,train
+The minister said the fuel subsidy will be paid through the MyKad system. The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+The results will be published on the official website. The airline will add more flights during the school holidays.,0,en,none,M:printed_news,train
+"the results will be published on the official website. the company reported a net profit of rm28,500 million for the quarter.",0,en,none,M:printed_news,train
+the team won the gold medal after a close final. applications will be opened to those who are eligible next month. the project is expected to be completed by the end of the year.,0,en,none,M:printed_news,train
+The team won the gold medal after a close final. Members of the public can get more information at the nearest office.,0,en,none,M:printed_news,train
+The team won the gold medal after a close final. The announcement was made in a statement yesterday.,0,en,none,M:printed_news,train
+"Hi, The team won the gold medal after a close final. The results will be published on the official website. The project is expected to be completed by the end of the year.",0,en,none,M:printed_news,train
+Beliau berkata program itu telah membantu lebih seribu keluarga. Projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+BELIAU BERKATA PROGRAM ITU TELAH MEMBANTU LEBIH SERIBU KELUARGA. TABUNG HAJI MEMAKLUMKAN KUOTA HAJI BAGI TAHUN HADAPAN TIDAK BERUBAH.,0,ms,none,M:printed_news,train
+keputusan akan disiarkan di laman web rasmi. projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+Mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. Beliau berkata program itu telah membantu lebih seribu keluarga.,0,ms,none,M:printed_news,train
+mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. keputusan akan disiarkan di laman web rasmi.,0,ms,none,M:printed_news,train
+Mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. Keputusan akan disiarkan di laman web rasmi. Projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran.,0,ms,none,M:printed_news,train
+MAHKAMAH MENDENDA SEORANG LELAKI KERANA MENJALANKAN PERNIAGAAN PINJAMAN TANPA LESEN. PERKARA ITU DIUMUMKAN DALAM SATU KENYATAAN SEMALAM.,0,ms,none,M:printed_news,train
+[SMS] Mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. Perkara itu diumumkan dalam satu kenyataan semalam. Kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Mahkamah mendenda seorang lelaki kerana menjalankan perniagaan pinjaman tanpa lesen. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+menteri berkata subsidi petrol akan disalurkan melalui sistem mykad. beliau berkata program itu telah membantu lebih seribu keluarga. projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+Menteri berkata subsidi petrol akan disalurkan melalui sistem MyKad. Orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran. Kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Menteri berkata subsidi petrol akan disalurkan melalui sistem MyKad. Orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran. Projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+menteri berkata subsidi petrol akan disalurkan melalui sistem mykad. perkara itu diumumkan dalam satu kenyataan semalam. kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Menteri berkata subsidi petrol akan disalurkan melalui sistem MyKad. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+[SMS] Orang ramai blh mendapatkan maklumat lanjut di pejabat berhampiran. Menteri berkata subsidi petrol akan disalurkan melalui sistem MyKad.,0,ms,none,M:printed_news,train
+Orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran. Syarikat penerbangan itu akan menambah penerbangan semasa cuti sekolah.,0,ms,none,M:printed_news,train
+pasukan itu memenangi pingat emas selepas perlawanan akhir yang sengit. beliau berkata program itu telah membantu lebih seribu keluarga.,0,ms,none,M:printed_news,train
+[SMS] Pasukan itu memenangi pingat emas selepas perlawanan akhir yang sengit. Keputusan akan disiarkan di laman web rasmi. Kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Pasukan itu memenangi pingat emas selepas perlawanan akhir yg sengit. Perkara itu diumumkan dalam satu kenyataan semalam.,0,ms,none,M:printed_news,train
+pasukan itu memenangi pingat emas selepas perlawanan akhir yang sengit. perkara itu diumumkan dalam satu kenyataan semalam. projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+Pasukan itu memenangi pingat emas selepas perlawanan akhir yang sengit. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+[SMS] Perkara itu diumumkan dalam satu kenyataan semalam. Kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+PERMOHONAN AKAN DIBUKA KEPADA MEREKA YANG LAYAK BULAN HADAPAN. PROFESOR RAJ MENYAMPAIKAN CERAMAH MENGENAI PASARAN SAHAM DI UNIVERSITI BERKENAAN.,0,ms,none,M:printed_news,train
+Permohonan akan dibuka kepada mereka yang layak bulan hadapan. Projek itu dijangka siap menjelang akhir tahun.,0,ms,none,M:printed_news,train
+Profesor Hafiz menyampaikan ceramah mengenai pasaran saham di universiti berkenaan. Beliau berkata program itu telah membantu lebih seribu keluarga.,0,ms,none,M:printed_news,train
+Profesor Aina menyampaikan ceramah mengenai pasaran saham di universiti berkenaan. Keputusan akan disiarkan di laman web rasmi.,0,ms,none,M:printed_news,train
+profesor ahmad menyampaikan ceramah mengenai pasaran saham di universiti berkenaan. orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran. kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Profesor Jason menyampaikan ceramah mengenai pasaran saham di universiti berkenaan. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+"Syarikat itu mencatatkan keuntungan bersih RM8,888 juta bagi suku tersebut. Orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran.",0,ms,none,M:printed_news,train
+"Syarikat itu mencatatkan keuntungan bersih RM8,888 juta bagi suku tersebut. Orang ramai blh mendapatkan maklumat lanjut di pejabat berhampiran. Kira-kira dua ratus orang menghadiri majlis itu.",0,ms,none,M:printed_news,train
+"Syarikat itu mencatatkan keuntungan bersih RM10,000 juta bagi suku tersebut. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.",0,ms,none,M:printed_news,train
+syarikat penerbangan itu akan menambah penerbangan semasa cuti sekolah. beliau berkata program itu telah membantu lebih seribu keluarga. kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+Syarikat penerbangan itu akan menambah penerbangan semasa cuti sekolah. Keputusan akan disiarkan di laman web rasmi.,0,ms,none,M:printed_news,train
+Syarikat penerbangan itu akan menambah penerbangan semasa cuti sekolah. Orang ramai boleh mendapatkan maklumat lanjut di pejabat berhampiran. Kira-kira dua ratus orang menghadiri majlis itu.,0,ms,none,M:printed_news,train
+syarikat penerbangan itu akan menambah penerbangan semasa cuti sekolah. permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+TABUNG HAJI MEMAKLUMKAN KUOTA HAJI BAGI TAHUN HADAPAN TIDAK BERUBAH. BELIAU BERKATA PROGRAM ITU TELAH MEMBANTU LEBIH SERIBU KELUARGA.,0,ms,none,M:printed_news,train
+TABUNG HAJI MEMAKLUMKAN KUOTA HAJI BAGI TAHUN HADAPAN TIDAK BERUBAH. KEPUTUSAN AKAN DISIARKAN DI LAMAN WEB RASMI.,0,ms,none,M:printed_news,train
+Tabung Haji memaklumkan kuota haji bagi tahun hadapan tidak berubah. Permohonan akan dibuka kepada mereka yang layak bulan hadapan.,0,ms,none,M:printed_news,train
+FARMERS IN THE NORTH BEGAN PLANTING RICE THIS WEEK. PARENTS PLAY AN IMPORTANT ROLE IN THE EDUCATION OF THEIR CHILDREN.,0,en,none,M:public_life,train
+[SMS] Farmers in the north began planting rice this week. The government is studying ways to improve the service.,0,en,none,M:public_life,train
+farmers in the north began planting rice this week. this shows the importance of teamwork.,0,en,none,M:public_life,train
+Farmers in the north began planting rice this week. This shows the importance of teamwork. The activity ended at five in the evening.,0,en,none,M:public_life,train
+[SMS] He thanked everyone who had worked hard to make it a success.,0,en,none,M:public_life,train
+HE THANKED EVERYONE WHO HAD WORKED HARD TO MAKE IT A SUCCESS. THE NEXT PROGRAMME WILL BE HELD IN KELANTAN.,0,en,none,M:public_life,train
+Islam teaches us to look after our neighbours. He thanked everyone who had worked hard to make it a success.,0,en,none,M:public_life,train
+Islam teaches us to look after our neighbours. He thanked everyone who had worked hard to make it a success. The activity ended at five in the evening.,0,en,none,M:public_life,train
+Islam teaches us to look after our neighbours. Parents play an important role in the education of their children.,0,en,none,M:public_life,train
+ISLAM TEACHES US TO LOOK AFTER OUR NEIGHBOURS. THE COOPERATION BETWEEN THE TWO SIDES HAS CONTINUED FOR TEN YEARS.,0,en,none,M:public_life,train
+Islam teaches us to look after our neighbours. The government is studying ways to improve the service.,0,en,none,M:public_life,train
+islam teaches us to look after our neighbours. this shows the importance of teamwork.,0,en,none,M:public_life,train
+parents play an important role in the education of their children.,0,en,none,M:public_life,train
+Parents play an important role in the education of their children. The association will hold its annual meeting on Monday.,0,en,none,M:public_life,train
+Researchers found a new kind of frog near the river. He thanked everyone who had worked hard to make it a success. The next programme will be held in Kelantan.,0,en,none,M:public_life,train
+researchers found a new kind of frog near the river. this shows the importance of teamwork. the next programme will be held in kelantan.,0,en,none,M:public_life,train
+Students from three schools joined the reading competition. Parents play an important role in the education of their children.,0,en,none,M:public_life,train
+RM0 Students from three schools joined the reading competition. Parents play an important role in the education of their children. The activity ended at five in the evening.,0,en,none,M:public_life,train
+students from three schools joined the reading competition. the cooperation between the two sides has continued for ten years.,0,en,none,M:public_life,train
+"Hi, students from three schools joined the reading competition. the cooperation between the two sides has continued for ten years. the activity ended at five in the evening.",0,en,none,M:public_life,train
+students from three schools joined the reading competition. the government is studying ways to improve the service.,0,en,none,M:public_life,train
+"Salam, students from three schools joined the reading competition. the government is studying ways to improve the service. the activity ended at five in the evening.",0,en,none,M:public_life,train
+STUDENTS FROM THREE SCHOOLS JOINED THE READING COMPETITION. THIS SHOWS THE IMPORTANCE OF TEAMWORK. THE NEXT PROGRAMME WILL BE HELD IN KELANTAN.,0,en,none,M:public_life,train
+"Hi, THE ASSOCIATION WILL HOLD ITS ANNUAL MEETING ON 28/2. THE COOPERATION BETWEEN THE TWO SIDES HAS CONTINUED FOR TEN YEARS.",0,en,none,M:public_life,train
+the association will hold its annual meeting on friday. the government is studying ways to improve the service.,0,en,none,M:public_life,train
+The association will hold its annual meeting on 12 Jan. The government is studying ways to improve the service. The next programme will be held in Kelantan.,0,en,none,M:public_life,train
+The cooperation between the two sides has continued for ten years. The village head welcomed the visitors at the community hall.,0,en,none,M:public_life,train
+The government is studying ways to improve the service. Students from three schools joined the reading competition.,0,en,none,M:public_life,train
+The government is studying ways to improve the service. The activity ended at five in the evening.,0,en,none,M:public_life,train
+THE HOSPITAL OPENED A NEW WARD FOR CHILDREN. PARENTS PLAY AN IMPORTANT ROLE IN THE EDUCATION OF THEIR CHILDREN.,0,en,none,M:public_life,train
+"Salam, The hospital opened a new ward for children. Parents play an important role in the education of their children. The next programme will be held in Kelantan.",0,en,none,M:public_life,train
+The hospital opened a new ward for children. The cooperation between the two sides has continued for ten years.,0,en,none,M:public_life,train
+The hospital opened a new ward for children. The government is studying ways to improve the service.,0,en,none,M:public_life,train
+The hospital opened a new ward for children. The government is studying ways to improve the service. The next programme will be held in Kelantan.,0,en,none,M:public_life,train
+The hospital opened a new ward for children. This shows the importance of teamwork. The activity ended at five in the evening.,0,en,none,M:public_life,train
+The hospital opened a new ward for children. This shows the importance of teamwork. The next programme will be held in Kelantan.,0,en,none,M:public_life,train
+The village head welcomed the visitors at the community hall. He thanked everyone who had worked hard to make it a success. The next programme will be held in Kelantan.,0,en,none,M:public_life,train
+"Salam, the village head welcomed the visitors at the community hall. parents play an important role in the education of their children. the next programme will be held in kelantan.",0,en,none,M:public_life,train
+[SMS] The village head welcomed the visitors at the community hall. The cooperation between the two sides has continued for ten years.,0,en,none,M:public_life,train
+"Hi, The village head welcomed the visitors at the community hall. This shows the importance of teamwork.",0,en,none,M:public_life,train
+Beliau mengucapkan terima kasih kepada semua pihak yg bertungkus-lumus menjayakannya. Penyelidik menemui spesies katak baharu berhampiran sungai tersebut.,0,ms,none,M:public_life,train
+Beliau mengucapkan terima kasih kepada semua pihak yang bertungkus-lumus menjayakannya. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Hospital berkenaan membuka wad baharu utk kanak-kanak. Beliau mengucapkan terima kasih kepada semua pihak yg bertungkus-lumus menjayakannya.,0,ms,none,M:public_life,train
+hospital berkenaan membuka wad baharu untuk kanak-kanak. ibu bapa memainkan peranan penting dalam pendidikan anak-anak. aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+Hospital berkenaan membuka wad baharu untuk kanak-kanak. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu.,0,ms,none,M:public_life,train
+hospital berkenaan membuka wad baharu untuk kanak-kanak. kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+"Hi, Hospital berkenaan membuka wad baharu untuk kanak-kanak. Perkara ini menunjukkan betapa pentingnya semangat berpasukan.",0,ms,none,M:public_life,train
+Hospital berkenaan membuka wad baharu untuk kanak-kanak. Perkara ini menunjukkan betapa pentingnya semangat berpasukan. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+"Hi, islam mengajar kita supaya menjaga hubungan dengan jiran. ibu bapa memainkan peranan penting dalam pendidikan anak-anak. aktiviti itu berakhir pada pukul lima petang.",0,ms,none,M:public_life,train
+RM0 Islam mengajar kita supaya menjaga hubungan dengan jiran. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu.,0,ms,none,M:public_life,train
+Islam mengajar kita supaya menjaga hubungan dgn jiran. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+kerajaan sedang mengkaji cara untuk menambah baik perkhidmatan itu.,0,ms,none,M:public_life,train
+kerajaan sedang mengkaji cara untuk menambah baik perkhidmatan itu. aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+Kerajaan sedang mengkaji cara untuk menambah baik perkhidmatan itu. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Hospital berkenaan membuka wad baharu untuk kanak-kanak.,0,ms,none,M:public_life,train
+Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Pelajar dari tiga buah sekolah menyertai pertandingan membaca itu.,0,ms,none,M:public_life,train
+RM0 Ketua kampung menyambut kedatangan para pelawat di balai raya. Kerajaan sedang mengkaji cara utk menambah baik perkhidmatan itu. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+Ketua kampung menyambut kedatangan para pelawat di balai raya. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu.,0,ms,none,M:public_life,train
+Ketua kampung menyambut kedatangan para pelawat di balai raya. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Ketua kampung menyambut kedatangan para pelawat di balai raya. Perkara ini menunjukkan betapa pentingnya semangat berpasukan. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+Pelajar dari tiga buah sekolah menyertai pertandingan membaca itu. Ibu bapa memainkan peranan penting dalam pendidikan anak-anak. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+[SMS] Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Beliau mengucapkan terima kasih kepada semua pihak yang bertungkus-lumus menjayakannya.,0,ms,none,M:public_life,train
+Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Beliau mengucapkan terima kasih kepada semua pihak yg bertungkus-lumus menjayakannya. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Ibu bapa memainkan peranan penting dalam pendidikan anak-anak.,0,ms,none,M:public_life,train
+Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Kerajaan sedang mengkaji cara untuk menambah baik perkhidmatan itu. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+penyelidik menemui spesies katak baharu berhampiran sungai tersebut. kerajaan sedang mengkaji cara untuk menambah baik perkhidmatan itu. program seterusnya akan berlangsung di kelantan.,0,ms,none,M:public_life,train
+penyelidik menemui spesies katak baharu berhampiran sungai tersebut. kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu.,0,ms,none,M:public_life,train
+Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Penyelidik menemui spesies katak baharu berhampiran sungai tersebut. Perkara ini menunjukkan betapa pentingnya semangat berpasukan. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+perkara ini menunjukkan betapa pentingnya semangat berpasukan. penyelidik menemui spesies katak baharu berhampiran sungai tersebut.,0,ms,none,M:public_life,train
+persatuan itu akan mengadakan mesyuarat agung pada 28/2. beliau mengucapkan terima kasih kepada semua pihak yang bertungkus-lumus menjayakannya.,0,ms,none,M:public_life,train
+Persatuan itu akan mengadakan mesyuarat agung pada 3 Mac. Ibu bapa memainkan peranan penting dalam pendidikan anak-anak.,0,ms,none,M:public_life,train
+RM0 PERSATUAN ITU AKAN MENGADAKAN MESYUARAT AGUNG PADA JUMAAT. IBU BAPA MEMAINKAN PERANAN PENTING DALAM PENDIDIKAN ANAK-ANAK. AKTIVITI ITU BERAKHIR PADA PUKUL LIMA PETANG.,0,ms,none,M:public_life,train
+Persatuan itu akan mengadakan mesyuarat agung pada Ahad. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+persatuan itu akan mengadakan mesyuarat agung pada 28/2. perkara ini menunjukkan betapa pentingnya semangat berpasukan.,0,ms,none,M:public_life,train
+Petani di utara mula menanam padi minggu ini. Beliau mengucapkan terima kasih kepada semua pihak yang bertungkus-lumus menjayakannya. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Petani di utara mula menanam padi minggu ini. Ibu bapa memainkan peranan penting dalam pendidikan anak-anak.,0,ms,none,M:public_life,train
+Petani di utara mula menanam padi minggu ini. Kerajaan sedang mengkaji cara utk menambah baik perkhidmatan itu.,0,ms,none,M:public_life,train
+Petani di utara mula menanam padi minggu ini. Kerajaan sedang mengkaji cara utk menambah baik perkhidmatan itu. Program seterusnya akan berlangsung di Kelantan.,0,ms,none,M:public_life,train
+Petani di utara mula menanam padi minggu ini. Kerjasama antara kedua-dua pihak telah terjalin sejak sepuluh tahun lalu. Aktiviti itu berakhir pada pukul lima petang.,0,ms,none,M:public_life,train
+Are you free to talk?,0,en,none,M:short_hello,train
+"Are u free to talk? Good morning, may I speak to Farah?",0,en,none,M:short_hello,train
+Are you free to talk? Thanks.,0,en,none,M:short_hello,train
+"Can I call you now? Good morning, may I speak to Farah?",0,en,none,M:short_hello,train
+Can I call u now? Thanks.,0,en,none,M:short_hello,train
+"RM0 good morning, may i speak to hafiz?",0,en,none,M:short_hello,train
+"Good morning, may I speak to Farah? Are you free to talk?",0,en,none,M:short_hello,train
+"Hi, good morning, may i speak to kumar? can i call you now?",0,en,none,M:short_hello,train
+"Good morning, may I speak to Kumar? I have a question about the house.",0,en,none,M:short_hello,train
+"GOOD MORNING, MAY I SPEAK TO AHMAD? IT'S ABOUT THE MEETING.",0,en,none,M:short_hello,train
+"Good morning, may I speak to Aina? It's about the meeting. Thanks.",0,en,none,M:short_hello,train
+"Hello, r u Hafiz?",0,en,none,M:short_hello,train
+"Hello, are you Siti? Are you free to talk?",0,en,none,M:short_hello,train
+"Hello, are you Hafiz? Are you free to talk? Thanks.",0,en,none,M:short_hello,train
+"Hello, are you Siti? It's about the meeting.",0,en,none,M:short_hello,train
+"[SMS] Hello, are you Raj? It's about the meeting. Thanks.",0,en,none,M:short_hello,train
+Hi Farah! Can I call you now? Thanks.,0,en,none,M:short_hello,train
+Hi Aina! I have a question about the house.,0,en,none,M:short_hello,train
+Hi Ahmad! It's about the meeting.,0,en,none,M:short_hello,train
+HI AINA! IT'S ABOUT THE MEETING. THANKS.,0,en,none,M:short_hello,train
+Hi Hafiz! Thanks.,0,en,none,M:short_hello,train
+"Hi, is this Mei Ling?",0,en,none,M:short_hello,train
+"Hi, is this Ahmad? Are u free to talk?",0,en,none,M:short_hello,train
+"HI, IS THIS RAJ? ARE YOU FREE TO TALK? THANKS.",0,en,none,M:short_hello,train
+"hi, is this lim? can i call you now?",0,en,none,M:short_hello,train
+"Hi, is this Ahmad? I have a question about the house.",0,en,none,M:short_hello,train
+"Hi, is this Aina? I have a question about the house. Thanks.",0,en,none,M:short_hello,train
+"Hi, is this Farah? It's about the meeting.",0,en,none,M:short_hello,train
+"Salam, Hi, is this Farah? It's about the meeting. Thanks.",0,en,none,M:short_hello,train
+I have a question about the house.,0,en,none,M:short_hello,train
+I have a question about the house. Hi Lim!,0,en,none,M:short_hello,train
+I have a question about the house. Thanks.,0,en,none,M:short_hello,train
+Is this Mr Aina's number?,0,en,none,M:short_hello,train
+Is this Mr Siti's number? Can I call you now? Thanks.,0,en,none,M:short_hello,train
+Is this Mr Kumar's number? I have a question about the house.,0,en,none,M:short_hello,train
+Is this Mr Raj's number? It's about the meeting.,0,en,none,M:short_hello,train
+Is this Mr Jason's number? Thanks.,0,en,none,M:short_hello,train
+"It's about the meeting. Hello, r u Raj?",0,en,none,M:short_hello,train
+It's about the meeting. Thanks.,0,en,none,M:short_hello,train
+thanks.,0,en,none,M:short_hello,train
+Ada masa nak berbual? Ini nombor Puan Siti ke?,0,ms,none,M:short_hello,train
+Ada masa nak berbual? Terima kasih.,0,ms,none,M:short_hello,train
+"Salam, Boleh saya telefon sekarang? Helo, ini Encik Lim?",0,ms,none,M:short_hello,train
+boleh saya telefon sekarang? ini nombor puan ahmad ke?,0,ms,none,M:short_hello,train
+BOLEH SAYA TELEFON SEKARANG? TERIMA KASIH.,0,ms,none,M:short_hello,train
+hai ahmad!,0,ms,none,M:short_hello,train
+Hai Aina! Ada masa nak berbual? Terima kasih.,0,ms,none,M:short_hello,train
+Hai Raj! Pasal mesyuarat tu.,0,ms,none,M:short_hello,train
+Hai Farah! Saya nak tanya pasal rumah tu. Terima kasih.,0,ms,none,M:short_hello,train
+"Hai, ini Aina ke? Ada masa nak berbual?",0,ms,none,M:short_hello,train
+"Hai, ini Raj ke? Pasal mesyuarat tu.",0,ms,none,M:short_hello,train
+"Hai, ini Mei Ling ke? Saya nak tanya pasal rumah tu.",0,ms,none,M:short_hello,train
+"hai, ini lim ke? saya nak tanya pasal rumah tu. terima kasih.",0,ms,none,M:short_hello,train
+"Hai, ini Raj ke? Terima kasih.",0,ms,none,M:short_hello,train
+"Helo, ini Encik Hafiz?",0,ms,none,M:short_hello,train
+"Helo, ini Encik Farah? Boleh saya telefon sekarang?",0,ms,none,M:short_hello,train
+"Helo, ini Encik Siti? Boleh saya telefon skrg? Terima kasih.",0,ms,none,M:short_hello,train
+"Hi, Helo, ini Encik Farah? Pasal mesyuarat tu.",0,ms,none,M:short_hello,train
+"HELO, INI ENCIK JASON? SAYA NAK TANYA PASAL RUMAH TU.",0,ms,none,M:short_hello,train
+"Helo, ini Encik Raj? Saya nak tanya pasal rumah tu. Terima kasih.",0,ms,none,M:short_hello,train
+Ini nombor Puan Siti ke? Ada masa nak berbual?,0,ms,none,M:short_hello,train
+Ini nombor Puan Mei Ling ke? Ada masa nak berbual? Terima kasih.,0,ms,none,M:short_hello,train
+ini nombor puan jason ke? boleh saya telefon sekarang?,0,ms,none,M:short_hello,train
+Ini nombor Puan Lim ke? Boleh saya telefon sekarang? Terima kasih.,0,ms,none,M:short_hello,train
+Ini nombor Puan Siti ke? Pasal mesyuarat tu.,0,ms,none,M:short_hello,train
+Ini nombor Puan Kumar ke? Pasal mesyuarat tu. Terima kasih.,0,ms,none,M:short_hello,train
+Ini nombor Puan Aina ke? Saya nak tanya pasal rumah tu.,0,ms,none,M:short_hello,train
+Ini nombor Puan Aina ke? Saya nak tanya pasal rumah tu. Terima kasih.,0,ms,none,M:short_hello,train
+ini nombor puan lim ke? terima kasih.,0,ms,none,M:short_hello,train
+"Pasal mesyuarat tu. Hai, ini Lim ke?",0,ms,none,M:short_hello,train
+"Pasal mesyuarat tu. Helo, ini Encik Aina?",0,ms,none,M:short_hello,train
+Saya nak tanya pasal rumah tu.,0,ms,none,M:short_hello,train
+"Selamat pagi, boleh saya bercakap dengan Mei Ling?",0,ms,none,M:short_hello,train
+"Selamat pagi, boleh saya bercakap dengan Siti? Ada masa nak berbual?",0,ms,none,M:short_hello,train
+"Selamat pagi, boleh saya bercakap dengan Jason? Boleh saya telefon sekarang?",0,ms,none,M:short_hello,train
+"selamat pagi, boleh saya bercakap dengan aina? boleh saya telefon sekarang? terima kasih.",0,ms,none,M:short_hello,train
+"selamat pagi, boleh saya bercakap dengan hafiz? pasal mesyuarat tu.",0,ms,none,M:short_hello,train
+"SELAMAT PAGI, BOLEH SAYA BERCAKAP DENGAN FARAH? SAYA NAK TANYA PASAL RUMAH TU.",0,ms,none,M:short_hello,train
+"Hi, Selamat pagi, boleh saya bercakap dengan Kumar? Saya nak tanya pasal rumah tu. Terima kasih.",0,ms,none,M:short_hello,train
+"SELAMAT PAGI, BOLEH SAYA BERCAKAP DENGAN AHMAD? TERIMA KASIH.",0,ms,none,M:short_hello,train

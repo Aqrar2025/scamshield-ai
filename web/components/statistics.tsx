@@ -10,16 +10,17 @@ const saved = () => { try { return localStorage.getItem(KEY); } catch { return n
 /**
  * PostHog, only after someone says yes. We send which page was opened and the name of the button pressed (its data-track name).
  * Automatic capture and recordings are off, so nothing typed, pasted or shown in a result can be picked up by accident.
+ The question sits in the page, under everything else, so it never covers a result.
  */
 export function Statistics() {
   const [ask, setAsk] = useState(false), [on, setOn] = useState(false);
-  const hog = useRef<PostHog | null>(null), path = usePathname();
+  const hog = useRef<PostHog | null>(null), box = useRef<HTMLElement>(null), path = usePathname();
 
   useEffect(() => {
     if (!TOKEN) return;
     const s = saved();
     setOn(s === "yes"); setAsk(s === null);
-    const again = () => setAsk(true);
+    const again = () => { setAsk(true); requestAnimationFrame(() => box.current?.scrollIntoView({ block: "center" })); };
     window.addEventListener("ask-statistics", again);
     return () => window.removeEventListener("ask-statistics", again);
   }, []);
@@ -47,9 +48,9 @@ export function Statistics() {
   };
   if (!ask) return null;
   return (
-    <section className="ask" aria-label="Statistics">
+    <section ref={box} className="ask" aria-label="Statistics"><div className="wrap">
       <p><T en="May we count which pages and buttons people use? We never see what you paste." ms="Bolehkah kami mengira halaman dan butang yang digunakan orang? Kami tidak pernah melihat apa yang anda tampal." /> <a href="/privacy#statistics"><T en="Details" ms="Butiran" /></a></p>
       <div><button type="button" className="button small" onClick={() => choose(false)}><T en="No, thanks" ms="Tidak, terima kasih" /></button><button type="button" className="button small" onClick={() => choose(true)}><T en="Yes, that’s fine" ms="Ya, boleh" /></button></div>
-    </section>
+    </div></section>
   );
 }

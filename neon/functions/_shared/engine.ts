@@ -17,7 +17,7 @@ export type Analysis = {
 
 export const D: Any = JSON.parse(detectionText);
 export const M: Any = JSON.parse(modelText);
-export const ENGINE_VERSION = "2.0.0";
+export const ENGINE_VERSION = "3.0.0";
 const vocab = new Map<string, [number, number]>(Object.entries(M.language.vocab));
 const catVocab = new Map<string, number[]>(Object.entries(M.category.vocab));
 
@@ -120,6 +120,17 @@ export function clean(text: string): { t: string; from: number[]; to: number[] }
 export function tokens(text: string): string[] {
   const t = NUM_RE.replace(MONEY_RE.replace(URL_RE.replace(clean(text).t, () => " xxurl "), () => " xxmoney "), () => "0");
   return t.match(/[a-z0-9]+/g) ?? [];
+}
+
+const FOREIGN_SHARE = .5, FOREIGN_LEAST = 2, WORDS_LEAST = 8, KNOWN_SHARE = .13;
+const common = new Set<string>(D.commonWords.split(" ")), LETTER = /\p{L}/u;
+const isLatin = (c: string) => { const n = c.codePointAt(0)!; return n < 0x250 || (n >= 0x1e00 && n < 0x1f00); };
+/** True for a text mostly in a language the model never learned: another alphabet, or hardly one everyday English or Malay word. */
+export function unreadable(text: string): boolean {
+  const t = URL_RE.replace(clean(text).t, () => " "), letters = [...t].filter((c) => LETTER.test(c)), other = letters.filter((c) => !isLatin(c)).length;
+  if (other >= FOREIGN_LEAST && other >= FOREIGN_SHARE * letters.length) return true;
+  const words = [...new Set(t.match(/[a-z\u00c0-\u024f\u1e00-\u1eff]+/g) ?? [])].filter((w) => w.length > 1);
+  return words.length >= WORDS_LEAST && words.filter((w) => common.has(w)).length < KNOWN_SHARE * words.length;
 }
 
 function pieces(w: string): string[] {
@@ -260,14 +271,15 @@ export function findBrand(p: Parsed): [Any | null, boolean] {
   }
   return [null, false];
 }
-type UrlResult = { url: string; p: Parsed; score: number; found: Found[]; official: string | null };
+/** clear: a real address, and nothing in it leads elsewhere. */
+type UrlResult = { url: string; p: Parsed; score: number; found: Found[]; official: string | null; clear: boolean };
 export function analyzeUrl(raw: string, ageDays: number | null = null): UrlResult {
   const p = parseUrl(raw), found: Found[] = [], add = (id: string, v: Record<string, string> = {}) => found.push([id, v]);
-  let official: string | null = null;
+  let official: string | null = null, own = false;
   if (!p.ok) add("malformed");
   else {
     const [brand, real] = findBrand(p), decoded = decodePuny(p.host);
-    if (real) { official = brand.name; add("official_domain", { brand: brand.name }); }
+    if (real) { official = brand.name; own = brand.trust === "own"; add("official_domain", { brand: brand.name }); }
     else if (brand) add("brand_lookalike", { brand: brand.name, official: brand.domains[0] });
     if ([...decoded].some((c) => c.codePointAt(0)! > 127)) add([...decoded].some((c) => c in HOMO) ? "homograph" : "punycode");
     else if (p.host.includes("xn--")) add("punycode");
@@ -295,9 +307,10 @@ export function analyzeUrl(raw: string, ageDays: number | null = null): UrlResul
     if (count(raw) > 120) add("very_long");
     if (ageDays !== null) add(ageDays < 30 ? "new_domain" : ageDays < 180 ? "young_domain" : "older_domain", { days: String(ageDays) });
   }
-  let score = round(100 * (1 - Math.exp(-found.reduce((s, [i]) => s + D.urlIndicators[i].weight, 0))));
-  if (official && !found.some(([i]) => ["redirect_param", "userinfo", "apk_download"].includes(i))) score = Math.min(score, 10);
-  return { url: raw, p, score, found, official };
+  const score = round(100 * (1 - Math.exp(-found.reduce((s, [i]) => s + D.urlIndicators[i].weight, 0))));
+  // A real address can still send people on, or serve an app that someone else put there. Only our own app comes from our own address.
+  const clear = !!official && !found.some(([i]) => i === "redirect_param" || i === "userinfo" || (i === "apk_download" && !own));
+  return { url: raw, p, score: clear ? Math.min(score, 10) : score, found, official, clear };
 }
 
 // ---------- phone numbers ----------
@@ -426,8 +439,27 @@ export function signals(text: string) {
   return { hits, ruleSum: hits.reduce((s, h) => s + h.r.weight, 0) as number, urls, url: Math.max(0, ...urls.map((u) => u.score)) / 100, ...language(toks, grams), grams, hasUrl: urls.length && !urls.every((u) => u.official) ? 1 : 0, n: toks.length };
 }
 
+// What stops a real address from speaking for a message: a second address that is hidden, or a mobile number to call instead.
+const MOBILE = /(?<![0-9])(?:\+?60|0)1[0-9][- ]?[0-9]{3,4}[- ]?[0-9]{4}(?![0-9])/;
+const HIDDEN = /[a-z0-9-]+ ?(?:\.|\[\.\]|\(\.\)|\(dot\)|\[dot\]) ?[a-z]{2,}\/|[a-z0-9-]+(?:\.|\[\.\]|\(\.\)|\(dot\)|\[dot\])[a-z]{2,}/;
+/**
+ * The one brand every link really belongs to, if nothing else in the message asks for anything a scam needs. Signs that are ordinary
+ * in such a notice stop counting. One that is not, such as asking for a code, keeps them all.
+ */
+function sender(text: string, s: ReturnType<typeof signals>): string | null {
+  if (!s.urls.length || !s.urls.every((u) => u.clear && u.official === s.urls[0].official)) return null;
+  const easy: string[] | undefined = D.eased[D.brands.find((b: Any) => b.name === s.urls[0].official)?.trust ?? ""], rest = URL_RE.replace(clean(text).t, () => " ");
+  return !easy || MOBILE.test(rest) || HIDDEN.test(rest) || s.hits.some((h) => !easy.includes(h.r.id)) ? null : s.urls[0].official;
+}
+/** A result told in words. The score stays 0 or low for older apps, and details.verdict says that it must not be shown. */
+function unscored(r: Analysis, verdict: string): Analysis {
+  r.details = { ...r.details, verdict };
+  r.actions = [...D.verdicts[verdict].actions];
+  return r;
+}
+
 function message(text: string, intel: Intel): Analysis {
-  const s = signals(text), f = M.fusion;
+  const all = signals(text), f = M.fusion, from = sender(text, all), s = from ? { ...all, hits: [], ruleSum: 0, logit: Math.min(all.logit, 0) } : all;
   const parts = { language: f.language * Math.max(-6, Math.min(6, s.logit)), rules: f.rules * Math.min(s.ruleSum, 5), link: f.link * s.url + f.has_link * s.hasUrl };
   const p = sigmoid(f.intercept + (parts.language + parts.rules + parts.link)), out: Indicator[] = [], cat: Record<string, number> = {};
   const add = (c: string, v: number) => cat[c] = (cat[c] ?? 0) + v;
@@ -454,13 +486,18 @@ function message(text: string, intel: Intel): Analysis {
   const category = score < 25 ? "none" : names.length ? names.reduce((a, b) => cat[b] > cat[a] ? b : a) : "general";
   const agree = Math.abs(mp - (1 - Math.exp(-s.ruleSum))) < .4;
   const conf = s.n < 5 || (!agree && p > .25 && p < .75) ? "low" : agree && Math.abs(p - .5) > .3 ? "high" : "medium";
+  if (from) out.push(ind("official_sender", "model", "info", fill(T.official_sender, { brand: from }), T.official_sender_why, "", 0));
+  if (unreadable(text)) {
+    if (score < D.thresholds.caution && !intel.confirmed.length && !intel.reports) return unscored(result("message", 0, "none", "low", [], [], { language: 0, rules: 0, link: 0 }, NOTHING), "unread");
+    out.push(ind("language_part", "model", "info", T.language_part, T.language_part_why, "", 0));
+  }
   return result("message", score, category, conf, out, s.hits.flatMap((h) => h.spans.map(([start, end]) => ({ start, end, indicator: h.r.id }))), parts, intel);
 }
 
 function url(raw: string, intel: Intel): Analysis {
   const u = analyzeUrl(raw, intel.ageDays);
   const out = u.found.map(([i, v]) => { const d = D.urlIndicators[i]; return ind(i, "url", d.weight ? "suspicion" : "info", d.title, fill(d.why, v), u.p.host, d.weight); });
-  const category = !u.p.ok ? "none" : u.found.some(([i]) => i === "apk_download") ? "malware" : u.score >= D.thresholds.caution ? "phishing" : "none";
+  const category = !u.p.ok ? "none" : !u.clear && u.found.some(([i]) => i === "apk_download") ? "malware" : u.score >= D.thresholds.caution ? "phishing" : "none";
   const r = result("url", u.score, category, u.official || u.score >= 80 ? "high" : u.score >= 40 ? "medium" : "low", out, [], { link: 1 }, intel);
   r.details = { host: u.p.host, domain: u.p.domain, scheme: u.p.scheme || "none", official: u.official ?? "" };
   return r;
@@ -472,7 +509,7 @@ function phone(raw: string, intel: Intel, home: string): Analysis {
     .map(([i, v]) => { const d = D.phoneIndicators[i]; return ind(i, "phone", d.weight ? "suspicion" : "info", d.title, fill(d.why, v), r.display, d.weight); });
   const a = result("phone", r.score, r.score >= 25 ? "phone" : "none", "low", out, [], { number: 1 }, intel);
   a.details = { e164: r.e164, display: r.display, country: r.country, region: r.region, kind: r.kind, valid: String(r.valid) };
-  return localActions(a);
+  return localActions(a.level === "low" ? unscored(a, r.kind === "short_code" ? "official" : "no_record") : a);
 }
 
 function qr(payload: string, intel: Intel): Analysis {
@@ -480,7 +517,7 @@ function qr(payload: string, intel: Intel): Analysis {
   if (kind === "url") { const r = url(payload.trim(), intel); r.type = "qr"; r.details.qr = "url"; return r; }
   if (kind === "text") {
     const r = message(payload, intel);
-    r.type = "qr"; r.details = { qr: "text" };
+    r.type = "qr"; r.details = { qr: "text", ...r.details };
     r.indicators.push(ind("qr_text", "qr", "info", Q.qr_text.title, Q.qr_text.why, "", 0));
     return r;
   }
@@ -516,6 +553,7 @@ function levelActions(type: string, score: number, category: string): [string, s
 /** Recomputes level and advice after an outside check raised the score. */
 export function relevel(r: Analysis): Analysis {
   [r.level, r.actions] = levelActions(r.type, r.score, r.category);
+  if (r.level !== "low") delete r.details.verdict;   // an outside check found something, so there is a score to show after all
   return localActions(r);
 }
 

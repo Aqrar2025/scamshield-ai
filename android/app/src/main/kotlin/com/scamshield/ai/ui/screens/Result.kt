@@ -45,24 +45,36 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 import javax.inject.Inject
 
+enum class Answered { SENT, LATER, FAILED }
 data class OpinionState(val busy: Boolean = false, val left: Int? = null, val failed: OpinionResult.Failed? = null)
 sealed interface ResultState { data object Loading : ResultState; data object Gone : ResultState; data class Ready(val scan: Scan) : ResultState }
 
 @HiltViewModel
-class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, private val reports: ReportRepository, private val work: WorkScheduler, private val account: AccountRepository, private val store: SettingsStore, val engine: Analyzer) : ViewModel() {
+class ResultViewModel @Inject constructor(h: SavedStateHandle, private val repo: ScanRepository, private val reports: ReportRepository, private val work: WorkScheduler, private val account: AccountRepository, private val store: SettingsStore, private val later: Later, private val online: Online, val engine: Analyzer) : ViewModel() {
     private val id: String = checkNotNull(h["id"])
     private val _s = MutableStateFlow<ResultState>(ResultState.Loading); val state = _s.asStateFlow()
     init { viewModelScope.launch { _s.value = repo.get(id)?.let { ResultState.Ready(it) } ?: ResultState.Gone } }
     fun toggleSave() = viewModelScope.launch { val r = _s.value as? ResultState.Ready ?: return@launch; repo.setSaved(id, !r.scan.saved); _s.value = ResultState.Ready(r.scan.copy(saved = !r.scan.saved)) }
     /** Sends the score and the answer, never what was checked. Only ever called from the buttons that say so. */
-    fun answer(answer: String, done: (Boolean) -> Unit) = viewModelScope.launch { val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch; done(reports.answer(s, answer)) }
+    fun answer(answer: String, done: (Answered) -> Unit) = viewModelScope.launch {
+        val s = (_s.value as? ResultState.Ready)?.scan ?: return@launch
+        done(if (reports.answer(s, answer)) Answered.SENT else if (online.check()) Answered.FAILED else { later.answer(s, answer); work.sendLater(); Answered.LATER })
+    }
+    /** True while this check waits for internet to be sent to scam.ai. */
+    val waiting = later.waiting.map { id in it.opinions }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+    /** Only ever called from the button that says it will be sent later. */
+    fun askLater(language: String) = viewModelScope.launch { later.ask(id, language); work.sendLater(); _o.value = OpinionState() }
+    fun cancelLater() = viewModelScope.launch { later.cancel(id) }
     private val _o = MutableStateFlow(OpinionState()); val opinion = _o.asStateFlow()
     /** Sends this one item to the website and on to scam.ai. Only ever called from the button that says so. */
     fun ask(language: String) = viewModelScope.launch {
@@ -108,6 +120,9 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
         val r = when (val x = state) { ResultState.Loading -> { SkeletonResult(); return@Page }; ResultState.Gone -> { Empty(Icons.Rounded.SearchOff, stringResource(R.string.gone), stringResource(R.string.gone_body), R.drawable.art_robot) { BigButton(stringResource(R.string.scan_now), { onScan("message") }) }; return@Page }; is ResultState.Ready -> x.scan }
         val a = r.analysis; val color = shield.level(a.level); val levelName = d.levels.getValue(a.level).show(); val parts = a.contributions.toList()
 
+        val told = a.verdict?.let { d.verdicts[it] }
+        if (told != null) Told(told, a, r, ctx, d)
+        else {
         // The number counts up once. A risky result is also felt, for someone who is not looking closely.
         var seen by rememberSaveable { mutableStateOf(false) }; val haptic = LocalHapticFeedback.current; val counted by animateIntAsState(if (seen) a.score else 0, tween(650), label = "score")
         LaunchedEffect(Unit) { if (!seen) { seen = true; if (a.level == "high" || a.level == "critical") haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
@@ -120,7 +135,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
             if (parts.size > 1) { Spacer(Modifier.height(10.dp)); Legend(parts, a.score) }
         } }
         Text(stringResource(if (a.basis == "confirmed") R.string.basis_confirmed else if (a.level == "low") R.string.basis_low else R.string.basis_model), Modifier.padding(top = 14.dp), style = MaterialTheme.typography.bodyLarge)
-        if (a.details["language"] == "unsupported") Notice(stringResource(R.string.lang_other_note), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Translate)
+        }
         scamAiNote(a.details["scamai"])?.let { Notice(stringResource(it), shield.cyan, Icons.Rounded.TravelExplore, Modifier.padding(top = 12.dp).testTag("scamai_note")) }
 
         if (a.level == "high" || a.level == "critical") { Spacer(Modifier.height(18.dp)); Panel(color = shield.critical.copy(alpha = .13f), border = shield.critical.copy(alpha = .6f)) { Text(stringResource(R.string.paid_title), style = MaterialTheme.typography.titleMedium); Soft(stringResource(R.string.paid_body), Modifier.padding(top = 4.dp, bottom = 12.dp)); BigButton(stringResource(R.string.call_997), { dial(ctx, d.emergency.hotline.number) }, icon = Icons.Rounded.Phone, color = shield.danger, onColor = shield.onElectric); TextButton(onHelp) { Text(stringResource(R.string.all_steps), color = shield.text, style = MaterialTheme.typography.labelLarge) } } }
@@ -140,7 +155,7 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
         Heading(stringResource(R.string.check_yourself)); d.emergency.links.filter { l -> when (r.type) { "phone" -> l.id == "semakmule" && a.details["region"] in setOf("MY", "", null); else -> l.id != "interpol" } }.forEach { l -> Row2(Icons.Rounded.OpenInNew, l.name, l.what.show(), onClick = { open(ctx, l.url) }) }
 
         SecondOpinion(r, vm, onAccount)
-        if (r.type != "qr") WasRight(a.level) { answer, done -> vm.answer(answer, done) }
+        if (r.type != "qr" && told == null) WasRight(a.level) { answer, done -> vm.answer(answer, done) }
         Spacer(Modifier.height(24.dp)); val clip = LocalClipboardManager.current; var copied by remember { mutableStateOf(false) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             QuietButton(stringResource(if (r.saved) R.string.saved else R.string.save), { vm.toggleSave() }, Modifier.testTag("save"), if (r.saved) Icons.Rounded.BookmarkAdded else Icons.Rounded.BookmarkAdd)
@@ -152,11 +167,23 @@ fun ResultScreen(onBack: () -> Unit, onHelp: () -> Unit, onAccount: () -> Unit, 
         }
         if (copied) Done(stringResource(R.string.copied), Modifier.testTag("copied"))
         sent?.let { ok -> Done(stringResource(if (ok) R.string.report_sent else R.string.report_local)) }
-        Text(stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
+        Text(if (a.level == "low") stringResource(R.string.meta_plain, stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))) else stringResource(R.string.meta, d.confidence.getValue(a.confidence).show(), stringResource(originName(r.origin)), a.modelVersion, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(r.createdAt))), Modifier.padding(top = 24.dp), color = shield.soft, style = MaterialTheme.typography.bodySmall)
 
         if (opening) Confirm(stringResource(R.string.open_title), stringResource(if (a.level == "low") R.string.open_low else R.string.open_high, a.details["host"].orEmpty()), stringResource(R.string.open_anyway), { open(ctx, if ("://" in r.content) r.content.trim() else "https://${r.content.trim()}") }, { opening = false })
         if (reporting) ModalBottomSheet({ reporting = false }, containerColor = shield.panel, contentColor = shield.text) { ReportSheet(vm, a.category) { sent = it; reporting = false } }
     }
+}
+
+/** For what cannot be judged: a language the app does not read, or a number nobody has listed. Words in place of a number that would look like good news. */
+@Composable
+private fun Told(v: com.scamshield.engine.Verdict, a: com.scamshield.engine.Analysis, r: Scan, ctx: Context, d: com.scamshield.engine.DetectionData) {
+    Panel(Modifier.testTag("told"), border = shield.cyan.copy(alpha = .55f)) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(when (a.verdict) { "unread" -> Icons.Rounded.Translate; "official" -> Icons.Rounded.VerifiedUser; else -> Icons.Rounded.QuestionMark }, null, Modifier.size(52.dp), shield.cyan)
+        Text(v.title.show(), Modifier.padding(top = 10.dp).testTag("level"), textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineMedium)
+        Text(v.body.show(), Modifier.padding(top = 8.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
+        if (a.verdict == "no_record" && a.details["region"] in setOf("MY", "", null)) { Spacer(Modifier.height(16.dp)); BigButton(stringResource(R.string.mule_open), { open(ctx, d.emergency.links.first { it.id == "semakmule" }.url) }, Modifier.testTag("mule_open"), Icons.Rounded.OpenInNew); Soft(stringResource(R.string.mule_note), Modifier.padding(top = 8.dp)) }
+        if (a.verdict == "official") { Spacer(Modifier.height(16.dp)); BigButton(stringResource(R.string.dial_it, a.details["display"] ?: r.content), { dial(ctx, a.details["display"] ?: r.content) }, icon = Icons.Rounded.Phone) }
+    } }
 }
 
 private fun kindName(k: String?) = when (k) { "mobile" -> R.string.k_mobile; "landline" -> R.string.k_land; "landline_or_mobile" -> R.string.k_either; "toll_free" -> R.string.k_free; "premium" -> R.string.k_premium; "voip" -> R.string.k_voip; "short_code" -> R.string.k_short; else -> R.string.k_unknown }
@@ -185,18 +212,19 @@ fun Done(text: String, modifier: Modifier = Modifier) = Row(modifier.fillMaxWidt
 /** The same question as on the website. Nothing leaves the phone until a button is pressed, and the text above it says what does. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WasRight(level: String, send: (String, (Boolean) -> Unit) -> Unit) {
-    var state by remember { mutableStateOf<Boolean?>(null) }; var busy by remember { mutableStateOf(false) }
+private fun WasRight(level: String, send: (String, (Answered) -> Unit) -> Unit) {
+    var state by remember { mutableStateOf<Answered?>(null) }; var busy by remember { mutableStateOf(false) }
     val press: (String) -> Unit = { a -> if (!busy) { busy = true; send(a) { state = it; busy = false } } }
     Heading(stringResource(R.string.was_right))
-    if (state == true) { Done(stringResource(R.string.right_thanks), Modifier.testTag("right_thanks")); return }
+    if (state == Answered.LATER) { Done(stringResource(R.string.right_later), Modifier.testTag("right_later")); return }
+    if (state == Answered.SENT) { Done(stringResource(R.string.right_thanks), Modifier.testTag("right_thanks")); return }
     Soft(stringResource(R.string.was_right_b), Modifier.padding(bottom = 10.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         QuietButton(stringResource(R.string.right_yes), { press("right") }, Modifier.testTag("right_yes"), enabled = !busy)
         if (level != "low") QuietButton(stringResource(R.string.right_high), { press("too_high") }, enabled = !busy)
         if (level != "critical") QuietButton(stringResource(R.string.right_low), { press("too_low") }, enabled = !busy)
     }
-    if (state == false) Notice(stringResource(R.string.right_failed), modifier = Modifier.padding(top = 10.dp).testTag("right_failed"), icon = Icons.Rounded.CloudOff)
+    if (state == Answered.FAILED) Notice(stringResource(R.string.right_failed), modifier = Modifier.padding(top = 10.dp).testTag("right_failed"), icon = Icons.Rounded.CloudOff)
 }
 
 /** What can be passed on without passing on the message itself. */
@@ -210,9 +238,9 @@ fun familyText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildSt
 
 fun summaryText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
     val a = s.analysis
-    appendLine(ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty())
+    appendLine(a.verdict?.let { v -> ctx.getString(R.string.share_told, e.d.verdicts[v]?.title?.get(lg).orEmpty()) } ?: ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty())
     a.indicators.filter { it.status != "info" }.take(6).forEach { appendLine("- ${it.title.get(lg)}") }
-    append(ctx.getString(if (a.level == "low") R.string.basis_low else R.string.share_foot))
+    append(a.verdict?.let { v -> e.d.verdicts[v]?.body?.get(lg) } ?: ctx.getString(if (a.level == "low") R.string.basis_low else R.string.share_foot))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -229,7 +257,7 @@ private fun ReportSheet(vm: ResultViewModel, initial: String, done: (Boolean) ->
 
 fun shareText(ctx: Context, s: Scan, e: Analyzer, lg: String): String = buildString {
     val a = s.analysis
-    appendLine(ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty()); appendLine()
+    appendLine(a.verdict?.let { v -> ctx.getString(R.string.share_told, e.d.verdicts[v]?.title?.get(lg).orEmpty()) } ?: ctx.getString(R.string.share_head, e.d.levels.getValue(a.level).get(lg), a.score)); if (a.category != "none") appendLine(e.d.categories[a.category]?.get(lg).orEmpty()); appendLine()
     // Break links so nobody taps a scam link inside a warning
     appendLine("\"" + s.content.take(400).replace("://", "[:]//").replace(Regex("(?<=[A-Za-z0-9])\\.(?=[A-Za-z]{2,})"), "[.]") + "\""); appendLine()
     a.indicators.filter { it.status != "info" }.take(5).forEach { appendLine("- ${it.title.get(lg)}") }; appendLine(); append(ctx.getString(R.string.share_foot))
@@ -246,10 +274,13 @@ private fun SecondOpinion(r: Scan, vm: ResultViewModel, onAccount: () -> Unit, m
     if (r.origin != Origin.DEVICE || r.type !in setOf("message", "url", "phone")) return
     val known = st ?: return; val m = known.member
     Heading(stringResource(R.string.op_title))
+    val later by vm.waiting.collectAsStateWithLifecycle()
+    if (later) { Notice(stringResource(R.string.op_waiting), modifier = Modifier.testTag("opinion_waiting"), icon = Icons.Rounded.Schedule); Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.op_cancel), { vm.cancelLater() }, Modifier.testTag("opinion_cancel"), Icons.Rounded.Close); return }
     if (m == null) { Soft(stringResource(R.string.op_need), Modifier.padding(bottom = 10.dp)); QuietButton(stringResource(R.string.acc_sign_in), onAccount, Modifier.testTag("opinion_sign_in"), Icons.Rounded.AccountCircle) }
     else {
         Soft(stringResource(R.string.op_sends)); Text(leftText(m), Modifier.padding(top = 6.dp, bottom = 10.dp), style = MaterialTheme.typography.titleSmall)
         QuietButton(stringResource(if (o.busy) R.string.op_asking else R.string.op_ask), { vm.ask(lg) }, Modifier.testTag("opinion_ask"), Icons.Rounded.TravelExplore, enabled = !o.busy && m.left > 0)
     }
+    if (o.failed == OpinionResult.Failed.OFFLINE && !later) { Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.op_later), { vm.askLater(lg) }, Modifier.testTag("opinion_later"), Icons.Rounded.Schedule) }
     o.failed?.let { Notice(stringResource(when (it) { OpinionResult.Failed.SIGNED_OUT -> R.string.acc_e_out; OpinionResult.Failed.USED_UP -> R.string.op_used; OpinionResult.Failed.WAIT -> R.string.op_wait; OpinionResult.Failed.NO_ANSWER -> R.string.op_no_answer; OpinionResult.Failed.OFFLINE -> R.string.op_offline }), modifier = Modifier.padding(top = 10.dp).testTag("opinion_failed"), icon = Icons.Rounded.CloudOff) }
 }

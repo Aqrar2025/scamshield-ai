@@ -48,7 +48,7 @@ data class SettingsState(val s: Settings = Settings(), val reports: List<ReportE
 data class TestState(val busy: Boolean = false, val ok: SystemStatus? = null, val error: Int? = null)
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, private val push: UpdatePush, private val account: AccountRepository, val engine: Analyzer) : ViewModel() {
+class SettingsViewModel @Inject constructor(private val store: SettingsStore, private val scans: ScanRepository, private val reports: ReportRepository, private val intel: IntelRepository, private val work: WorkScheduler, private val guard: Guard, private val alerts: Alerts, private val push: UpdatePush, private val account: AccountRepository, private val later: Later, val engine: Analyzer) : ViewModel() {
     val state = combine(store.settings, reports.all) { a, b -> SettingsState(a, b) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
     private val _t = MutableStateFlow(TestState()); val test = _t.asStateFlow()
     fun set(f: (Settings) -> Settings) = viewModelScope.launch { store.update(f) }
@@ -56,7 +56,7 @@ class SettingsViewModel @Inject constructor(private val store: SettingsStore, pr
     fun updateNotices(on: Boolean) = viewModelScope.launch { store.update { it.copy(updateNotices = on) }; work.setUpdateCheck(on); push.restore() }
     fun deleteScans() = viewModelScope.launch { scans.deleteAll(); alerts.deleteAll() }
     fun forgetReports(done: (Boolean) -> Unit) = viewModelScope.launch { done(reports.forget()) }
-    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); work.setUpdateCheck(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); alerts.deleteAll(); account.signOut(); store.clear(); push.restore() }
+    fun deleteEverything() = viewModelScope.launch { work.setAlertSync(false); work.setUpdateCheck(false); guard.set(false); if (!reports.forget()) reports.deleteAll(); scans.deleteAll(); later.clear(); alerts.deleteAll(); account.signOut(); store.clear(); push.restore() }
     fun test() = viewModelScope.launch {
         val url = store.settings.first().serverUrl; _t.value = TestState(true)
         _t.value = try { TestState(ok = intel.status(url)) } catch (_: IOException) { TestState(error = R.string.err_unreachable) } catch (_: HttpException) { TestState(error = R.string.err_not_shield) } catch (_: SerializationException) { TestState(error = R.string.err_not_shield) }
@@ -67,7 +67,7 @@ class SettingsViewModel @Inject constructor(private val store: SettingsStore, pr
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), me: AccountViewModel = hiltViewModel(), onServer: () -> Unit, onLegal: (String) -> Unit, onReports: () -> Unit, onAccount: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), me: AccountViewModel = hiltViewModel(), onServer: () -> Unit, onLegal: (String) -> Unit, onReports: () -> Unit, onAccount: () -> Unit, onOffline: () -> Unit) {
     val member = me.state.collectAsStateWithLifecycle().value?.member
     val st by vm.state.collectAsStateWithLifecycle(); val s = st.s; val act = LocalActivity.current as? AppCompatActivity; val ctx = LocalContext.current
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -79,6 +79,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel(), me: AccountViewModel
         }
         Heading(stringResource(R.string.scanning)); Panel(padding = 14.dp) {
             Row2(Icons.Rounded.Dns, stringResource(R.string.where), stringResource(if (s.usesServer) R.string.m_server else R.string.m_device), onClick = onServer) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
+            Row2(Icons.Rounded.CloudOff, stringResource(R.string.off_title), stringResource(R.string.off_row), onClick = onOffline) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }
             Toggle(Icons.Rounded.Update, stringResource(R.string.auto_list), stringResource(R.string.auto_list_b), s.alertSync) { vm.alertSync(it) }
             Toggle(Icons.Rounded.SystemUpdate, stringResource(R.string.upd_notices), stringResource(R.string.upd_notices_b), s.updateNotices) { vm.updateNotices(it) }
             Toggle(Icons.Rounded.Notifications, stringResource(R.string.notifs), stringResource(R.string.notifs_b), s.notifications, s.alertSync) { on -> if (on && Build.VERSION.SDK_INT >= 33) notif.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.set { it.copy(notifications = on) } }

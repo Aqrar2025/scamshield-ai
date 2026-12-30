@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "ml"))
 from app.engine.features import tokens  # noqa: E402
+import corpus_fifth as Y  # noqa: E402
 import corpus_mix as X  # noqa: E402
 import corpus_templates as C  # noqa: E402
 
@@ -120,6 +121,10 @@ def main():
         if sum(r["group"] == "M:everyday" for r in clean[-1:]) and len(clean) >= stats["after_dedup"] + 5600: break
         k = " ".join(tokens(t))
         if k not in known and len(k) > 2: known.add(k); clean.append(dict(text=t, label=0, lang="ms", category="none", source="malaya_emotion", group="M:everyday", split="train"))
+    # Batch five comes last, again with its own random numbers, so everything above stays exactly as it was.
+    for r in X.build(random.Random(SEED + 6), fill, noise, 30, 40, Y):
+        k = " ".join(tokens(r["text"]))
+        if k not in known: known.add(k); clean.append(r)
     stats["after_mix"] = len(clean); assert not any(" ".join(tokens(r["text"])) in held for r in clean if r["group"].startswith("M:"))
     gs = defaultdict(set)
     for r in clean: gs[r["split"]].add(r["group"])

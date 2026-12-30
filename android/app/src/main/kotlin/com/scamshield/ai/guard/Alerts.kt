@@ -75,6 +75,12 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
         post(null, 1, NotificationCompat.Builder(ctx, "alerts").setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.notif_title)).setContentText(ctx.resources.getQuantityString(R.plurals.notif_body, added, added)).setContentIntent(open("threats")).setAutoCancel(true).build())
     }
 
+    /** The second opinion that was asked for without internet has come. What it is about is not on the lock screen. */
+    fun opinion(s: Scan) {
+        channel(OPINIONS, R.string.ch_opinions, NotificationManager.IMPORTANCE_DEFAULT)
+        post(s.id, 4, NotificationCompat.Builder(ctx, OPINIONS).setSmallIcon(R.drawable.ic_shield_mono).setContentTitle(ctx.getString(R.string.op_came)).setContentText(ctx.getString(R.string.op_came_b)).setContentIntent(open("result/${s.id}")).setAutoCancel(true).build())
+    }
+
     fun updateChannel() = channel(UPDATES, R.string.ch_updates, NotificationManager.IMPORTANCE_DEFAULT)
     /** A newer build is out. Its own channel means the user can silence just this, keeping scam warnings. */
     fun update(url: String): Boolean {
@@ -87,5 +93,5 @@ class Alerts @Inject constructor(@ApplicationContext private val ctx: Context, p
     suspend fun purge() = events.purge(System.currentTimeMillis() - 7 * 24 * 3600_000L)
     suspend fun deleteAll() = events.deleteAll()
 
-    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val UPDATES = "updates"; const val ONGOING_ID = 10 }
+    companion object { const val ONGOING = "guard"; const val WARN = "warnings"; const val UPDATES = "updates"; const val OPINIONS = "opinions"; const val ONGOING_ID = 10 }
 }

@@ -1,0 +1,21 @@
+name: Train
+# Trains the small language model from the examples in this repository, scores it on the locked tests, and saves the result, so that
+# anyone can repeat it. Runs by hand, or when the note below changes on a working branch.
+on: { workflow_dispatch: , push: { branches-ignore: [main], paths: [".github/workflows/train.yml"] } }
+permissions: { contents: write }
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q numpy scipy scikit-learn==1.9.1 lightgbm phonenumbers babel
+      - run: python shared/build_shared.py && python ml/prepare_data.py && python ml/train.py && python ml/export_parity.py > /dev/null && sha256sum shared/*.json
+      - run: "[ -f ml/reports/evaluation-2.2.0.json ] || cp ml/reports/evaluation.json ml/reports/evaluation-2.2.0.json"
+      - run: python ml/evaluate.py > /tmp/evaluation.txt && grep -E "shipped" /tmp/evaluation.txt && python ml/make_report.py
+      - run: |
+          git config user.name "ScamShield build"; git config user.email "noreply@users.noreply.github.com"
+          git add shared/detection.json shared/model.json shared/parity.json ml/reports ml/data/authored_corpus.csv ml/checkpoints/lr-ngram-*.json docs/RESEARCH_REPORT.md
+          git commit -qm "Trained model and its scores"; git pull -q --rebase origin "$GITHUB_REF_NAME"; git push origin "HEAD:$GITHUB_REF_NAME"

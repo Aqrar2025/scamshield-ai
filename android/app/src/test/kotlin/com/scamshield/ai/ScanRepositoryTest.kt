@@ -63,6 +63,13 @@ class ScanRepositoryTest {
         val l = sequenceOf("""{"id":"x","caption":"Example Gold","schema":"LegalEntity","properties":{"name":["Example Gold"],"website":["https://gold.example.net/join","https://t.me/example"],"phone":["+60115555"],"createdAt":["2026-03-04T00:00:00"]},"target":true}""", "", "not json", """{"id":"y","caption":"No Site","properties":{}}""", "[1]")
         val r = AlertFeed.parse(l); assertEquals(listOf("Example Gold", "No Site"), r.map { it.name }); assertEquals(2, r[0].websites.size); assertEquals("2026-03-04", r[0].addedOn); assertEquals(1, r[0].phones.size); assertTrue(r[1].websites.isEmpty())
     }
-    @Test fun otherLanguagesGetLowConfidence() = runTest { val s = repo().first.analyze(ScanType.MESSAGE, "恭喜您中奖了，请立即付款"); assertEquals("low", s.analysis.confidence); assertEquals("unsupported", s.analysis.details["language"]) }
+    /** A score for a language the app cannot read would look like good news, so there is none, and the account does not hear about it. */
+    @Test fun otherLanguagesGetNoScore() = runTest {
+        val r = repo().first; val s = r.analyze(ScanType.MESSAGE, "我是警察。请立即把钱转到安全账户，不要告诉任何人。"); assertEquals("unread", s.analysis.verdict); assertEquals(0, s.analysis.score); assertTrue(dao.unsent().isEmpty())
+        assertEquals("unread", r.analyze(ScanType.MESSAGE, "Rekening kamu aman kok", "other").analysis.verdict)
+        // A bad link is still a bad link, whatever surrounds it.
+        val l = r.analyze(ScanType.MESSAGE, "你好，请点击 http://maybank-login.top 登录").analysis; assertNull(l.verdict); assertEquals("critical", l.level)
+    }
+    @Test fun numbersWithoutARecordGetNoScore() = runTest { val r = repo().first; assertEquals("no_record", r.analyze(ScanType.PHONE, "012-345 6789").analysis.verdict); assertEquals("official", r.analyze(ScanType.PHONE, "997").analysis.verdict) }
     @Test fun historyFilters() = runTest { val r = repo(Settings(autoSave = true)).first; r.analyze(ScanType.MESSAGE, scam); r.analyze(ScanType.URL, "https://example.com"); val all = r.history().first(); assertEquals(1, ScanRepository.filter(all, "tahniah", null, null).size); assertEquals(1, ScanRepository.filter(all, "", "url", null).size); assertEquals(1, ScanRepository.filter(all, "", null, "low").size) }
 }

@@ -26,6 +26,9 @@ data class LocalText(val en: String, val ms: String) {
 @Serializable data class Police(val number: String)
 @Serializable data class Emergency(@SerialName("verified_on") val verifiedOn: String, val hotline: Hotline, val police: Police, val sources: List<String>, val steps: List<Step>, val links: List<VerifyLink>)
 
+/** A result told in words, where a number would say more than we know. */
+@Serializable data class Verdict(val title: LocalText, val body: LocalText, val actions: List<String>)
+
 @Serializable
 data class DetectionData(
     val version: String, val thresholds: Thresholds, val levels: Map<String, LocalText>, val confidence: Map<String, LocalText>,
@@ -34,6 +37,8 @@ data class DetectionData(
     val brands: List<Brand>, val suffixes: List<String>, val riskyTlds: List<String>, val shorteners: List<String>, val sensitiveWords: List<String>,
     val redirectParams: List<String>, val personalParams: List<String>, val actions: Map<String, LocalText>, val categoryActions: Map<String, List<String>>,
     val emergency: Emergency, val officialLines: List<OfficialLine>, val countries: Map<String, LocalText> = emptyMap(),
+    /** Raised on every change to the rules or the model: the date and a counter, as in 2026123001. */ val revision: Int = 0,
+    val commonWords: String = "", val eased: Map<String, List<String>> = emptyMap(), val verdicts: Map<String, Verdict> = emptyMap(),
 )
 
 @Serializable data class LanguageModel(val intercept: Double, val vocab: Map<String, List<Double>>)
@@ -52,7 +57,10 @@ data class Analysis(
     val indicators: List<Indicator>, val highlights: List<Highlight>, val contributions: Map<String, Double>, val actions: List<String>,
     val details: Map<String, String> = emptyMap(), @SerialName("engine_version") val engineVersion: String = "", @SerialName("model_version") val modelVersion: String = "",
     @SerialName("analyzed_at") val analyzedAt: String = "",
-)
+) {
+    /** unread, no_record or official when the result is told in words. The score must not be shown then. */
+    val verdict: String? get() = details["verdict"]
+}
 
 data class ConfirmedMatch(val source: String, val name: String)
 data class Intel(val confirmed: List<ConfirmedMatch> = emptyList(), val communityReports: Int = 0, val domainAgeDays: Int? = null)
@@ -60,9 +68,13 @@ data class Intel(val confirmed: List<ConfirmedMatch> = emptyList(), val communit
 /** One message of the "Scam or not?" practice, the same list the website uses. */
 @Serializable data class PracticeItem(val scam: Boolean, val text: LocalText, val why: LocalText)
 
+/** One scam of the guide, the same list the website uses. */
+@Serializable data class GuideItem(val id: String, val name: LocalText, val says: LocalText, val how: LocalText, val act: LocalText)
+
 object DetectionAssets {
     private fun read(name: String) = (DetectionAssets::class.java.getResourceAsStream("/$name") ?: error("$name missing from the build")).bufferedReader().use { it.readText() }
     val data: DetectionData by lazy { EngineJson.decodeFromString(DetectionData.serializer(), read("detection.json")) }
     val model: ModelData by lazy { EngineJson.decodeFromString(ModelData.serializer(), read("model.json")) }
+    val guide: List<GuideItem> by lazy { EngineJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(GuideItem.serializer()), read("guide.json")) }
     val practice: List<PracticeItem> by lazy { EngineJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(PracticeItem.serializer()), read("practice.json")) }
 }

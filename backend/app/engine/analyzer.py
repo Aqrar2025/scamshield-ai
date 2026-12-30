@@ -13,7 +13,10 @@ from . import features, phone, qr, signals, urls
 from .data import detection, model
 from .scamtype import scam_type
 
-ENGINE_VERSION = "2.0.0"
+ENGINE_VERSION = "3.0.0"
+# What stops a real address from speaking for a message: a second address that is hidden, or a mobile number to call instead.
+MOBILE_RE = re.compile(r"(?<![0-9])(?:\+?60|0)1[0-9][- ]?[0-9]{3,4}[- ]?[0-9]{4}(?![0-9])")
+HIDDEN_RE = re.compile(r"[a-z0-9-]+ ?(?:\.|\[\.\]|\(\.\)|\(dot\)|\[dot\]) ?[a-z]{2,}/|[a-z0-9-]+(?:\.|\[\.\]|\(\.\)|\(dot\)|\[dot\])[a-z]{2,}")
 
 
 @dataclass
@@ -41,6 +44,7 @@ class Analyzer:
     def __init__(self):
         self.D = detection()
         self.M = model()
+        self.common = frozenset(self.D["commonWords"].split())
         self.rules = [(r, [re.compile(p) for p in r["patterns"]], [re.compile(p) for p in r["suppress"]]) for r in self.D["rules"]]
 
     # ---------- signals ----------
@@ -69,9 +73,26 @@ class Analyzer:
                  "link": f["link"] * s["url"] + f["has_link"] * s["has_url"]}
         return sigmoid(f["intercept"] + sum(parts.values())), parts
 
+    def sender(self, text: str, s: dict) -> str | None:
+        """The one brand every link really belongs to, if nothing else in the message asks for anything a scam needs.
+
+        Signs that are ordinary in such a notice stop counting. One that is not, such as asking for a code, keeps them all."""
+        if not s["urls"] or not all(u.clear for u in s["urls"]):
+            return None
+        names = {u.official for u in s["urls"]}
+        brand = next((b for b in self.D["brands"] if {b["name"]} == names), None)
+        easy = self.D["eased"].get(brand.get("trust", "")) if brand else None
+        rest = features.URL_RE.sub(" ", features.clean_map(text)[0])
+        if not easy or MOBILE_RE.search(rest) or HIDDEN_RE.search(rest) or any(h["rule"]["id"] not in easy for h in s["hits"]):
+            return None
+        return brand["name"]
+
     # ---------- public API ----------
     def message(self, text: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
         s = self.signals(text)
+        sender = self.sender(text, s)
+        if sender:
+            s = {**s, "hits": [], "rule_sum": 0.0, "logit": min(s["logit"], 0.0)}
         p, parts = self.fuse(s)
         ind = []
         cat: dict[str, float] = {}
@@ -102,7 +123,20 @@ class Analyzer:
         agree = abs(mp - rule_p) < .4
         conf = "low" if s["n_tokens"] < 5 or (not agree and .25 < p < .75) else "high" if agree and abs(p - .5) > .3 else "medium"
         spans = [{"start": a, "end": b, "indicator": h["rule"]["id"]} for h in s["hits"] for a, b in h["spans"]]
+        t = self.D["intelText"]
+        if sender:
+            ind.append(self._ind("official_sender", "model", "info", _fill(t["official_sender"], {"brand": sender}), t["official_sender_why"], "", 0))
+        if features.unreadable(text, self.common):
+            if score < self.D["thresholds"]["caution"] and not (intel and (intel.confirmed or intel.community_reports)):
+                return self._unscored(self._result("message", text, 0, "none", "low", [], [], {k: 0.0 for k in parts}, None, thresholds), "unread")
+            ind.append(self._ind("language_part", "model", "info", t["language_part"], t["language_part_why"], "", 0))
         return self._result("message", text, score, category, conf, ind, spans, parts, intel, thresholds)
+
+    def _unscored(self, r: dict, verdict: str) -> dict:
+        """A result told in words. The score stays 0 for older apps, and details.verdict says that it must not be shown."""
+        r["details"] = {**r["details"], "verdict": verdict}
+        r["actions"] = list(self.D["verdicts"][verdict]["actions"])
+        return r
 
     def url(self, raw: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
         u = urls.analyze(raw, intel.domain_age_days if intel else None)
@@ -112,7 +146,7 @@ class Analyzer:
             ind.append(self._ind(i, "url", "suspicion" if d["weight"] else "info", d["title"], _fill(d["why"], params), u.parsed.host, d["weight"]))
         th = {**self.D["thresholds"], **(thresholds or {})}
         category = "phishing" if u.score >= th["caution"] else "none"
-        if any(i == "apk_download" for i, _ in u.indicators):
+        if any(i == "apk_download" for i, _ in u.indicators) and not u.clear:
             category = "malware"
         if not u.parsed.ok:
             category = "none"
@@ -128,6 +162,8 @@ class Analyzer:
                          _fill(self.D["phoneIndicators"][i]["why"], params), r.display, self.D["phoneIndicators"][i]["weight"]) for i, params in items]
         out = self._result("phone", raw, r.score, "phone" if r.score >= 25 else "none", "low", ind, [], {"number": 1.0}, intel, thresholds)
         out["details"] = {"e164": r.e164, "display": r.display, "country": r.country, "region": r.region, "kind": r.kind, "valid": str(r.valid).lower()}
+        if out["level"] == "low":
+            out = self._unscored(out, "official" if r.kind == "short_code" else "no_record")
         return self._local_actions(out)
 
     def qr(self, payload: str, intel: Intel | None = None, thresholds: dict | None = None) -> dict:
@@ -149,7 +185,7 @@ class Analyzer:
             items.append(("qr_wifi", info))
         else:
             out = self.message(payload, intel, thresholds)
-            out["type"], out["details"] = "qr", {"qr": "text"}
+            out["type"], out["details"] = "qr", {"qr": "text", **out["details"]}
             out["indicators"].append(self._ind("qr_text", "qr", "info", q["qr_text"]["title"], q["qr_text"]["why"], "", 0))
             return out
         ind = [self._ind(i, "qr", "suspicion" if q[i]["weight"] else "info", q[i]["title"], _fill(q[i]["why"], params), "", q[i]["weight"]) for i, params in items]
@@ -184,6 +220,8 @@ class Analyzer:
     def relevel(self, r: dict, thresholds: dict | None = None) -> dict:
         """Recomputes level and advice after a score was raised by a server-side check."""
         r["level"], r["actions"] = self.level_actions(r["type"], r["score"], r["category"], {**self.D["thresholds"], **(thresholds or {})})
+        if r["level"] != "low":
+            r["details"].pop("verdict", None)   # an outside check found something, so there is a score to show after all
         return self._local_actions(r)
 
     def _result(self, type_, content, score, category, conf, ind, spans, parts, intel, thresholds):

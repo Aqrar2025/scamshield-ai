@@ -1,6 +1,7 @@
 // What the website shows for a result: the engine's analysis plus the words for its level, type and advice.
 import { analyze, D, type Kind } from "../../neon/functions/_shared/engine";
 
+export { analyze };
 import type { View } from "../lib/view";
 
 /** A number on its own is a phone number, an address on its own is a link, and anything else is a message. */
@@ -17,7 +18,8 @@ export function cannotCheck(content: string): "wallet" | "email" | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t) && !t.includes("/") ? "email" : null;
 }
 export function dress(kind: Kind, content: string, result: View["result"]): View {
-  return { kind, content, result, level: D.levels[result.level], confidence: D.confidence[result.confidence], category: D.categories[result.category] ?? { en: "", ms: "" }, actions: result.actions.filter((a) => a !== "already_paid").map((a) => D.actions[a]).filter(Boolean) };
+  const id = result.details?.verdict as NonNullable<View["verdict"]>["id"] | undefined, v = id && D.verdicts[id];
+  return { ...(v ? { verdict: { id, title: v.title, body: v.body } } : {}), kind, content, result, level: D.levels[result.level], confidence: D.confidence[result.confidence], category: D.categories[result.category] ?? { en: "", ms: "" }, actions: result.actions.filter((a) => a !== "already_paid").map((a) => D.actions[a]).filter(Boolean) };
 }
 export function check(raw: string): View {
   const content = raw.trim().slice(0, 10_000), kind = kindOf(content);

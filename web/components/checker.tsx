@@ -22,6 +22,7 @@ const T = {
   yours: { en: "Your result", ms: "Keputusan anda" }, of: { en: "out of 100", ms: "daripada 100" },
   estimate: { en: "An estimate from patterns, not proof of a scam.", ms: "Anggaran daripada corak, bukan bukti penipuan." }, safe: { en: "Nothing stood out. That is not a promise that it is safe.", ms: "Tiada apa-apa yang mencurigakan dikesan. Ini bukan jaminan bahawa ia selamat." },
   why: { en: "Why", ms: "Sebab" }, todo: { en: "What to do", ms: "Apa yang perlu dibuat" }, more: { en: "more signs", ms: "tanda lagi" }, one: { en: "more sign", ms: "tanda lagi" }, sent: { en: "Already paid or shared a code? Call your bank, then 997.", ms: "Sudah membayar atau berkongsi kod? Hubungi bank anda, kemudian 997." },
+  mule: { en: "Check it on Semak Mule", ms: "Semak di Semak Mule" }, muleNote: { en: "Semak Mule is the police list of reported numbers and accounts. It opens in a new tab.", ms: "Semak Mule ialah senarai polis bagi nombor dan akaun yang pernah dilaporkan. Ia dibuka dalam tab baharu." }, abroad: { en: "Semak Mule only holds Malaysian numbers, so it cannot help with this one.", ms: "Semak Mule hanya menyimpan nombor Malaysia, jadi ia tidak dapat membantu bagi nombor ini." }, noScore: { en: "No score is given", ms: "Tiada skor diberikan" },
   right: { en: "Was this right?", ms: "Adakah ini betul?" }, yes: { en: "Yes", ms: "Ya" }, high: { en: "Too high, it’s genuine", ms: "Terlalu tinggi, ia tulen" }, low: { en: "Too low, it’s a scam", ms: "Terlalu rendah, ia penipuan" },
   copy: { en: "Copy a summary", ms: "Salin ringkasan" }, copied: { en: "Copied. It leaves out the message itself, so no private details go with it.", ms: "Disalin. Mesej itu sendiri tidak disertakan, jadi tiada butiran peribadi yang turut dikongsi." }, noCopy: { en: "Your browser did not allow copying.", ms: "Pelayar anda tidak membenarkan teks disalin." },
   saved: { en: "The date, type and result are in your account. The text is not.", ms: "Tarikh, jenis dan keputusan ada dalam akaun anda. Teksnya tidak disimpan." }, see: { en: "See your account", ms: "Lihat akaun anda" },
@@ -62,7 +63,7 @@ function Result({ view, lang, children }: { view: View; lang: Lang; children?: R
     <div className={`result ${r.level}`}>
       <div className="verdict">
         <p className="score"><b>{score}</b> <span>{T.of[lang]}</span></p>
-        <div className="named"><LevelIcon level={r.level} /><div><p className="level">{view.level[lang]}</p><p>{r.category !== "none" ? `${view.category[lang]}, ${view.confidence[lang].toLowerCase()}` : view.confidence[lang]}</p></div></div>
+        <div className="named"><LevelIcon level={r.level} /><div><p className="level">{view.level[lang]}</p>{r.level !== "low" && <p>{r.category !== "none" ? `${view.category[lang]}, ${view.confidence[lang].toLowerCase()}` : view.confidence[lang]}</p>}</div></div>
       </div>
       {parts.length > 0 && <>
         <div className="bar" aria-hidden="true"><div style={{ width: `${Math.max(score, 1)}%` }}>{parts.map(([k, v]) => <i key={k} className={k} style={{ flexGrow: v }} />)}</div></div>
@@ -79,6 +80,21 @@ function Result({ view, lang, children }: { view: View; lang: Lang; children?: R
   );
 }
 
+/** For what we cannot judge: another language, or a number nobody has listed. Words in place of a number that would look like good news. */
+function Told({ view, lang, children }: { view: View; lang: Lang; children?: React.ReactNode }) {
+  const v = view.verdict!, d = view.result.details, home = ["MY", "", undefined].includes(d.region), signs = view.result.indicators.filter((i) => i.id !== "unknown_number" && i.id !== "official_line");
+  return (
+    <div className="result told">
+      <div className="named"><LevelIcon level="low" /><div><p className="level">{v.title[lang]}</p><p>{v.body[lang]}</p></div></div>
+      {v.id === "no_record" && (home ? <p className="mule"><a className="button main" href="https://semakmule.rmp.gov.my" target="_blank" rel="noreferrer" data-track="semak mule">{T.mule[lang]}</a><span>{T.muleNote[lang]}</span></p> : <p>{T.abroad[lang]}</p>)}
+      <Marked view={view} />
+      <h2>{T.todo[lang]}</h2><ul className="todo">{view.actions.map((a) => <li key={a.en}>{a[lang]}</li>)}</ul>
+      {signs.length > 0 && <><h2>{T.why[lang]}</h2><ul className="signs">{signs.map((i) => <li key={i.id}><strong>{i.title[lang]}</strong><span>{i.why[lang]}</span></li>)}</ul></>}
+      {children}
+    </div>
+  );
+}
+
 /** What a person can do with their own result: say it was wrong, or copy it without the message. */
 function After({ view, lang }: { view: View; lang: Lang }) {
   const [thanks, setThanks] = useState<Say | null>(null), [copied, setCopied] = useState<Say | null>(null), r = view.result;
@@ -89,12 +105,12 @@ function After({ view, lang }: { view: View; lang: Lang }) {
     } catch { setThanks(T.failed); }
   }
   async function copy() {
-    const lines = [`ScamShield AI: ${Math.round(r.score)} ${T.of[lang]}, ${view.level[lang]}${r.category !== "none" ? `, ${view.category[lang]}` : ""}`, ...r.indicators.filter((i) => i.status !== "info").slice(0, 6).map((i) => `- ${i.title[lang]}`), r.level === "low" ? T.safe[lang] : T.estimate[lang], location.origin];
+    const lines = [view.verdict ? `ScamShield AI: ${view.verdict.title[lang]}` : `ScamShield AI: ${Math.round(r.score)} ${T.of[lang]}, ${view.level[lang]}${r.category !== "none" ? `, ${view.category[lang]}` : ""}`, ...r.indicators.filter((i) => i.status !== "info").slice(0, 6).map((i) => `- ${i.title[lang]}`), view.verdict ? view.verdict.body[lang] : r.level === "low" ? T.safe[lang] : T.estimate[lang], location.origin];
     try { await navigator.clipboard.writeText(lines.join("\n")); setCopied(T.copied); } catch { setCopied(T.noCopy); }
   }
   return (
     <div className="after">
-      {thanks ? <p>{thanks[lang]}</p> : <div className="ask-right"><p>{T.right[lang]}</p><div className="pair">
+      {view.verdict ? null : thanks ? <p>{thanks[lang]}</p> : <div className="ask-right"><p>{T.right[lang]}</p><div className="pair">
         <button type="button" className="button small" onClick={() => answer("right")} data-track="result right">{T.yes[lang]}</button>
         {r.level !== "low" && <button type="button" className="button small" onClick={() => answer("too_high")} data-track="result too high">{T.high[lang]}</button>}
         {r.level !== "critical" && <button type="button" className="button small" onClick={() => answer("too_low")} data-track="result too low">{T.low[lang]}</button>}
@@ -137,6 +153,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
   /** For members: adds the outcome to their account, if they have said yes to that. Until then only the question is asked, and nothing about the check is sent. */
   async function keep(v: View, fresh: boolean) {
     if (!isSignedIn) return;
+    if (v.verdict?.id === "unread") { current.current = null; setSaving(""); return; }   // nothing was found out, so there is nothing to list
     if (fresh) { current.current = { id: crypto.randomUUID(), at: Date.now() }; setSaving(""); }
     const c = current.current, s = await change({});
     if (s) setDetailed(s.detailed === true);
@@ -172,7 +189,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
     } catch { setOpinion(T.failed); }
     setBusy("");
   }
-  const asked = view.result.indicators.some((i) => i.source === "scamai");
+  const Card = view.verdict ? Told : Result, asked = view.result.indicators.some((i) => i.source === "scamai");
   return (
     <div className="checker">
       <div className="ask-side"><div className="lead">{children}</div>
@@ -186,9 +203,9 @@ export function Checker({ blank, children, art }: { blank: View; children: React
           <div className="samples"><span>{T.tryOne[lang]}</span>{SAMPLES.map(([name, s]) => <button key={name.en} type="button" data-track={`sample ${name.en.toLowerCase()}`} onClick={() => { setText(s); check(s); }}>{name[lang]}</button>)}</div>
         </form></div>
       <div ref={out} className="show">{!mine ? art : <div className="sheet" aria-busy={busy === "check"}>
-        <p className="which" aria-live="polite">{T.yours[lang]}<span className="hidden">: {view.level[lang]}, {Math.round(view.result.score)} {T.of[lang]}</span></p>
-        <Result view={view} lang={lang}>
-          {isSignedIn && detailed && <Detailed key={`d${mine}`} view={view} />}
+        <p className="which" aria-live="polite">{T.yours[lang]}<span className="hidden">: {view.verdict ? `${view.verdict.title[lang]}. ${T.noScore[lang]}` : `${view.level[lang]}, ${Math.round(view.result.score)} ${T.of[lang]}`}</span></p>
+        <Card view={view} lang={lang}>
+          {isSignedIn && detailed && !view.verdict && <Detailed key={`d${mine}`} view={view} />}
           <After key={mine} view={view} lang={lang} />
           {view.kind !== "qr" && !asked && <div className="second">
             <p><strong>{T.second[lang]}</strong> {T.sends[lang]}</p>
@@ -197,7 +214,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
           <p className="fine" aria-live="polite">{opinion?.[lang]}</p>
           {saving === "offer" && <SaveOffer onAnswer={(yes) => { setSaving(""); if (yes) void keep(view, false); }} />}
           {saving === "saved" && <p className="fine">{T.saved[lang]} <Link href="/account" data-track="see account">{T.see[lang]}</Link></p>}
-        </Result>
+        </Card>
       </div>}</div>
     </div>
   );

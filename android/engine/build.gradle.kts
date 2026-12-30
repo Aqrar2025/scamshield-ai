@@ -8,7 +8,7 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 // The rule file and the trained model come from /shared, the same files the backend reads.
 val sharedDir = rootProject.file("../shared")
 sourceSets {
-    main { resources.srcDir(sharedDir); resources.include("detection.json", "model.json", "practice.json") }
+    main { resources.srcDir(sharedDir); resources.include("detection.json", "model.json", "practice.json", "guide.json") }
     test { resources.srcDir(sharedDir); resources.include("parity.json") }
 }
 dependencies {
