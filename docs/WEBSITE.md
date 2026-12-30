@@ -114,7 +114,7 @@ The app has the same page as native screens (`ui/screens/Manage.kt`), so nothing
 
 ### Going live
 
-Do the same in the live account: both products and prices with the same lookup keys, the portal, the webhook, Google Pay and Apple Pay with the site's address, and new keys. Put the live key and live webhook secret in Vercel and redeploy. That opens the plans to everyone and ends the trial described above. Plans bought in the sandbox end by themselves the next time that member buys, but cancel them first to be tidy.
+Do the same in the live account: both products and prices with the same lookup keys, the portal, the webhook, Google Pay and Apple Pay with the site's address, and new keys. Put the live keys and live webhook secret in Vercel and redeploy. While `STRIPE_TESTERS` names someone, only they can buy, with real money, so the owner can try it first. Remove `STRIPE_TESTERS` and redeploy to open the plans to everyone. That ends the trial described above. Plans bought in the sandbox end by themselves the next time that member buys, but cancel them first to be tidy.
 
 Change a price in both Stripe and `web/lib/plans.ts`.
 

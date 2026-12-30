@@ -2,12 +2,12 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { readyToBuy } from "@/lib/buy";
 import { body, say, SIGN_IN } from "@/lib/http";
-import { paymentsOn, stripe } from "@/lib/stripe";
+import { isTest, paymentsOn, stripe } from "@/lib/stripe";
 
 /** Whether the person who is signed in can buy now. */
 export async function GET() {
   const { userId } = await auth();
-  return NextResponse.json({ open: !!userId && paymentsOn(userId) }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ open: !!userId && paymentsOn(userId), test: isTest() }, { headers: { "Cache-Control": "no-store" } });
 }
 /** Starts a payment for the form on /checkout. Card details go from that form straight to Stripe and never reach this site. */
 export async function POST(r: Request) {
