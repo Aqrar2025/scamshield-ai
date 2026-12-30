@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.6.0"
+        versionName = "3.7.0"
         // For the file on the website: phones use ARM chips, and the x86 parts are only for emulators. Without them the download is half the size.
         if (System.getenv("PHONES_ONLY") == "1") ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -57,7 +57,7 @@ android {
     androidResources { localeFilters += listOf("en", "ms") }
     packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
     // The engine tests also run on a device, because Android uses a different regular expression engine from the JVM.
-    sourceSets.getByName("androidTest") { java.srcDir("../engine/src/test/kotlin"); resources.srcDir("../../shared") }
+    sourceSets.getByName("androidTest") { java.srcDir("../engine/src/test/kotlin"); resources.srcDirs("../../shared", "../../shared/mmbert") }
     testOptions { unitTests.isReturnDefaultValues = true; animationsDisabled = true }
     lint { warningsAsErrors = false; abortOnError = true; disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable") }
 }
@@ -75,6 +75,7 @@ dependencies {
     implementation(libs.hilt.android); ksp(libs.hilt.compiler); implementation(libs.hiltx.navigation); implementation(libs.hiltx.work); ksp(libs.hiltx.compiler)
     implementation(libs.camera.core); implementation(libs.camera.camera2); implementation(libs.camera.lifecycle); implementation(libs.camera.view)
     implementation(platform(libs.firebase.bom)); implementation(libs.firebase.messaging)
+    implementation(libs.onnxruntime)
     implementation(libs.mlkit.barcode); implementation(libs.mlkit.text); implementation(libs.biometric)
     implementation(libs.credentials); implementation(libs.credentials.play); implementation(libs.googleid)
     // Stripe's own card form, so that card numbers never pass through our code
