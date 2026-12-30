@@ -133,11 +133,11 @@ class Strong @Inject constructor(@ApplicationContext private val ctx: Context) :
     private companion object { const val ID = "download"; const val STEP = 96; const val PARTS = 6; const val REST = 120_000L; const val MEMORY = 3_400_000_000L; const val ROOM = 50_000_000L }
 }
 
-/** The one file this version of the app accepts, and the weights that were fitted with it (ml/mmbert_compare.py). */
+/** The one file this version of the app accepts, and the weights that go with it (ml/mmbert_compare.py). Rules weigh as much as beside the small model. */
 object StrongFile {
-    const val NAME = "mmbert-1"
-    const val URL = "https://github.com/Aqrar2025/scamshield-ai/releases/download/mmbert-1/mmbert-1.onnx"
-    const val SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
-    const val BYTES = 156_392_549L
-    val FUSION = Fusion(-1.745, .7, 3.4, 1.8, 1.0)
+    const val NAME = "mmbert-2"
+    const val URL = "https://github.com/Aqrar2025/scamshield-ai/releases/download/mmbert-2/mmbert-2.onnx"
+    const val SHA256 = "1328677847b035d715495c0190af2ac288c746f77eaccb18a8583089c809c76b"
+    const val BYTES = 156_391_781L
+    val FUSION = Fusion(-1.5275, .91186, 2.23464, 6.8015, 0.0)
 }
