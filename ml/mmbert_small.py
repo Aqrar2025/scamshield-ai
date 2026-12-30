@@ -37,7 +37,7 @@ def prune(net, tok):
         for i, v in c.items(): common[i] += v / s
     keep = set(ours) | {a["id"] for a in j["added_tokens"] if a["special"]} | {i for i, t in name.items() if len(t) == 1 and (ord(t) < 0x250 or 0xB80 <= ord(t) < 0xC00) or (len(t) == 6 and t.startswith("<0x"))}
     merges = [m if isinstance(m, list) else m.split(" ", 1) for m in j["model"]["merges"]]; parts = {}
-    for a, b in merges: parts.setdefault(vocab[a + b], (vocab[a], vocab[b]))
+    for a, b in merges: parts.setdefault(vocab[a + b], set()).update((vocab[a], vocab[b]))   # a piece can be put together in several ways; all of them must stay
     def add(i):
         todo = [i]
         while todo:
