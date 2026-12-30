@@ -18,7 +18,7 @@ export function Trouble({ error }: { error: Error & { digest?: string } }) {
   return (
     <section className="page"><div className="wrap narrow" lang={ms ? "ms" : "en"} role="alert">
       <h1>{ms ? "Halaman ini berhenti berfungsi" : "This page stopped working"}</h1>
-      <p>{ms ? "Muat semula untuk membuka versi terkini. Tiada apa-apa dalam akaun anda berubah kerana ralat ini." : "Reload it to get the newest version. This error changed nothing in your account."}</p>
+      <p>{ms ? "Muat semula untuk membuka versi terkini. Jika anda sedang mengubah sesuatu, semak sama ada ia telah disimpan." : "Reload it to get the newest version. If you were changing something, check that it was saved."}</p>
       <div className="pair"><button type="button" className="button main" onClick={() => location.reload()}>{ms ? "Muat semula" : "Reload"}</button><a className="button" href="/">{ms ? "Ke halaman utama" : "Go to the front page"}</a></div>
       <p className="fine">{ms ? "Jika ia berlaku lagi, hantar baris ini kepada kami:" : "If it happens again, send us this line:"} <code style={{ overflowWrap: "anywhere" }}>{why}</code></p>
     </div></section>
