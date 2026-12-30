@@ -1,7 +1,7 @@
 {
  "version": "3.0.0",
  "engine": 3,
- "revision": 2026123001,
+ "revision": 2026123002,
  "countries": {
   "AC": {
    "en": "Ascension Island",
@@ -1117,7 +1117,8 @@
     "\\b(?:beri|berikan|bagi|bagitahu|hantar|hantarkan|kongsi|kongsikan|maklumkan|nyatakan|masukkan|sahkan|balas|serahkan)\\b.{0,40}\\b(?:otp|tac|pin|password|passcode|cvv|(?:verification|security|6[- ]digit|one[- ]time)\\s*(?:code|pin|password)|secure2u|kata\\s*laluan|kod\\s*(?:pengesahan|keselamatan|otp|tac|6))\\b",
     "\\b(?:need|require|perlu|perlukan|minta|mahu|nak)\\b.{0,25}\\b(?:otp|tac|pin|cvv)\\b",
     "\\b(?:tell|give|send|forward|pass|read)\\b.{0,12}\\b(?:me|us|it to me)\\b.{0,15}\\b(?:code|kod)\\b|\\b(?:code|kod)\\b.{0,40}\\b(?:send it to me|forward it|hantar (?:kat|pada|kepada) (?:saya|aku|kami)|bagi (?:kat|pada|balik|saya))\\b",
-    "\\b(?:bagi|bagitahu|beritahu|hantar)\\b.{0,15}\\bkod\\b"
+    "\\b(?:bagi|bagitahu|beritahu|hantar)\\b.{0,15}\\bkod\\b",
+    "\\bread\\b.{0,12}\\b(?:me|out)\\b.{0,15}\\b(?:otp|tac|pin|one[- ]time (?:code|password))\\b|\\bwhat(?:'s| is| was) (?:the|your|that)\\b.{0,12}\\b(?:otp|tac|(?:verification|login|security) code|code (?:you|they) (?:got|get|received|sent|just))\\b|\\bapa (?:kod|otp|tac)\\b.{0,20}\\b(?:dapat|masuk|sampai|terima)\\b"
    ],
    "suppress": [
     "\\b(?:never|do not|don't|dont|not to|jangan|tidak akan|tak akan|usah)\\b"
