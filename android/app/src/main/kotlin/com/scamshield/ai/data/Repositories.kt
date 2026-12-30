@@ -36,7 +36,7 @@ interface RemoteAnalyzer {
 }
 
 @Singleton
-class ScanRepository @Inject constructor(private val dao: ScanDao, private val alerts: AlertDao, private val crypto: CryptoBox, private val store: SettingsStore, private val remote: RemoteAnalyzer, private val engine: Analyzer) {
+class ScanRepository @Inject constructor(private val dao: ScanDao, private val alerts: AlertDao, private val crypto: CryptoBox, private val store: SettingsStore, private val remote: RemoteAnalyzer, private val engine: Analyzer, private val deep: Deep = Deep.None) {
     /** Keys used to match an address against alert lists. Shared platforms are matched by full page, never by domain. */
     fun siteKey(url: String): String {
         val p = engine.urlAnalyzer.parse(url)
@@ -56,9 +56,11 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
         return Intel(confirmed = hits.distinctBy { it.name }.take(3).map { ConfirmedMatch(it.source, it.name) })
     }
 
-    private suspend fun onDevice(type: ScanType, content: String, home: String): Analysis = withContext(Dispatchers.Default) {
+    private suspend fun onDevice(type: ScanType, content: String, home: String, background: Boolean = false): Analysis = withContext(Dispatchers.Default) {
         val intel = localIntel(type, content, home)
-        when (type) { ScanType.MESSAGE -> engine.message(content, intel); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel); ScanType.PHONE -> engine.phone(content, intel, home = home) }
+        // Live protection keeps to the small model: it runs all day, and the large one would use too much battery.
+        val reader = if (background || type == ScanType.URL || type == ScanType.PHONE) null else deep.reader()
+        when (type) { ScanType.MESSAGE -> engine.message(content, intel, reader = reader); ScanType.URL -> engine.url(content, intel); ScanType.QR -> engine.qr(content, intel, reader = reader); ScanType.PHONE -> engine.phone(content, intel, home = home) }
     }
 
     private suspend fun <T> server(f: suspend () -> T): T = try { f() }
@@ -91,7 +93,7 @@ class ScanRepository @Inject constructor(private val dao: ScanDao, private val a
 
     /** Live protection: always on the phone, and stored only when it is worth a warning. */
     suspend fun guard(text: String): Scan? {
-        val a = onDevice(ScanType.MESSAGE, text, store.settings.first().homeRegion)
+        val a = onDevice(ScanType.MESSAGE, text, store.settings.first().homeRegion, background = true)
         return if (a.level == "high" || a.level == "critical") keep(ScanType.MESSAGE, text, a, false, Origin.GUARD) else null
     }
 

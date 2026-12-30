@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var news: com.scamshield.ai.data.News
     /** The emulator tests reach the saved account through this. */
     @Inject lateinit var account: com.scamshield.ai.data.AccountRepository
+    @Inject lateinit var strong: com.scamshield.ai.data.Strong
     @Inject lateinit var sync: com.scamshield.ai.data.ActivitySync
     @Inject lateinit var work: com.scamshield.ai.work.WorkScheduler
     private val shared = MutableStateFlow<Shared?>(null)

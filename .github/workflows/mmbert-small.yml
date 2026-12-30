@@ -1,0 +1,21 @@
+name: mmBERT small
+# Shrinks the fine-tuned mmBERT for a phone and measures it. Give it the run that trained the model; without one it uses the
+# untrained model, which only shows sizes and speed.
+on: { workflow_dispatch: { inputs: { run: { required: false, default: "" } } }, push: { branches: [mmbert], paths: [".github/workflows/mmbert-small.yml", "ml/mmbert_small.py"] } }
+permissions: { contents: read, actions: read }
+jobs:
+  small:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env: { RUN: "${{ inputs.run }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers scikit-learn scipy phonenumbers babel datasets onnx onnxruntime onnxscript onnx-ir
+      - run: python shared/build_shared.py && python ml/prepare_data.py | head -4 && if [ -n "$RUN" ]; then gh run download "$RUN" -n mmbert -D ml && ls -R ml/checkpoints/mmbert ml/reports && python -u ml/mmbert_small.py; else DRY=1 python -u ml/mmbert_small.py; fi
+      - run: rm -f ml/checkpoints/mmbert-small/f32.onnx
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mmbert-small, path: "ml/checkpoints/mmbert-small\nml/reports/mmbert-small.json", retention-days: 30, compression-level: 0 }

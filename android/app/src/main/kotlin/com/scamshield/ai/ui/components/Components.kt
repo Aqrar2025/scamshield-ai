@@ -195,6 +195,7 @@ fun ScoreBar(score: Int, parts: List<Pair<String, Double>>, th: Thresholds, desc
             val clip = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, maxOf(size.width * score / 100f, 6.dp.toPx()) * grow.value, h, r)) }
             clipPath(clip) {
                 var x = 0f; val total = parts.sumOf { it.second }.coerceAtLeast(.01)
+                if (parts.all { it.second <= 0 }) drawRect(c.soft, size = Size(size.width * score / 100f, h))   // a low score that no single part raised
                 parts.forEachIndexed { i, (_, v) -> val w = (size.width * score / 100f * (v / total)).toFloat(); drawRect(tints[i % tints.size], Offset(x, 0f), Size(w, h)); if (i > 0 && w > 0 && x > 0) drawRect(c.panel, Offset(x - 1.dp.toPx(), 0f), Size(2.dp.toPx(), h)); x += w }
             }
             // iOS-glass gloss: a soft highlight across the top of the bar.

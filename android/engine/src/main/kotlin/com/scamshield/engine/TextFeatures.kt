@@ -62,9 +62,13 @@ object TextFeatures {
         return words.size >= WORDS_LEAST && words.count { it in common } < KNOWN_SHARE * words.size
     }
 
+    private val SPACE = rx("\\s+")
+    /** The text as mmBERT reads it: cleaned, with every address replaced, because links have their own part of the engine. */
+    fun reading(text: String): String = SPACE.replace(URL.replace(clean(text).text, " [link] "), " ").trim().ifEmpty { "." }
+
     fun tokens(text: String): List<String> {
         var t = clean(text).text
-        t = URL.replace(t, " xxurl ")
+        t = URL.replace(t, " ")   // a link is judged by its own part of the engine, not by being there
         t = MONEY.replace(t, " xxmoney ")
         t = NUM.replace(t, "0")
         return TOKEN.findAll(t).map { it.value }.toList()

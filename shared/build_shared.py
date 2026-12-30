@@ -15,7 +15,8 @@ from rule_base import R, T, rule
 
 rule("otp_request", 1.6, {"account_takeover": 1.0, "bank_impersonation": .3},
   [rf"\b{VERB_GIVE}\b.{{0,40}}\b{SECRET}\b", rf"\b{BERI}\b.{{0,40}}\b{SECRET}\b", rf"\b(?:need|require|perlu|perlukan|minta|mahu|nak)\b.{{0,25}}\b(?:otp|tac|pin|cvv)\b",
-   r"\b(?:tell|give|send|forward|pass|read)\b.{0,12}\b(?:me|us|it to me)\b.{0,15}\b(?:code|kod)\b|\b(?:code|kod)\b.{0,40}\b(?:send it to me|forward it|hantar (?:kat|pada|kepada) (?:saya|aku|kami)|bagi (?:kat|pada|balik|saya))\b", r"\b(?:bagi|bagitahu|beritahu|hantar)\b.{0,15}\bkod\b"],
+   r"\b(?:tell|give|send|forward|pass|read)\b.{0,12}\b(?:me|us|it to me)\b.{0,15}\b(?:code|kod)\b|\b(?:code|kod)\b.{0,40}\b(?:send it to me|forward it|hantar (?:kat|pada|kepada) (?:saya|aku|kami)|bagi (?:kat|pada|balik|saya))\b", r"\b(?:bagi|bagitahu|beritahu|hantar)\b.{0,15}\bkod\b",
+   r"\bread\b.{0,12}\b(?:me|out)\b.{0,15}\b(?:otp|tac|pin|one[- ]time (?:code|password))\b|\bwhat(?:'s| is| was) (?:the|your|that)\b.{0,12}\b(?:otp|tac|(?:verification|login|security) code|code (?:you|they) (?:got|get|received|sent|just))\b|\bapa (?:kod|otp|tac)\b.{0,20}\b(?:dapat|masuk|sampai|terima)\b"],
   T("Asks for an OTP, PIN or password", "Meminta OTP, PIN atau kata laluan"),
   T("No bank, courier or government officer needs your one-time code. Whoever holds it can approve a transfer as you.",
     "Tiada bank, kurier atau pegawai kerajaan memerlukan kod sekali guna anda. Sesiapa yang memegangnya boleh meluluskan pemindahan atas nama anda."),
@@ -347,7 +348,7 @@ def countries():
 EASY = ["delivery", "click_link", "urgency", "bank_name", "authority_name", "payment_request", "account_threat", "billing_problem", "points_expiry", "utility_cutoff", "aid_refund", "case_reference", "fine_grows"]
 COMMON = (Path(__file__).with_name("common_words.txt")).read_text().strip()   # everyday English and Malay words, to notice a text in some other language
 DATA = dict(
- version="3.0.0", engine=3, revision=2026123001,   # engine: raise when an older app could not read this file. revision: raise on every change to the rules or the model.
+ version="3.0.0", engine=3, revision=2026123002,   # engine: raise when an older app could not read this file. revision: raise on every change to the rules or the model.
  countries=countries(), commonWords=COMMON,
  # Results that get words in place of a number, because a number would say more than we know.
  verdicts=dict(

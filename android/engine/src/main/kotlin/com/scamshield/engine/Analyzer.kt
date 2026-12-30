@@ -8,6 +8,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * A larger language model that takes the place of the small one for a single check. [read] gives the log-odds that a text from
+ * [TextFeatures.reading] is a scam, and [fusion] says how much that counts next to the rules and links.
+ */
+class Reader(val name: String, val fusion: Fusion, val read: (String) -> Double)
+
+/**
  * Rules + language model + link analysis -> calibrated logistic fusion -> 0-100 score with reasons.
  * Runs fully on the phone. Mirrors backend/app/engine/analyzer.py; shared/parity.json keeps the two equal.
  */
@@ -72,12 +78,16 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
 
     private fun sigmoid(x: Double) = if (x >= 0) 1 / (1 + exp(-x)) else exp(x) / (1 + exp(x))
 
-    fun message(text: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
-        val all = signals(text); val from = sender(text, all)
+    fun message(text: String, intel: Intel? = null, thresholds: Thresholds? = null, reader: Reader? = null): Analysis {
+        // Without an answer from the larger model, the small one does the work, as it does on most phones.
+        val big = reader?.let { r -> runCatching { r.read(TextFeatures.reading(text)) }.getOrNull()?.takeIf { it.isFinite() } }
+        val all = signals(text).let { if (big == null) it else Signals(it.hits, it.ruleSum, it.urls, it.url, big, it.words, it.hasUrl, it.tokenCount) }; val from = sender(text, all)
         val s = if (from == null) all else Signals(emptyList(), 0.0, all.urls, all.url, min(all.logit, 0.0), all.words, all.hasUrl, all.tokenCount)
         @Suppress("UNCHECKED_CAST") val hits = s.hits as List<Hit>
-        val f = m.fusion
-        val parts = linkedMapOf("language" to f.language * s.logit.coerceIn(-6.0, 6.0), "rules" to f.rules * min(s.ruleSum, 5.0), "link" to f.link * s.url + f.hasLink * s.hasUrl)
+        val f = if (big == null) m.fusion else reader.fusion
+        // Clear evidence, such as a request for a code or a false address, cannot be talked away by words that sound ordinary.
+        val clear = s.url >= .6 || hits.any { it.rule.weight >= 1.5 }
+        val parts = linkedMapOf("language" to f.language * s.logit.coerceIn(if (clear) -1.0 else -6.0, 6.0), "rules" to f.rules * min(s.ruleSum, 5.0), "link" to f.link * s.url + f.hasLink * s.hasUrl)
         val p = sigmoid(f.intercept + parts.values.sum())
         val ind = mutableListOf<Indicator>(); val cat = sortedMapOf<String, Double>()
         for (h in hits) {
@@ -107,7 +117,7 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
                 return unscored(result("message", 0, "none", "low", mutableListOf(), emptyList(), parts.mapValues { 0.0 }, null, thresholds), "unread")
             ind += ind("language_part", "model", "info", t.getValue("language_part"), t.getValue("language_part_why"), "", 0.0)
         }
-        return result("message", score, category, conf, ind, spans, parts, intel, thresholds)
+        return result("message", score, category, conf, ind, spans, parts, intel, thresholds).let { if (big == null) it else it.copy(modelVersion = reader.name) }
     }
 
     fun url(raw: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
@@ -131,11 +141,11 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
             .let { a -> a.copy(details = a.details + mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "region" to r.region, "kind" to r.kind, "valid" to r.valid.toString())) }
     }
 
-    fun qr(payload: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
+    fun qr(payload: String, intel: Intel? = null, thresholds: Thresholds? = null, reader: Reader? = null): Analysis {
         val c = QrAnalyzer.classify(payload)
         if (c.kind == "url") return url(payload.trim(), intel, thresholds).let { it.copy(type = "qr", details = it.details + ("qr" to "url")) }
         val q = d.qrIndicators
-        if (c.kind == "text") return message(payload, intel, thresholds).let { a -> val x = q.getValue("qr_text"); a.copy(type = "qr", details = a.details + ("qr" to "text"), indicators = a.indicators + ind("qr_text", "qr", "info", x.title, x.why, "", 0.0)) }
+        if (c.kind == "text") return message(payload, intel, thresholds, reader).let { a -> val x = q.getValue("qr_text"); a.copy(type = "qr", details = a.details + ("qr" to "text"), indicators = a.indicators + ind("qr_text", "qr", "info", x.title, x.why, "", 0.0)) }
         val items = mutableListOf<Pair<String, Map<String, String>>>()
         when (c.kind) {
             "payment" -> {

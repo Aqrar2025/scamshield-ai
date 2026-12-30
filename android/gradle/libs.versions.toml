@@ -31,6 +31,7 @@ espresso = "3.6.1"
 testRunner = "1.6.2"
 
 [libraries]
+onnxruntime = { module = "com.microsoft.onnxruntime:onnxruntime-android", version = "1.32.0" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-browser = { module = "androidx.browser:browser", version = "1.8.0" }

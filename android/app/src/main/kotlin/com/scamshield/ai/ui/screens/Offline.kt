@@ -70,6 +70,8 @@ fun OfflineScreen(onBack: () -> Unit, onGuide: () -> Unit, onPractice: () -> Uni
         else s.worked?.let { if (it) Done(stringResource(R.string.off_updated), Modifier.testTag("off_updated")) else Notice(stringResource(R.string.off_failed), modifier = Modifier.padding(top = 10.dp).testTag("off_failed"), icon = Icons.Rounded.CloudOff) }
     }
 
+    StrongPart(s.online)
+
     Heading(stringResource(R.string.off_works)); Panel(padding = 14.dp) {
         listOf(R.string.off_w1, R.string.off_w2, R.string.off_w3, R.string.off_w4).forEach { Row(Modifier.padding(vertical = 7.dp)) { Icon(Icons.Rounded.Check, null, Modifier.padding(top = 2.dp).size(20.dp), shield.cyan); Text(stringResource(it), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge) } }
         Row2(Icons.Rounded.MenuBook, stringResource(R.string.guide_title), stringResource(R.string.guide_card), onClick = onGuide) { Icon(Icons.Rounded.ChevronRight, null, tint = shield.soft) }

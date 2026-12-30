@@ -56,9 +56,10 @@ def unreadable(text: str, common: frozenset) -> bool:
     return len(words) >= WORDS_LEAST and sum(w in common for w in words) < KNOWN_SHARE * len(words)
 
 
-def tokens(text: str) -> list[str]:
+def tokens(text: str, link: str = " ") -> list[str]:
+    """The words the language model reads. Addresses are left out: a link is judged by its own part of the engine, not by being there."""
     t = clean_map(text)[0]
-    t = URL_RE.sub(" xxurl ", t)
+    t = URL_RE.sub(link, t)
     t = MONEY_RE.sub(" xxmoney ", t)
     t = NUM_RE.sub("0", t)
     return TOKEN_RE.findall(t)

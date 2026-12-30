@@ -40,6 +40,9 @@ def sigmoid(x: float) -> float:
     return 1 / (1 + math.exp(-x)) if x >= 0 else math.exp(x) / (1 + math.exp(x))
 
 
+CLEAR_RULE, CLEAR_LINK, WORDS_LEAST = 1.5, .6, -1.0
+
+
 class Analyzer:
     def __init__(self):
         self.D = detection()
@@ -67,9 +70,15 @@ class Analyzer:
     def signals(self, text: str) -> dict:
         return signals.collect(self, text)
 
+    @staticmethod
+    def wording(s: dict) -> float:
+        """What the words say, as log-odds. Clear evidence, such as a request for a code or a false address, cannot be talked away by words that sound ordinary."""
+        clear = s["url"] >= CLEAR_LINK or any(h["rule"]["weight"] >= CLEAR_RULE for h in s["hits"])
+        return max(WORDS_LEAST if clear else -6.0, min(6.0, s["logit"]))
+
     def fuse(self, s: dict) -> tuple[float, dict[str, float]]:
         f = self.M["fusion"] if self.M else {"intercept": -2.5, "language": 0.0, "rules": 1.6, "link": 2.0, "has_link": .3}
-        parts = {"language": f["language"] * max(-6.0, min(6.0, s["logit"])), "rules": f["rules"] * min(s["rule_sum"], 5.0),
+        parts = {"language": f["language"] * self.wording(s), "rules": f["rules"] * min(s["rule_sum"], 5.0),
                  "link": f["link"] * s["url"] + f["has_link"] * s["has_url"]}
         return sigmoid(f["intercept"] + sum(parts.values())), parts
 

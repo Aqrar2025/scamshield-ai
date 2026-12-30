@@ -74,7 +74,7 @@ def fusion_x(an, rows):
     X = []
     for r in rows:
         s = an.signals(r["text"])
-        X.append([max(-6, min(6, s["logit"])), min(s["rule_sum"], 5.0), s["url"], s["has_url"]])
+        X.append([an.wording(s), min(s["rule_sum"], 5.0), s["url"], s["has_url"]])
     return np.array(X)
 
 
@@ -102,7 +102,9 @@ def fit_fusion_oof(rows, C, model, k=5):
         lm = fit_language([r for r, g in zip(rows, fold) if g != f] + mix, C)
         ix = np.where(fold == f)[0]
         X[ix] = fusion_x(build_analyzer({**model, "language": lm}), [rows[i] for i in ix])
-    return fit_fusion(X, rows)
+    # The last batch adds messages that never teach the language model: plain words with a true or a false address, and the like.
+    cal = load("calib"); lm = fit_language([r for r in load("train")], C)
+    return fit_fusion(np.r_[X, fusion_x(build_analyzer({**model, "language": lm}), cal)], rows + cal)
 
 
 def build_analyzer(model):
@@ -122,7 +124,7 @@ def main():
         f = (f1_score(y, p > 0) + f1_score(y[au], p[au] > 0)) / 2
         print(f"C={C} val F1(all+authored)/2={f:.4f} features={len(lm['vocab'])}")
         if best is None or f > best[0]: best = (f, C, lm)
-    model = {"version": "lr-ngram-2.3.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
+    model = {"version": "lr-ngram-2.4.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
     model["fusion"] = fit_fusion_oof(train + val, best[1], model)
     model["category"] = fit_category(train + val)
     model["meta"] = {"C": best[1], "train_messages": len(train), "val_messages": len(val), "seed": 2027, "val_f1_mean": round(best[0], 4)}

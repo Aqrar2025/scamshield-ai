@@ -26,7 +26,7 @@ def text(t):
 
 
 def sets():
-    d = {"val": load("val"), "test": load("test")}
+    d = {"val": load("val"), "test": load("test"), "calib": load("calib")}
     for c in ("challenge_dev", "challenge_frozen", "challenge_frozen_v2", "challenge_frozen_v3"):
         d[c] = [dict(lang=l, label=int(y), text=t) for l, y, t in (x.split("\t") for x in (ROOT / f"ml/data/{c}.tsv").read_text().splitlines())]
     ext = [json.loads(x) for x in (ROOT / "ml/data/external_ms.jsonl").read_text().splitlines()]

@@ -121,6 +121,24 @@ class AppTest {
             w.start(); c.activity.account.api.standIn = w.url("/").toString(); c.onNodeWithTag("off_update").performScrollTo().performClick(); await(hasText("Newer rules have arrived", substring = true), 120_000); c.onNodeWithTag("off_rules").performScrollTo(); shot("67_new_rules")
         } finally { c.activity.account.api.standIn = null; w.shutdown(); shell("svc wifi enable"); shell("svc data enable") }
     }
+    /** The larger language model: fetched, checked, used without internet, and gone again. The build machine hands out the file. */
+    @Test fun e6_strongerCheckOnThePhone() {
+        home(); val st = c.activity.strong; val phases = com.scamshield.ai.data.StrongState.Phase.entries.associateBy { it.name }
+        try {
+            st.fetch(true, "http://10.0.2.2:8098/model.onnx"); c.onNodeWithTag("tab_settings").performClick(); await(hasText(s(R.string.off_title))); c.onNodeWithText(s(R.string.off_title)).performScrollTo().performClick()
+            await(hasTestTag("strong")); c.waitUntil(300_000) { st.state.value.phase == phases["READY"] || st.state.value.phase == phases["FAILED"] }; assertEquals(phases["READY"], st.state.value.phase)
+            await(hasTestTag("strong_ready")); c.onNodeWithTag("strong").performScrollTo(); shot("68_strong_ready"); back(); c.onNodeWithTag("tab_home").performClick(); await(hasTestTag("scan_now"))
+            shell("svc wifi disable"); shell("svc data disable"); await(hasTestTag("no_internet"), 60_000)
+            // The same answers as on the machine that made the file.
+            val cases = com.scamshield.engine.EngineJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(com.scamshield.engine.PieceCase.serializer()), javaClass.getResourceAsStream("/piece_cases.json")!!.bufferedReader().readText()).filterIndexed { i, _ -> i % 4 == 0 }
+            val r = kotlinx.coroutines.runBlocking { st.reader() }!!; val t0 = System.nanoTime(); var off = 0.0
+            for (x in cases) { val d = Math.abs(r.read(com.scamshield.engine.TextFeatures.reading(x.text)) - x.logit); assertTrue("${x.text.take(60)}: off by $d", d < .6); off = maxOf(off, d) }
+            android.util.Log.i("scamshield", "mmBERT: ${cases.size} messages, ${(System.nanoTime() - t0) / 1_000_000 / cases.size} ms each, largest difference $off")
+            quick("我是警察，你的银行账户涉及洗钱案。请立即把钱转到安全账户，不要告诉任何人。"); shot("69_strong_chinese"); back()
+            await(hasTestTag("scan_now")); quick("Check this out http://maybank2u-login.xyz"); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+        } finally { shell("svc wifi enable"); shell("svc data enable"); kotlinx.coroutines.runBlocking { st.remove() } }
+        assertEquals(phases["NONE"], st.state.value.phase); assertNull(kotlinx.coroutines.runBlocking { st.reader() })
+    }
     @Test fun f_cameraIsOnlyAskedForInTheQrScanner() {
         assertEquals(PackageManager.PERMISSION_DENIED, c.activity.checkSelfPermission(Manifest.permission.CAMERA)); home(); c.onNodeWithTag("tool_2").performScrollTo().performClick(); await(hasTestTag("cam_allow")); shot("19_qr_permission")
         val asked = c.activity.packageManager.getPackageInfo(c.activity.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions!!.toSet()

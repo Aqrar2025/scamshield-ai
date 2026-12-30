@@ -8,3 +8,5 @@
 # Android finds Google's account picker by name
 -if class androidx.credentials.CredentialManager
 -keep class androidx.credentials.playservices.** { *; }
+# The native part of ONNX Runtime finds its Java classes by name
+-keep class ai.onnxruntime.** { *; }
