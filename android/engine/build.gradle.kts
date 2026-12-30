@@ -9,7 +9,7 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 val sharedDir = rootProject.file("../shared")
 sourceSets {
     main { resources.srcDir(sharedDir); resources.include("detection.json", "model.json", "practice.json", "guide.json") }
-    test { resources.srcDir(sharedDir); resources.include("parity.json") }
+    test { resources.srcDir(sharedDir); resources.srcDir(sharedDir.resolve("mmbert")); resources.include("parity.json", "pieces.txt", "piece_cases.json") }
 }
 dependencies {
     api(libs.kotlinx.serialization.json)
