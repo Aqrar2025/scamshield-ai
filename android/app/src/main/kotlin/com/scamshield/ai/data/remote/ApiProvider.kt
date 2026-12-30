@@ -35,6 +35,8 @@ class ApiProvider @Inject constructor() {
     /** Only the emulator tests set this, to put a stand-in where the website would be. The app that people install ignores it. */
     internal var standIn: String? = null
     private fun at(url: String) = if (BuildConfig.DEBUG) standIn ?: url else url
+    /** Where the website is, for files that are not part of its interface. */
+    fun siteAddress(url: String): String = at(url)
     fun site(url: String): SiteApi = build(at(url), quick).create(SiteApi::class.java)
     /** A second opinion waits for scam.ai, which may open a page first. The website gives up after a minute. */
     fun slowSite(url: String): SiteApi = build(at(url), quick.newBuilder().readTimeout(75, TimeUnit.SECONDS).build()).create(SiteApi::class.java)

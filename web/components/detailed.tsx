@@ -10,7 +10,7 @@ export function Detailed({ view }: { view: View }) {
   const how = (w: number) => w >= 1.2 ? ["Counted strongly", "Dikira dengan kuat"][i] : w >= 0.7 ? ["Counted moderately", "Dikira sederhana"][i] : ["Counted a little", "Dikira sedikit"][i];
   return (
     <details className="detailed"><summary data-track="detailed analysis"><T en="Detailed analysis" ms="Analisis terperinci" /></summary>
-      <p><b>{view.confidence[lang]}.</b> {SURE[r.confidence]?.[i]}</p>
+      {r.level !== "low" && <p><b>{view.confidence[lang]}.</b> {SURE[r.confidence]?.[i]}</p>}
       {signs.length > 0 ? <ul>{signs.map((x) => <li key={x.id}><div><strong>{x.title[lang]}</strong><span>{FROM[x.source]?.[i]}</span></div><i aria-hidden="true"><em style={{ width: `${(x.weight / top) * 100}%` }} /></i><p>{how(x.weight)}{x.evidence.trim() && <>. <T en="Set off by" ms="Dicetuskan oleh" />: <q dir="auto" lang="und">{x.evidence.trim()}</q></>}</p></li>)}</ul>
         : <p><T en="No written warning sign was found. The score comes from the wording as a whole." ms="Tiada tanda amaran bertulis ditemui. Skor ini datang daripada keseluruhan ayat." /></p>}
       <p className="fine"><T en={`Detector ${r.model_version}. One sign alone is rarely enough: honest messages can have some of them too.`} ms={`Pengesan ${r.model_version}. Satu tanda sahaja jarang mencukupi: mesej yang tulen pun boleh mempunyai sebahagiannya.`} /></p></details>

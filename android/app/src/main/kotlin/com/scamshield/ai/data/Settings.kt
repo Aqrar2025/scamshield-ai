@@ -24,7 +24,7 @@ enum class ThemeMode { DARK, LIGHT, SYSTEM }
 /** Where checks run. The chosen place is the only place: there is no silent switch from one to the other. */
 enum class ScanMode { DEVICE, SERVER }
 /** Raise this when the terms or the privacy policy change in a way people must agree to again. */
-const val TERMS_VERSION = 9
+const val TERMS_VERSION = 10
 
 data class Settings(
     val terms: Int = 0, val onboarded: Boolean = false, val theme: ThemeMode = ThemeMode.DARK,
