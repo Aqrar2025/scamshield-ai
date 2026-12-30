@@ -19,8 +19,7 @@ jobs:
         with: { node-version: "24" }
       - run: cd neon && npm install --silent && npm run check && bash tests/run.sh
         env: { ADMIN_URL: "postgres://postgres@localhost:5432/postgres" }
-      - run: cd neon && npm run build && bash pack.sh && cd .. && sha256sum out/neon/*/index.mjs
-      - run: cp -r out/neon/api/node_modules out/neon/tests/node_modules
+      - run: cd neon && npm run build && cd .. && sha256sum out/neon/*/index.mjs
       - uses: actions/upload-artifact@v4
         with: { name: functions, path: "out/neon/api\nout/neon/daily" }
       - uses: actions/upload-artifact@v4
