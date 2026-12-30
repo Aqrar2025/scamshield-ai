@@ -1,21 +1,29 @@
 import type Stripe from "stripe";
-import { markEvent, seenEvent } from "@/lib/db";
+import { endMonth, markEvent, seenEvent } from "@/lib/db";
 import { mailMember, mailOwner } from "@/lib/mail";
-import { endPlanPaidBy, idOf, stripe, stripeReady, sync } from "@/lib/stripe";
+import { endPlanPaidBy, idOf, intentOf, monthPaid, stripe, stripeReady, sync } from "@/lib/stripe";
 
+/** A payment went back. It was for a single month, or for a plan that renews. Gives the customer whose plan has to be read again. */
+async function takenBack(intent: string | null, once: string, newestOnly: boolean) {
+  const m = intent ? await endMonth(intent) : null;
+  if (m) { await mailMember(m.userId, "ended", once, null, m.plan); return null; }
+  return endPlanPaidBy(intent, newestOnly);
+}
 /** Handles one event. Doing it twice changes nothing: the plan is read from Stripe again, and each email carries the event's number so that it is sent once. */
 async function handle(e: Stripe.Event) {
   let customer: string | null = null;
   switch (e.type) {
     case "customer.subscription.created": case "customer.subscription.updated": case "customer.subscription.deleted":
-    case "checkout.session.completed": case "checkout.session.async_payment_succeeded":
     case "invoice.paid": case "invoice.payment_failed":
       customer = idOf(e.data.object.customer); break;
+    case "checkout.session.completed": case "checkout.session.async_payment_succeeded":
+      if (e.data.object.mode === "payment") return void await monthPaid(e.data.object, new Date(e.created * 1000));
+      customer = idOf(e.data.object.customer); break;
     case "charge.refunded":
-      if (e.data.object.refunded) customer = await endPlanPaidBy(e.data.object, true);   // part of a payment given back leaves the plan on
+      if (e.data.object.refunded) customer = await takenBack(await intentOf(e.data.object), e.id, true);   // part of a payment given back leaves the plan on
       break;
     case "charge.dispute.created": case "radar.early_fraud_warning.created":
-      customer = await endPlanPaidBy(e.data.object, false);
+      customer = await takenBack(await intentOf(e.data.object), e.id, false);
       await mailOwner(e.type === "charge.dispute.created" ? "dispute" : "fraud", e.id);
   }
   const s = customer ? await sync(customer) : null;
