@@ -7,7 +7,7 @@ import kotlin.math.exp
 import kotlin.math.min
 
 data class ParsedUrl(val raw: String, val scheme: String = "", val userinfo: String = "", val host: String = "", val port: String = "", val path: String = "", val query: String = "", val ok: Boolean = false, val domain: String = "")
-data class UrlResult(val url: String, val parsed: ParsedUrl, val score: Int, val indicators: List<Pair<String, Map<String, String>>>, val official: String?)
+data class UrlResult(val url: String, val parsed: ParsedUrl, val score: Int, val indicators: List<Pair<String, Map<String, String>>>, val official: String?, /** A real address, and nothing in it leads elsewhere. */ val clear: Boolean = false)
 
 /** Static analysis only: the address is never opened. Mirrors backend/app/engine/urls.py. */
 class UrlAnalyzer(private val d: DetectionData) {
@@ -112,13 +112,14 @@ class UrlAnalyzer(private val d: DetectionData) {
         if (p.path.lowercase().endsWith(".apk")) add("apk_download")
         if (raw.codePointCount(0, raw.length) > 120) add("very_long")
         domainAgeDays?.let { add(if (it < 30) "new_domain" else if (it < 180) "young_domain" else "older_domain", "days" to it.toString()) }
-        return finish(raw, p, ind, brand?.name.takeIf { official })
+        return finish(raw, p, ind, brand.takeIf { official })
     }
 
-    private fun finish(raw: String, p: ParsedUrl, ind: List<Pair<String, Map<String, String>>>, official: String?): UrlResult {
-        var score = rint(100 * (1 - exp(-ind.sumOf { d.urlIndicators.getValue(it.first).weight }))).toInt()
-        if (official != null && ind.none { it.first in setOf("redirect_param", "userinfo", "apk_download") }) score = min(score, 10)
-        return UrlResult(raw, p, score, ind, official)
+    private fun finish(raw: String, p: ParsedUrl, ind: List<Pair<String, Map<String, String>>>, brand: Brand?): UrlResult {
+        val score = rint(100 * (1 - exp(-ind.sumOf { d.urlIndicators.getValue(it.first).weight }))).toInt()
+        // A real address can still send people on, or serve an app that someone else put there. Only our own app comes from our own address.
+        val clear = brand != null && ind.none { it.first == "redirect_param" || it.first == "userinfo" || (it.first == "apk_download" && brand.trust != "own") }
+        return UrlResult(raw, p, if (clear) min(score, 10) else score, ind, brand?.name, clear)
     }
 }
 

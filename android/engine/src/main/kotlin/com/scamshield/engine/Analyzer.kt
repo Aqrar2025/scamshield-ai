@@ -50,10 +50,31 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         return Signals(hits, hits.sumOf { it.rule.weight }, urls, (urls.maxOfOrNull { it.score } ?: 0) / 100.0, logit, words, if (urls.isNotEmpty() && !urls.all { it.official != null }) 1.0 else 0.0, toks.size)
     }
 
+    // What stops a real address from speaking for a message: a second address that is hidden, or a mobile number to call instead.
+    private val mobile = Regex("(?<![0-9])(?:\\+?60|0)1[0-9][- ]?[0-9]{3,4}[- ]?[0-9]{4}(?![0-9])")
+    private val hidden = Regex("[a-z0-9-]+ ?(?:\\.|\\[\\.\\]|\\(\\.\\)|\\(dot\\)|\\[dot\\]) ?[a-z]{2,}/|[a-z0-9-]+(?:\\.|\\[\\.\\]|\\(\\.\\)|\\(dot\\)|\\[dot\\])[a-z]{2,}")
+    private val common = d.commonWords.split(" ").toHashSet()
+
+    /**
+     * The one brand every link really belongs to, if nothing else in the message asks for anything a scam needs. Signs that are
+     * ordinary in such a notice stop counting. One that is not, such as asking for a code, keeps them all.
+     */
+    private fun sender(text: String, s: Signals): String? {
+        val name = s.urls.firstOrNull()?.official ?: return null
+        if (!s.urls.all { it.clear && it.official == name }) return null
+        val easy = d.eased[d.brands.first { it.name == name }.trust] ?: return null
+        val rest = TextFeatures.URL.replace(TextFeatures.clean(text).text, " ")
+        @Suppress("UNCHECKED_CAST") val strange = (s.hits as List<Hit>).any { it.rule.id !in easy }
+        return if (strange || mobile.containsMatchIn(rest) || hidden.containsMatchIn(rest)) null else name
+    }
+    /** A result told in words. The score stays 0 or low, and details.verdict says that it must not be shown. */
+    private fun unscored(a: Analysis, verdict: String) = a.copy(details = a.details + ("verdict" to verdict), actions = d.verdicts.getValue(verdict).actions)
+
     private fun sigmoid(x: Double) = if (x >= 0) 1 / (1 + exp(-x)) else exp(x) / (1 + exp(x))
 
     fun message(text: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
-        val s = signals(text)
+        val all = signals(text); val from = sender(text, all)
+        val s = if (from == null) all else Signals(emptyList(), 0.0, all.urls, all.url, min(all.logit, 0.0), all.words, all.hasUrl, all.tokenCount)
         @Suppress("UNCHECKED_CAST") val hits = s.hits as List<Hit>
         val f = m.fusion
         val parts = linkedMapOf("language" to f.language * s.logit.coerceIn(-6.0, 6.0), "rules" to f.rules * min(s.ruleSum, 5.0), "link" to f.link * s.url + f.hasLink * s.hasUrl)
@@ -79,6 +100,13 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         val ruleP = 1 - exp(-s.ruleSum); val agree = abs(mp - ruleP) < .4
         val conf = if (s.tokenCount < 5 || (!agree && p > .25 && p < .75)) "low" else if (agree && abs(p - .5) > .3) "high" else "medium"
         val spans = hits.flatMap { h -> h.spans.map { Highlight(it.first, it.second, h.rule.id) } }
+        val t = d.intelText
+        if (from != null) ind += ind("official_sender", "model", "info", t.getValue("official_sender").fill(mapOf("brand" to from)), t.getValue("official_sender_why"), "", 0.0)
+        if (TextFeatures.unreadable(text, common)) {
+            if (score < d.thresholds.caution && (intel == null || (intel.confirmed.isEmpty() && intel.communityReports == 0)))
+                return unscored(result("message", 0, "none", "low", mutableListOf(), emptyList(), parts.mapValues { 0.0 }, null, thresholds), "unread")
+            ind += ind("language_part", "model", "info", t.getValue("language_part"), t.getValue("language_part_why"), "", 0.0)
+        }
         return result("message", score, category, conf, ind, spans, parts, intel, thresholds)
     }
 
@@ -86,7 +114,7 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         val u = urlAnalyzer.analyze(raw, intel?.domainAgeDays)
         val ind = u.indicators.map { (i, q) -> val x = d.urlIndicators.getValue(i); ind(i, "url", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), u.parsed.host, x.weight) }.toMutableList()
         val th = thresholds ?: d.thresholds
-        val category = when { !u.parsed.ok -> "none"; u.indicators.any { it.first == "apk_download" } -> "malware"; u.score >= th.caution -> "phishing"; else -> "none" }
+        val category = when { !u.parsed.ok -> "none"; !u.clear && u.indicators.any { it.first == "apk_download" } -> "malware"; u.score >= th.caution -> "phishing"; else -> "none" }
         val conf = if (u.official != null || u.score >= 80) "high" else if (u.score >= 40) "medium" else "low"
         return result("url", u.score, category, conf, ind, emptyList(), mapOf("link" to 1.0), intel, thresholds)
             .copy(details = mapOf("host" to u.parsed.host, "domain" to u.parsed.domain, "scheme" to u.parsed.scheme.ifEmpty { "none" }, "official" to u.official.orEmpty()))
@@ -97,16 +125,17 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         val known = intel != null && (intel.confirmed.isNotEmpty() || intel.communityReports > 0)
         val ind = r.indicators.filter { !(it.first == "unknown_number" && known) }.map { (i, q) -> val x = d.phoneIndicators.getValue(i); ind(i, "phone", if (x.weight != 0.0) "suspicion" else "info", x.title, x.why.fill(q), r.display, x.weight) }.toMutableList()
         return result("phone", r.score, if (r.score >= 25) "phone" else "none", "low", ind, emptyList(), mapOf("number" to 1.0), intel, thresholds)
+            .let { a -> if (a.level == "low") unscored(a, if (r.kind == "short_code") "official" else "no_record") else a }
             // Semak Mule only holds Malaysian numbers.
             .let { a -> if (r.region == "MY" || r.region.isEmpty()) a else a.copy(actions = a.actions.filter { it != "semak_mule" }.ifEmpty { listOf("stay_alert") }) }
-            .copy(details = mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "region" to r.region, "kind" to r.kind, "valid" to r.valid.toString()))
+            .let { a -> a.copy(details = a.details + mapOf("e164" to r.e164, "display" to r.display, "country" to r.country, "region" to r.region, "kind" to r.kind, "valid" to r.valid.toString())) }
     }
 
     fun qr(payload: String, intel: Intel? = null, thresholds: Thresholds? = null): Analysis {
         val c = QrAnalyzer.classify(payload)
         if (c.kind == "url") return url(payload.trim(), intel, thresholds).let { it.copy(type = "qr", details = it.details + ("qr" to "url")) }
         val q = d.qrIndicators
-        if (c.kind == "text") return message(payload, intel, thresholds).let { a -> val x = q.getValue("qr_text"); a.copy(type = "qr", details = mapOf("qr" to "text"), indicators = a.indicators + ind("qr_text", "qr", "info", x.title, x.why, "", 0.0)) }
+        if (c.kind == "text") return message(payload, intel, thresholds).let { a -> val x = q.getValue("qr_text"); a.copy(type = "qr", details = a.details + ("qr" to "text"), indicators = a.indicators + ind("qr_text", "qr", "info", x.title, x.why, "", 0.0)) }
         val items = mutableListOf<Pair<String, Map<String, String>>>()
         when (c.kind) {
             "payment" -> {
@@ -149,5 +178,9 @@ class Analyzer(val d: DetectionData = DetectionAssets.data, private val m: Model
         return Analysis(type, score, level, category, conf, basis, ind, spans, contrib, acts, emptyMap(), ENGINE_VERSION, m.version, Instant.now().toString())
     }
 
-    companion object { const val ENGINE_VERSION = "2.0.0" }
+    companion object {
+        const val ENGINE_VERSION = "3.0.0"
+        /** The kind of rule file this engine can read. The same number as "engine" in shared/detection.json. */
+        const val RULES = 3
+    }
 }
