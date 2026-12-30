@@ -39,7 +39,7 @@ import javax.inject.Inject
 /** One line about what just happened: our own text, or the website's in both languages. */
 data class Said(val good: Boolean, val res: Int = 0, val text: Message = Message())
 /** What moving up costs today, asked from Stripe before the person says yes. Null [sen] when Stripe did not say. */
-data class UpPrice(val plan: String, val sen: Int?)
+data class UpPrice(val plan: String, val yearly: Boolean, val sen: Int?)
 data class ManageState(val busy: Boolean = false, val me: MyAccount? = null, /** The page itself could not be loaded. */ val offline: Boolean = false, val said: Said? = null, val form: PlanAnswer? = null, val up: UpPrice? = null, val receipts: List<Receipt>? = null, /** Changes when a password was saved, so the fields are emptied. */ val saved: Int = 0)
 
 @HiltViewModel
@@ -61,7 +61,7 @@ class ManageViewModel @Inject constructor(private val account: AccountRepository
         is Reply.Ok -> if (b.what != "delete") { say(true, R.string.m_done, r.value); _s.update { it.copy(saved = it.saved + 1) }; read(); account.refresh() } else Unit
         else -> trouble(r)
     } }
-    fun askUp(plan: String) = work { val r = account.plan(PlanRequest("price", plan)); if (r is Reply.Offline) say(false, R.string.m_offline) else _s.update { it.copy(up = UpPrice(plan, (r as? Reply.Ok)?.value?.sen)) } }
+    fun askUp(plan: String, yearly: Boolean) = work { val r = account.plan(PlanRequest("price", plan, every = every(yearly))); if (r is Reply.Offline) say(false, R.string.m_offline) else _s.update { it.copy(up = UpPrice(plan, yearly, (r as? Reply.Ok)?.value?.sen)) } }
     fun closeUp() = _s.update { it.copy(up = null) }
     /** buy, change, cancel, keep or card. Some of them open Stripe's form first. */
     fun plan(b: PlanRequest) = work { when (val r = account.plan(b)) {
@@ -82,6 +82,7 @@ class ManageViewModel @Inject constructor(private val account: AccountRepository
     fun receipts() = work { when (val r = account.plan(PlanRequest("receipts"))) { is Reply.Ok -> _s.update { it.copy(receipts = r.value.receipts) }; else -> trouble(r) } }
 }
 
+private fun every(yearly: Boolean) = if (yearly) "year" else "month"
 private fun rm(sen: Int) = "RM" + String.format(java.util.Locale.ROOT, "%.2f", sen / 100.0)
 @Composable private fun nameOf(plan: String) = if (plan == "pro") "Pro" else if (plan == "plus") "Plus" else stringResource(R.string.acc_free)
 @Composable private fun day(at: String) = date(remember(at) { malaysianDay(at) }, "d MMMM yyyy")
@@ -125,7 +126,8 @@ private fun WhatHappened(s: ManageState) {
 @Composable
 private fun PlanPart(m: Member, p: MyPlan, s: ManageState, vm: ManageViewModel) {
     var buying by remember { mutableStateOf<String?>(null) }; var down by remember { mutableStateOf(false) }; var ending by remember { mutableStateOf(false) }
-    val free = !s.busy; val paid = p.paid != "free"; val name = nameOf(p.paid); val until = p.until?.let { day(it) } ?: stringResource(R.string.m_month_end); val price = { x: String -> p.prices[x].orEmpty() }
+    val free = !s.busy; val paid = p.paid != "free"; val name = nameOf(p.paid); val until = p.until?.let { day(it) } ?: stringResource(R.string.m_month_end); val price: @Composable (String, Boolean) -> String = { x, year -> if (year) stringResource(R.string.m_a_year, p.pricesYear[x].orEmpty()) else stringResource(R.string.m_a_month, p.prices[x].orEmpty()) }
+    var year by rememberSaveable { mutableStateOf(false) }; var back by remember { mutableStateOf(false) }; val years = p.pricesYear.isNotEmpty()
     Heading(stringResource(R.string.m_plan))
     Panel(padding = 16.dp, modifier = Modifier.testTag("manage_plan")) {
         Text(planName(m), style = MaterialTheme.typography.titleLarge)
@@ -135,17 +137,18 @@ private fun PlanPart(m: Member, p: MyPlan, s: ManageState, vm: ManageViewModel) 
         if (paid) Text(when {
             p.late -> stringResource(R.string.m_late, name)
             p.ending -> stringResource(R.string.m_ending, name, until)
-            next != null -> stringResource(R.string.m_next, name, until, nameOf(next), price(next))
-            else -> stringResource(R.string.m_renews, name, price(p.paid), until)
+            next != null -> stringResource(R.string.m_next, name, until, nameOf(next), price(next, p.nextYearly))
+            else -> stringResource(R.string.m_renews, name, price(p.paid, p.yearly), until)
         }, Modifier.padding(top = 8.dp).testTag("plan_state"), style = MaterialTheme.typography.bodyMedium)
         else if (!m.admin && !m.plus) Soft(stringResource(R.string.m_free, p.opinions["free"] ?: 3), Modifier.padding(top = 4.dp))
-        if (!p.open) Soft(stringResource(R.string.m_not_on_sale, price("plus"), price("pro")), Modifier.padding(top = 8.dp).testTag("not_on_sale"))
+        if (!p.open) Soft(stringResource(R.string.m_not_on_sale, price("plus", false), price("pro", false)), Modifier.padding(top = 8.dp).testTag("not_on_sale"))
         if (p.open && p.test) Notice(stringResource(R.string.m_test), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.Science)
         if (paid && !p.live) Notice(stringResource(R.string.m_no_stripe), modifier = Modifier.padding(top = 12.dp), icon = Icons.Rounded.CloudOff)
     }
+    if (p.open && !paid && !m.blocked && years) { Spacer(Modifier.height(12.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.testTag("pay_month")) { Chip(stringResource(R.string.m_monthly), !year) { year = false } }; Box(Modifier.testTag("pay_year")) { Chip(stringResource(R.string.m_yearly), year) { year = true } } } }
     if (p.open && !paid && !m.blocked) listOf("plus" to R.string.m_plus_b, "pro" to R.string.m_pro_b).forEach { (id, text) ->
         Spacer(Modifier.height(12.dp)); Panel(padding = 16.dp) {
-            Text(stringResource(R.string.m_offer, nameOf(id), price(id)), style = MaterialTheme.typography.titleMedium); Soft(stringResource(text, p.opinions[id] ?: 0), Modifier.padding(top = 4.dp, bottom = 12.dp))
+            Text(stringResource(R.string.m_offer, nameOf(id), price(id, year)), style = MaterialTheme.typography.titleMedium); Soft(stringResource(text, p.opinions[id] ?: 0), Modifier.padding(top = 4.dp, bottom = 12.dp))
             BigButton(stringResource(R.string.m_get, nameOf(id)), { buying = id }, Modifier.testTag("buy_$id"), enabled = free)
         }
     }
@@ -157,7 +160,8 @@ private fun PlanPart(m: Member, p: MyPlan, s: ManageState, vm: ManageViewModel) 
         }
         Spacer(Modifier.height(12.dp))
         if (p.ending || p.next != null) BigButton(stringResource(R.string.m_keep, name), { vm.plan(PlanRequest("keep")) }, Modifier.testTag("keep"), enabled = free)
-        else if (!p.late && !m.blocked) QuietButton(stringResource(if (p.paid == "plus") R.string.m_up else R.string.m_down), { if (p.paid == "plus") vm.askUp("pro") else down = true }, Modifier.fillMaxWidth().testTag("switch"), Icons.Rounded.SwapVert, enabled = free)
+        else if (!p.late && !m.blocked) QuietButton(stringResource(if (p.paid == "plus") R.string.m_up else R.string.m_down), { if (p.paid == "plus") vm.askUp("pro", p.yearly) else down = true }, Modifier.fillMaxWidth().testTag("switch"), Icons.Rounded.SwapVert, enabled = free)
+        if (years && !p.ending && p.next == null && !p.late && !m.blocked) { Spacer(Modifier.height(10.dp)); QuietButton(stringResource(if (p.yearly) R.string.m_to_month else R.string.m_to_year), { if (p.yearly) back = true else vm.askUp(p.paid, true) }, Modifier.fillMaxWidth().testTag("switch_year"), Icons.Rounded.CalendarMonth, enabled = free) }
         if (!p.ending) { Spacer(Modifier.height(10.dp)); QuietButton(stringResource(R.string.m_cancel), { ending = true }, Modifier.fillMaxWidth().testTag("cancel_plan"), Icons.Rounded.EventBusy, enabled = free) }
     }
     if (p.receipts) {
@@ -169,9 +173,11 @@ private fun PlanPart(m: Member, p: MyPlan, s: ManageState, vm: ManageViewModel) 
                 Soft(stringResource(R.string.m_receipts_c), Modifier.padding(top = 10.dp)) }
         }
     }
-    buying?.let { x -> Confirm(stringResource(R.string.m_get, nameOf(x)), stringResource(R.string.m_buy_c, nameOf(x), price(x)), stringResource(R.string.m_go_pay), { vm.plan(PlanRequest("buy", x)) }, { buying = null }, danger = false) }
-    s.up?.let { u -> Confirm(stringResource(R.string.m_up), if (u.sen != null) stringResource(R.string.m_up_c, rm(u.sen), price(u.plan)) else stringResource(R.string.m_up_c2, price(u.plan)), stringResource(R.string.m_up_yes), { vm.plan(PlanRequest("change", u.plan)) }, { vm.closeUp() }, danger = false) }
-    if (down) Confirm(stringResource(R.string.m_down), stringResource(R.string.m_down_c, until, price("plus")), stringResource(R.string.m_down), { vm.plan(PlanRequest("change", "plus")) }, { down = false }, danger = false)
+    buying?.let { x -> Confirm(stringResource(R.string.m_get, nameOf(x)), stringResource(if (year) R.string.m_buy_c_year else R.string.m_buy_c, nameOf(x), price(x, year)), stringResource(R.string.m_go_pay), { vm.plan(PlanRequest("buy", x, every = every(year))) }, { buying = null }, danger = false) }
+    s.up?.let { u -> val longer = u.plan == p.paid   // the same plan, paid by the year from now on
+        Confirm(stringResource(if (longer) R.string.m_to_year else R.string.m_up), if (u.sen != null) stringResource(if (longer) R.string.m_year_c else R.string.m_up_c, rm(u.sen), price(u.plan, u.yearly), nameOf(u.plan)) else stringResource(if (longer) R.string.m_year_c2 else R.string.m_up_c2, price(u.plan, u.yearly), nameOf(u.plan)), stringResource(if (longer) R.string.m_year_yes else R.string.m_up_yes), { vm.plan(PlanRequest("change", u.plan, every = every(u.yearly))) }, { vm.closeUp() }, danger = false) }
+    if (down) Confirm(stringResource(R.string.m_down), stringResource(R.string.m_down_c, until, price("plus", p.yearly)), stringResource(R.string.m_down), { vm.plan(PlanRequest("change", "plus", every = every(p.yearly))) }, { down = false }, danger = false)
+    if (back) Confirm(stringResource(R.string.m_to_month), stringResource(R.string.m_month_c, name, until, price(p.paid, false)), stringResource(R.string.m_to_month), { vm.plan(PlanRequest("change", p.paid, every = every(false))) }, { back = false }, danger = false)
     if (ending) Confirm(stringResource(R.string.m_cancel_t, name), stringResource(R.string.m_cancel_c, name, until), stringResource(R.string.m_cancel), { vm.plan(PlanRequest("cancel")) }, { ending = false })
 }
 

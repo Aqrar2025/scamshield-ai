@@ -4,19 +4,19 @@
     <string name="m_plan">Your plan</string>
     <string name="m_admin">Everything in Pro, with no monthly limit and nothing to pay.</string>
     <string name="m_free">%1$d second opinions a month. Checking on this phone is unlimited.</string>
-    <string name="m_renews">You pay for %1$s, %2$s a month. It renews on %3$s.</string>
+    <string name="m_renews">You pay for %1$s, %2$s. It renews on %3$s.</string>
     <string name="m_ending">You have cancelled. %1$s stays on until %2$s, and you will not be charged again.</string>
-    <string name="m_next">%1$s stays on until %2$s. Then you move to %3$s for %4$s a month.</string>
+    <string name="m_next">%1$s stays on until %2$s. Then you move to %3$s for %4$s.</string>
     <string name="m_late">Your last payment did not go through. Change your card below to keep %1$s.</string>
-    <string name="m_month_end">the end of the paid month</string>
-    <string name="m_not_on_sale">Plus (%1$s a month) and Pro (%2$s a month) are not on sale yet.</string>
+    <string name="m_month_end">the end of the time that is paid for</string>
+    <string name="m_not_on_sale">Plus (%1$s) and Pro (%2$s) are not on sale yet.</string>
     <string name="m_test">Test mode. No real money moves. Use the card 4242 4242 4242 4242, any future date and any three digits.</string>
     <string name="m_no_stripe">Stripe did not answer, so your plan cannot be changed right now. Try again in a while.</string>
-    <string name="m_offer">%1$s, %2$s a month</string>
+    <string name="m_offer">%1$s, %2$s</string>
     <string name="m_plus_b">%1$d second opinions a month, detailed scam analysis and your check history.</string>
     <string name="m_pro_b">%1$d second opinions a month, first priority, monthly reports and everything in Plus.</string>
     <string name="m_get">Get %1$s</string>
-    <string name="m_buy_c">%1$s costs %2$s a month. It renews every month until you cancel, which you can do on this page at any time. Stripe takes your card on the next screen. ScamShield never sees its number. The website\'s terms apply.</string>
+    <string name="m_buy_c">%1$s costs %2$s. It renews every month until you cancel, which you can do on this page at any time. Stripe takes your card on the next screen. ScamShield never sees its number. The website\'s terms apply.</string>
     <string name="m_go_pay">Go to payment</string>
     <string name="m_card">Your card</string>
     <string name="m_card_is">%1$s ending in %2$s</string>
@@ -25,10 +25,10 @@
     <string name="m_change">Change</string>
     <string name="m_up">Move up to Pro</string>
     <string name="m_down">Move down to Plus</string>
-    <string name="m_up_c">You pay %1$s now, for the rest of this month. After that Pro is %2$s a month. Your saved card is charged.</string>
-    <string name="m_up_c2">You pay the difference for the rest of this month now. After that Pro is %1$s a month. Your saved card is charged.</string>
+    <string name="m_up_c">You pay %1$s now, for the rest of the time you have paid for. After that Pro is %2$s. Your saved card is charged.</string>
+    <string name="m_up_c2">You pay the difference for the rest of the time you have paid for now. After that Pro is %1$s. Your saved card is charged.</string>
     <string name="m_up_yes">Pay and move up</string>
-    <string name="m_down_c">You keep Pro until %1$s, because it is paid for. Then Plus starts for %2$s a month.</string>
+    <string name="m_down_c">You keep Pro until %1$s, because it is paid for. Then Plus starts for %2$s.</string>
     <string name="m_cancel">Cancel the plan</string>
     <string name="m_cancel_t">Cancel %1$s?</string>
     <string name="m_cancel_c">%1$s stays on until %2$s and you will not be charged again. You can change your mind until then.</string>
@@ -74,4 +74,15 @@
     <plurals name="m_end_others"><item quantity="one">Sign out the other phone</item><item quantity="other">Sign out the other %1$d phones</item></plurals>
     <string name="m_device_b">Private and works offline. Link checks read the address only.</string>
     <string name="m_server_b">Adds user reports, how old a website is, and scam.ai when it is switched on. Needs internet. Nothing to set up.</string>
+    <string name="m_a_month">%1$s a month</string>
+    <string name="m_a_year">%1$s a year</string>
+    <string name="m_monthly">Monthly</string>
+    <string name="m_yearly">Yearly, two months free</string>
+    <string name="m_buy_c_year">%1$s costs %2$s. It renews every year until you cancel, which you can do on this page at any time. Stripe takes your card on the next screen. ScamShield never sees its number. The website\'s terms apply.</string>
+    <string name="m_to_year">Pay by the year instead</string>
+    <string name="m_to_month">Pay by the month instead</string>
+    <string name="m_year_c">You pay %1$s now. What is left of this month is already taken off. A new year of %3$s starts today and costs %2$s from then on. Your saved card is charged.</string>
+    <string name="m_year_c2">A new year of %2$s starts today, for %1$s. What is left of this month is taken off. Your saved card is charged now.</string>
+    <string name="m_year_yes">Pay and switch</string>
+    <string name="m_month_c">%1$s stays on until %2$s, because it is paid for. Then you pay %3$s.</string>
 </resources>
