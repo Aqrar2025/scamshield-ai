@@ -35,7 +35,8 @@ class Online @Inject constructor(@ApplicationContext ctx: Context) {
     val now: Flow<Boolean> = callbackFlow {
         val c = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { trySend(true) }
-            override fun onLost(network: Network) { trySend(check()) }
+            // Asking Android here can still name the lost network. Another one would have been announced with onAvailable instead.
+            override fun onLost(network: Network) { trySend(false) }
         }
         trySend(check()); cm.registerDefaultNetworkCallback(c); awaitClose { cm.unregisterNetworkCallback(c) }
     }.distinctUntilChanged()
