@@ -38,11 +38,11 @@ fun StrongPart(online: Boolean, vm: StrongViewModel = hiltViewModel()) {
     Heading(stringResource(R.string.st_title)); Panel(Modifier.testTag("strong"), padding = 14.dp) {
         Soft(stringResource(R.string.st_what))
         when (s.phase) {
-            StrongState.Phase.READY -> { Done(stringResource(R.string.st_ready), Modifier.testTag("strong_ready")); TextButton(vm::remove, Modifier.testTag("strong_remove")) { Text(stringResource(R.string.st_remove, MB)) } }
+            StrongState.Phase.READY -> { Done(stringResource(R.string.st_ready), Modifier.testTag("strong_ready")); TextButton(vm::remove, Modifier.testTag("strong_remove")) { Text(stringResource(R.string.st_remove, MB), color = shield.cyan) } }
             StrongState.Phase.WAITING, StrongState.Phase.LOADING, StrongState.Phase.CHECKING -> {
                 LinearProgressIndicator({ s.part.coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp).testTag("strong_progress"), color = shield.cyan)
                 Soft(stringResource(when (s.phase) { StrongState.Phase.WAITING -> R.string.st_waiting; StrongState.Phase.CHECKING -> R.string.st_checking; else -> R.string.st_loading }, (s.part * MB).toInt().toLong(), MB))
-                TextButton(vm::remove) { Text(stringResource(R.string.st_cancel)) }
+                TextButton(vm::remove) { Text(stringResource(R.string.st_cancel), color = shield.cyan) }
             }
             else -> if (!s.fits) Notice(stringResource(R.string.st_small), modifier = Modifier.padding(top = 14.dp).testTag("strong_small"), icon = Icons.Rounded.Memory) else {
                 if (s.phase == StrongState.Phase.FAILED) Notice(stringResource(R.string.st_failed), modifier = Modifier.padding(top = 14.dp), icon = Icons.Rounded.CloudOff)
