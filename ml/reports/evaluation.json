@@ -1,11 +1,11 @@
 {
- "model_version": "lr-ngram-2.2.0",
+ "model_version": "lr-ngram-2.3.0",
  "fusion": {
-  "intercept": -1.6158,
-  "language": 1.07211,
-  "rules": 2.23033,
-  "link": 2.6391,
-  "has_link": 1.14159
+  "intercept": -1.67184,
+  "language": 0.68311,
+  "rules": 2.49199,
+  "link": 2.47802,
+  "has_link": 1.74291
  },
  "rules_threshold": 0.2,
  "test": {
@@ -13,14 +13,14 @@
    "all": {
     "n": 1527,
     "scam": 388,
-    "precision": 0.9565,
+    "precision": 0.949,
     "recall": 0.6237,
-    "f1": 0.7551,
-    "fpr": 0.0097,
+    "f1": 0.7527,
+    "fpr": 0.0114,
     "fnr": 0.3763,
-    "fp": 11,
+    "fp": 13,
     "fn": 146,
-    "roc_auc": 0.8095
+    "roc_auc": 0.809
    },
    "authored_malaysian_en": {
     "n": 248,
@@ -49,186 +49,186 @@
    "uci_sms_en": {
     "n": 1007,
     "scam": 113,
-    "precision": 0.7143,
+    "precision": 0.625,
     "recall": 0.0885,
-    "f1": 0.1575,
-    "fpr": 0.0045,
+    "f1": 0.155,
+    "fpr": 0.0067,
     "fnr": 0.9115,
-    "fp": 4,
+    "fp": 6,
     "fn": 103,
-    "roc_auc": 0.5421
+    "roc_auc": 0.5409
    }
   },
   "language_model_only": {
    "all": {
     "n": 1527,
     "scam": 388,
-    "precision": 0.8663,
-    "recall": 0.9356,
-    "f1": 0.8996,
-    "fpr": 0.0492,
-    "fnr": 0.0644,
-    "fp": 56,
-    "fn": 25,
-    "roc_auc": 0.9874
+    "precision": 0.8548,
+    "recall": 0.9253,
+    "f1": 0.8886,
+    "fpr": 0.0536,
+    "fnr": 0.0747,
+    "fp": 61,
+    "fn": 29,
+    "roc_auc": 0.9863
    },
    "authored_malaysian_en": {
     "n": 248,
     "scam": 129,
-    "precision": 0.8613,
-    "recall": 0.9147,
-    "f1": 0.8872,
-    "fpr": 0.1597,
-    "fnr": 0.0853,
-    "fp": 19,
-    "fn": 11,
-    "roc_auc": 0.9734
+    "precision": 0.8712,
+    "recall": 0.8915,
+    "f1": 0.8812,
+    "fpr": 0.1429,
+    "fnr": 0.1085,
+    "fp": 17,
+    "fn": 14,
+    "roc_auc": 0.962
    },
    "authored_malaysian_ms": {
     "n": 272,
     "scam": 146,
-    "precision": 0.872,
-    "recall": 0.9795,
-    "f1": 0.9226,
-    "fpr": 0.1667,
-    "fnr": 0.0205,
-    "fp": 21,
-    "fn": 3,
-    "roc_auc": 0.9866
+    "precision": 0.8554,
+    "recall": 0.9726,
+    "f1": 0.9103,
+    "fpr": 0.1905,
+    "fnr": 0.0274,
+    "fp": 24,
+    "fn": 4,
+    "roc_auc": 0.986
    },
    "uci_sms_en": {
     "n": 1007,
     "scam": 113,
-    "precision": 0.8644,
+    "precision": 0.8361,
     "recall": 0.9027,
-    "f1": 0.8831,
-    "fpr": 0.0179,
+    "f1": 0.8681,
+    "fpr": 0.0224,
     "fnr": 0.0973,
-    "fp": 16,
+    "fp": 20,
     "fn": 11,
-    "roc_auc": 0.9821
+    "roc_auc": 0.982
    }
   },
   "fusion_logistic (shipped)": {
    "all": {
     "n": 1527,
     "scam": 388,
-    "precision": 0.969,
-    "recall": 0.8866,
-    "f1": 0.926,
-    "fpr": 0.0097,
-    "fnr": 0.1134,
-    "fp": 11,
-    "fn": 44,
-    "roc_auc": 0.9907
+    "precision": 0.9617,
+    "recall": 0.9072,
+    "f1": 0.9337,
+    "fpr": 0.0123,
+    "fnr": 0.0928,
+    "fp": 14,
+    "fn": 36,
+    "roc_auc": 0.991
    },
    "authored_malaysian_en": {
     "n": 248,
     "scam": 129,
-    "precision": 0.9922,
-    "recall": 0.9922,
-    "f1": 0.9922,
-    "fpr": 0.0084,
-    "fnr": 0.0078,
-    "fp": 1,
-    "fn": 1,
-    "roc_auc": 0.9977
+    "precision": 0.9542,
+    "recall": 0.969,
+    "f1": 0.9615,
+    "fpr": 0.0504,
+    "fnr": 0.031,
+    "fp": 6,
+    "fn": 4,
+    "roc_auc": 0.9948
    },
    "authored_malaysian_ms": {
     "n": 272,
     "scam": 146,
-    "precision": 0.9724,
-    "recall": 0.9658,
-    "f1": 0.9691,
+    "precision": 0.9728,
+    "recall": 0.9795,
+    "f1": 0.9761,
     "fpr": 0.0317,
-    "fnr": 0.0342,
+    "fnr": 0.0205,
     "fp": 4,
-    "fn": 5,
-    "roc_auc": 0.996
+    "fn": 3,
+    "roc_auc": 0.9976
    },
    "uci_sms_en": {
     "n": 1007,
     "scam": 113,
-    "precision": 0.9259,
-    "recall": 0.6637,
-    "f1": 0.7732,
-    "fpr": 0.0067,
-    "fnr": 0.3363,
-    "fp": 6,
-    "fn": 38,
-    "roc_auc": 0.9815
+    "precision": 0.9545,
+    "recall": 0.7434,
+    "f1": 0.8358,
+    "fpr": 0.0045,
+    "fnr": 0.2566,
+    "fp": 4,
+    "fn": 29,
+    "roc_auc": 0.9811
    }
   },
   "fusion_lightgbm": {
    "all": {
     "n": 1527,
     "scam": 388,
-    "precision": 0.9448,
-    "recall": 0.8814,
-    "f1": 0.912,
-    "fpr": 0.0176,
-    "fnr": 0.1186,
-    "fp": 20,
-    "fn": 46,
-    "roc_auc": 0.9864
+    "precision": 0.9538,
+    "recall": 0.9046,
+    "f1": 0.9286,
+    "fpr": 0.0149,
+    "fnr": 0.0954,
+    "fp": 17,
+    "fn": 37,
+    "roc_auc": 0.9865
    },
    "authored_malaysian_en": {
     "n": 248,
     "scam": 129,
-    "precision": 0.9478,
-    "recall": 0.9845,
-    "f1": 0.9658,
-    "fpr": 0.0588,
-    "fnr": 0.0155,
-    "fp": 7,
-    "fn": 2,
-    "roc_auc": 0.9927
+    "precision": 0.9398,
+    "recall": 0.969,
+    "f1": 0.9542,
+    "fpr": 0.0672,
+    "fnr": 0.031,
+    "fp": 8,
+    "fn": 4,
+    "roc_auc": 0.9942
    },
    "authored_malaysian_ms": {
     "n": 272,
     "scam": 146,
-    "precision": 0.9592,
-    "recall": 0.9658,
-    "f1": 0.9625,
-    "fpr": 0.0476,
-    "fnr": 0.0342,
-    "fp": 6,
-    "fn": 5,
-    "roc_auc": 0.99
+    "precision": 0.9662,
+    "recall": 0.9795,
+    "f1": 0.9728,
+    "fpr": 0.0397,
+    "fnr": 0.0205,
+    "fp": 5,
+    "fn": 3,
+    "roc_auc": 0.9869
    },
    "uci_sms_en": {
     "n": 1007,
     "scam": 113,
-    "precision": 0.9136,
-    "recall": 0.6549,
-    "f1": 0.7629,
-    "fpr": 0.0078,
-    "fnr": 0.3451,
-    "fp": 7,
-    "fn": 39,
-    "roc_auc": 0.9737
+    "precision": 0.954,
+    "recall": 0.7345,
+    "f1": 0.83,
+    "fpr": 0.0045,
+    "fnr": 0.2655,
+    "fp": 4,
+    "fn": 30,
+    "roc_auc": 0.9713
    }
   }
  },
  "bands": {
   "0-24": {
-   "messages": 1121,
-   "observed_scam_rate": 0.0196
+   "messages": 1112,
+   "observed_scam_rate": 0.0144
   },
   "25-49": {
-   "messages": 50,
-   "observed_scam_rate": 0.44
+   "messages": 49,
+   "observed_scam_rate": 0.4082
   },
   "50-74": {
-   "messages": 52,
-   "observed_scam_rate": 0.8462
+   "messages": 43,
+   "observed_scam_rate": 0.7907
   },
   "75-100": {
-   "messages": 304,
-   "observed_scam_rate": 0.9868
+   "messages": 323,
+   "observed_scam_rate": 0.9845
   }
  },
- "brier": 0.0285,
+ "brier": 0.0264,
  "challenge_dev": {
   "rules_only": {
    "all": {
@@ -272,38 +272,38 @@
    "all": {
     "n": 60,
     "scam": 30,
-    "precision": 0.9333,
+    "precision": 0.8485,
     "recall": 0.9333,
-    "f1": 0.9333,
-    "fpr": 0.0667,
+    "f1": 0.8889,
+    "fpr": 0.1667,
     "fnr": 0.0667,
-    "fp": 2,
+    "fp": 5,
     "fn": 2,
-    "roc_auc": 0.9867
+    "roc_auc": 0.9856
    },
    "en": {
     "n": 30,
     "scam": 15,
-    "precision": 0.9286,
-    "recall": 0.8667,
-    "f1": 0.8966,
-    "fpr": 0.0667,
-    "fnr": 0.1333,
-    "fp": 1,
-    "fn": 2,
-    "roc_auc": 0.9822
+    "precision": 0.875,
+    "recall": 0.9333,
+    "f1": 0.9032,
+    "fpr": 0.1333,
+    "fnr": 0.0667,
+    "fp": 2,
+    "fn": 1,
+    "roc_auc": 0.9867
    },
    "ms": {
     "n": 30,
     "scam": 15,
-    "precision": 0.9375,
-    "recall": 1.0,
-    "f1": 0.9677,
-    "fpr": 0.0667,
-    "fnr": 0.0,
-    "fp": 1,
-    "fn": 0,
-    "roc_auc": 0.9956
+    "precision": 0.8235,
+    "recall": 0.9333,
+    "f1": 0.875,
+    "fpr": 0.2,
+    "fnr": 0.0667,
+    "fp": 3,
+    "fn": 1,
+    "roc_auc": 0.9867
    }
   },
   "fusion_logistic (shipped)": {
@@ -311,13 +311,13 @@
     "n": 60,
     "scam": 30,
     "precision": 1.0,
-    "recall": 0.9333,
-    "f1": 0.9655,
+    "recall": 0.9667,
+    "f1": 0.9831,
     "fpr": 0.0,
-    "fnr": 0.0667,
+    "fnr": 0.0333,
     "fp": 0,
-    "fn": 2,
-    "roc_auc": 0.99
+    "fn": 1,
+    "roc_auc": 1.0
    },
    "en": {
     "n": 30,
@@ -329,85 +329,73 @@
     "fnr": 0.0667,
     "fp": 0,
     "fn": 1,
-    "roc_auc": 0.9867
+    "roc_auc": 1.0
    },
    "ms": {
     "n": 30,
     "scam": 15,
     "precision": 1.0,
-    "recall": 0.9333,
-    "f1": 0.9655,
+    "recall": 1.0,
+    "f1": 1.0,
     "fpr": 0.0,
-    "fnr": 0.0667,
+    "fnr": 0.0,
     "fp": 0,
-    "fn": 1,
-    "roc_auc": 0.9956
+    "fn": 0,
+    "roc_auc": 1.0
    }
   },
   "fusion_lightgbm": {
    "all": {
     "n": 60,
     "scam": 30,
-    "precision": 0.9643,
-    "recall": 0.9,
-    "f1": 0.931,
-    "fpr": 0.0333,
-    "fnr": 0.1,
-    "fp": 1,
-    "fn": 3,
-    "roc_auc": 0.9939
-   },
-   "en": {
-    "n": 30,
-    "scam": 15,
-    "precision": 0.9286,
-    "recall": 0.8667,
-    "f1": 0.8966,
-    "fpr": 0.0667,
-    "fnr": 0.1333,
-    "fp": 1,
-    "fn": 2,
-    "roc_auc": 0.9911
-   },
-   "ms": {
-    "n": 30,
-    "scam": 15,
     "precision": 1.0,
     "recall": 0.9333,
     "f1": 0.9655,
     "fpr": 0.0,
     "fnr": 0.0667,
     "fp": 0,
-    "fn": 1,
-    "roc_auc": 0.9978
+    "fn": 2,
+    "roc_auc": 0.9906
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.8667,
+    "f1": 0.9286,
+    "fpr": 0.0,
+    "fnr": 0.1333,
+    "fp": 0,
+    "fn": 2,
+    "roc_auc": 0.9889
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "fpr": 0.0,
+    "fnr": 0.0,
+    "fp": 0,
+    "fn": 0,
+    "roc_auc": 1.0
    }
   },
   "shipped_at_caution_25": {
    "all": {
     "n": 60,
     "scam": 30,
-    "precision": 0.9667,
-    "recall": 0.9667,
-    "f1": 0.9667,
-    "fpr": 0.0333,
-    "fnr": 0.0333,
-    "fp": 1,
-    "fn": 1,
-    "roc_auc": 0.99
+    "precision": 0.9091,
+    "recall": 1.0,
+    "f1": 0.9524,
+    "fpr": 0.1,
+    "fnr": 0.0,
+    "fp": 3,
+    "fn": 0,
+    "roc_auc": 1.0
    },
    "en": {
-    "n": 30,
-    "scam": 15,
-    "precision": 1.0,
-    "recall": 0.9333,
-    "f1": 0.9655,
-    "fpr": 0.0,
-    "fnr": 0.0667,
-    "fp": 0,
-    "fn": 1,
-    "roc_auc": 0.9867
-   },
-   "ms": {
     "n": 30,
     "scam": 15,
     "precision": 0.9375,
@@ -417,7 +405,19 @@
     "fnr": 0.0,
     "fp": 1,
     "fn": 0,
-    "roc_auc": 0.9956
+    "roc_auc": 1.0
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8824,
+    "recall": 1.0,
+    "f1": 0.9375,
+    "fpr": 0.1333,
+    "fnr": 0.0,
+    "fp": 2,
+    "fn": 0,
+    "roc_auc": 1.0
    }
   }
  },
@@ -425,12 +425,7 @@
   {
    "text": "hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it",
    "label": 1,
-   "score": 10
-  },
-  {
-   "text": "Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni",
-   "label": 1,
-   "score": 25
+   "score": 45
   }
  ],
  "challenge_frozen": {
@@ -476,140 +471,64 @@
    "all": {
     "n": 48,
     "scam": 24,
-    "precision": 0.8,
-    "recall": 0.8333,
-    "f1": 0.8163,
-    "fpr": 0.2083,
-    "fnr": 0.1667,
-    "fp": 5,
-    "fn": 4,
-    "roc_auc": 0.9062
+    "precision": 0.7857,
+    "recall": 0.9167,
+    "f1": 0.8462,
+    "fpr": 0.25,
+    "fnr": 0.0833,
+    "fp": 6,
+    "fn": 2,
+    "roc_auc": 0.9201
    },
    "en": {
     "n": 24,
     "scam": 12,
-    "precision": 0.7692,
-    "recall": 0.8333,
-    "f1": 0.8,
+    "precision": 0.7857,
+    "recall": 0.9167,
+    "f1": 0.8462,
     "fpr": 0.25,
-    "fnr": 0.1667,
+    "fnr": 0.0833,
     "fp": 3,
-    "fn": 2,
-    "roc_auc": 0.9097
+    "fn": 1,
+    "roc_auc": 0.9444
    },
    "ms": {
     "n": 24,
     "scam": 12,
-    "precision": 0.8333,
-    "recall": 0.8333,
-    "f1": 0.8333,
-    "fpr": 0.1667,
-    "fnr": 0.1667,
-    "fp": 2,
-    "fn": 2,
-    "roc_auc": 0.9028
+    "precision": 0.7857,
+    "recall": 0.9167,
+    "f1": 0.8462,
+    "fpr": 0.25,
+    "fnr": 0.0833,
+    "fp": 3,
+    "fn": 1,
+    "roc_auc": 0.9167
    }
   },
   "fusion_logistic (shipped)": {
    "all": {
     "n": 48,
     "scam": 24,
-    "precision": 0.9444,
-    "recall": 0.7083,
-    "f1": 0.8095,
-    "fpr": 0.0417,
-    "fnr": 0.2917,
-    "fp": 1,
-    "fn": 7,
-    "roc_auc": 0.9253
-   },
-   "en": {
-    "n": 24,
-    "scam": 12,
-    "precision": 1.0,
-    "recall": 0.6667,
-    "f1": 0.8,
-    "fpr": 0.0,
-    "fnr": 0.3333,
-    "fp": 0,
-    "fn": 4,
-    "roc_auc": 0.9306
-   },
-   "ms": {
-    "n": 24,
-    "scam": 12,
-    "precision": 0.9,
-    "recall": 0.75,
-    "f1": 0.8182,
-    "fpr": 0.0833,
-    "fnr": 0.25,
-    "fp": 1,
-    "fn": 3,
-    "roc_auc": 0.9167
-   }
-  },
-  "fusion_lightgbm": {
-   "all": {
-    "n": 48,
-    "scam": 24,
-    "precision": 0.9412,
-    "recall": 0.6667,
-    "f1": 0.7805,
-    "fpr": 0.0417,
-    "fnr": 0.3333,
-    "fp": 1,
-    "fn": 8,
-    "roc_auc": 0.8845
-   },
-   "en": {
-    "n": 24,
-    "scam": 12,
-    "precision": 1.0,
-    "recall": 0.5833,
-    "f1": 0.7368,
-    "fpr": 0.0,
-    "fnr": 0.4167,
-    "fp": 0,
-    "fn": 5,
-    "roc_auc": 0.8715
-   },
-   "ms": {
-    "n": 24,
-    "scam": 12,
-    "precision": 0.9,
-    "recall": 0.75,
-    "f1": 0.8182,
-    "fpr": 0.0833,
-    "fnr": 0.25,
-    "fp": 1,
-    "fn": 3,
-    "roc_auc": 0.8889
-   }
-  },
-  "shipped_at_caution_25": {
-   "all": {
-    "n": 48,
-    "scam": 24,
-    "precision": 0.8636,
+    "precision": 0.9048,
     "recall": 0.7917,
-    "f1": 0.8261,
-    "fpr": 0.125,
+    "f1": 0.8444,
+    "fpr": 0.0833,
     "fnr": 0.2083,
-    "fp": 3,
+    "fp": 2,
     "fn": 5,
-    "roc_auc": 0.9253
+    "roc_auc": 0.9323
    },
    "en": {
     "n": 24,
     "scam": 12,
-    "precision": 0.9,
+    "precision": 1.0,
     "recall": 0.75,
-    "f1": 0.8182,
-    "fpr": 0.0833,
+    "f1": 0.8571,
+    "fpr": 0.0,
     "fnr": 0.25,
-    "fp": 1,
+    "fp": 0,
     "fn": 3,
-    "roc_auc": 0.9306
+    "roc_auc": 0.9444
    },
    "ms": {
     "n": 24,
@@ -621,7 +540,83 @@
     "fnr": 0.1667,
     "fp": 2,
     "fn": 2,
-    "roc_auc": 0.9167
+    "roc_auc": 0.9236
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.9,
+    "recall": 0.75,
+    "f1": 0.8182,
+    "fpr": 0.0833,
+    "fnr": 0.25,
+    "fp": 2,
+    "fn": 6,
+    "roc_auc": 0.888
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.6667,
+    "f1": 0.8,
+    "fpr": 0.0,
+    "fnr": 0.3333,
+    "fp": 0,
+    "fn": 4,
+    "roc_auc": 0.9062
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.8819
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 4,
+    "fn": 4,
+    "roc_auc": 0.9323
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9444
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9236
    }
   }
  },
@@ -629,17 +624,12 @@
   {
    "text": "Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.",
    "label": 1,
-   "score": 9
+   "score": 16
   },
   {
    "text": "Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.",
    "label": 1,
-   "score": 25
-  },
-  {
-   "text": "Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.",
-   "label": 1,
-   "score": 38
+   "score": 32
   },
   {
    "text": "Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.",
@@ -649,22 +639,22 @@
   {
    "text": "Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.",
    "label": 1,
-   "score": 15
-  },
-  {
-   "text": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
-   "label": 1,
-   "score": 49
+   "score": 23
   },
   {
    "text": "Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.",
    "label": 1,
-   "score": 4
+   "score": 3
+  },
+  {
+   "text": "Invois 2231 untuk pembersihan November dilampirkan, akaun sama seperti biasa. Tempoh bayaran 30 hari.",
+   "label": 0,
+   "score": 66
   },
   {
    "text": "Tolong topup prepaid mak RM10, nanti balik mak bagi duit, nombor sama.",
    "label": 0,
-   "score": 73
+   "score": 82
   }
  ],
  "challenge_frozen_v2": {
@@ -710,36 +700,36 @@
    "all": {
     "n": 64,
     "scam": 32,
-    "precision": 0.9091,
-    "recall": 0.9375,
-    "f1": 0.9231,
-    "fpr": 0.0938,
-    "fnr": 0.0625,
-    "fp": 3,
-    "fn": 2,
+    "precision": 0.9355,
+    "recall": 0.9062,
+    "f1": 0.9206,
+    "fpr": 0.0625,
+    "fnr": 0.0938,
+    "fp": 2,
+    "fn": 3,
     "roc_auc": 0.9766
    },
    "en": {
     "n": 34,
     "scam": 18,
-    "precision": 0.9412,
-    "recall": 0.8889,
-    "f1": 0.9143,
-    "fpr": 0.0625,
-    "fnr": 0.1111,
-    "fp": 1,
-    "fn": 2,
-    "roc_auc": 0.9688
+    "precision": 0.8824,
+    "recall": 0.8333,
+    "f1": 0.8571,
+    "fpr": 0.125,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 3,
+    "roc_auc": 0.9479
    },
    "ms": {
     "n": 30,
     "scam": 14,
-    "precision": 0.875,
+    "precision": 1.0,
     "recall": 1.0,
-    "f1": 0.9333,
-    "fpr": 0.125,
+    "f1": 1.0,
+    "fpr": 0.0,
     "fnr": 0.0,
-    "fp": 2,
+    "fp": 0,
     "fn": 0,
     "roc_auc": 1.0
    }
@@ -748,26 +738,26 @@
    "all": {
     "n": 64,
     "scam": 32,
-    "precision": 0.9655,
-    "recall": 0.875,
-    "f1": 0.918,
+    "precision": 0.9643,
+    "recall": 0.8438,
+    "f1": 0.9,
     "fpr": 0.0312,
-    "fnr": 0.125,
+    "fnr": 0.1562,
     "fp": 1,
-    "fn": 4,
+    "fn": 5,
     "roc_auc": 0.9902
    },
    "en": {
     "n": 34,
     "scam": 18,
-    "precision": 0.9333,
-    "recall": 0.7778,
-    "f1": 0.8485,
+    "precision": 0.9286,
+    "recall": 0.7222,
+    "f1": 0.8125,
     "fpr": 0.0625,
-    "fnr": 0.2222,
+    "fnr": 0.2778,
     "fp": 1,
-    "fn": 4,
-    "roc_auc": 0.9861
+    "fn": 5,
+    "roc_auc": 0.9757
    },
    "ms": {
     "n": 30,
@@ -786,36 +776,36 @@
    "all": {
     "n": 64,
     "scam": 32,
-    "precision": 0.9333,
-    "recall": 0.875,
-    "f1": 0.9032,
-    "fpr": 0.0625,
-    "fnr": 0.125,
-    "fp": 2,
-    "fn": 4,
-    "roc_auc": 0.9688
+    "precision": 0.9643,
+    "recall": 0.8438,
+    "f1": 0.9,
+    "fpr": 0.0312,
+    "fnr": 0.1562,
+    "fp": 1,
+    "fn": 5,
+    "roc_auc": 0.9839
    },
    "en": {
     "n": 34,
     "scam": 18,
-    "precision": 0.9333,
-    "recall": 0.7778,
-    "f1": 0.8485,
+    "precision": 0.9286,
+    "recall": 0.7222,
+    "f1": 0.8125,
     "fpr": 0.0625,
-    "fnr": 0.2222,
+    "fnr": 0.2778,
     "fp": 1,
-    "fn": 4,
-    "roc_auc": 0.9358
+    "fn": 5,
+    "roc_auc": 0.9601
    },
    "ms": {
     "n": 30,
     "scam": 14,
-    "precision": 0.9333,
+    "precision": 1.0,
     "recall": 1.0,
-    "f1": 0.9655,
-    "fpr": 0.0625,
+    "f1": 1.0,
+    "fpr": 0.0,
     "fnr": 0.0,
-    "fp": 1,
+    "fp": 0,
     "fn": 0,
     "roc_auc": 1.0
    }
@@ -824,12 +814,12 @@
    "all": {
     "n": 64,
     "scam": 32,
-    "precision": 0.9091,
+    "precision": 0.9677,
     "recall": 0.9375,
-    "f1": 0.9231,
-    "fpr": 0.0938,
+    "f1": 0.9524,
+    "fpr": 0.0312,
     "fnr": 0.0625,
-    "fp": 3,
+    "fp": 1,
     "fn": 2,
     "roc_auc": 0.9902
    },
@@ -843,17 +833,17 @@
     "fnr": 0.1111,
     "fp": 1,
     "fn": 2,
-    "roc_auc": 0.9861
+    "roc_auc": 0.9757
    },
    "ms": {
     "n": 30,
     "scam": 14,
-    "precision": 0.875,
+    "precision": 1.0,
     "recall": 1.0,
-    "f1": 0.9333,
-    "fpr": 0.125,
+    "f1": 1.0,
+    "fpr": 0.0,
     "fnr": 0.0,
-    "fp": 2,
+    "fp": 0,
     "fn": 0,
     "roc_auc": 1.0
    }
@@ -861,9 +851,14 @@
  },
  "challenge_frozen_v2_errors": [
   {
+   "text": "Your visa application has a problem. Pay the outstanding immigration fee within two hours or you will be deported.",
+   "label": 1,
+   "score": 35
+  },
+  {
    "text": "COD parcel RM89 is at your house now, the rider is waiting. Your son ordered it, please just pay.",
    "label": 1,
-   "score": 33
+   "score": 23
   },
   {
    "text": "Our orphanage lost everything in the flood. Send any amount to Puan Siti's personal account, receipts will be given later.",
@@ -873,17 +868,17 @@
   {
    "text": "Hi, saw your profile, you're so pretty. My aunt is an analyst and she showed me how to make 30 percent in a week. Want to try together?",
    "label": 1,
-   "score": 16
+   "score": 11
   },
   {
    "text": "Your SIM will stop working because 3G is ending. Reply with the number on the back of your SIM card to upgrade to eSIM.",
    "label": 1,
-   "score": 21
+   "score": 32
   },
   {
    "text": "Police reminder: beware of callers asking you to move money to another account. Hang up and call 997.",
    "label": 0,
-   "score": 56
+   "score": 58
   }
  ],
  "challenge_frozen_v3": {
@@ -929,26 +924,26 @@
    "all": {
     "n": 80,
     "scam": 40,
-    "precision": 0.9211,
-    "recall": 0.875,
-    "f1": 0.8974,
-    "fpr": 0.075,
-    "fnr": 0.125,
-    "fp": 3,
-    "fn": 5,
-    "roc_auc": 0.9663
+    "precision": 0.9,
+    "recall": 0.9,
+    "f1": 0.9,
+    "fpr": 0.1,
+    "fnr": 0.1,
+    "fp": 4,
+    "fn": 4,
+    "roc_auc": 0.9769
    },
    "en": {
     "n": 40,
     "scam": 20,
-    "precision": 0.8889,
-    "recall": 0.8,
-    "f1": 0.8421,
-    "fpr": 0.1,
-    "fnr": 0.2,
-    "fp": 2,
-    "fn": 4,
-    "roc_auc": 0.9525
+    "precision": 0.85,
+    "recall": 0.85,
+    "f1": 0.85,
+    "fpr": 0.15,
+    "fnr": 0.15,
+    "fp": 3,
+    "fn": 3,
+    "roc_auc": 0.955
    },
    "ms": {
     "n": 40,
@@ -960,33 +955,33 @@
     "fnr": 0.05,
     "fp": 1,
     "fn": 1,
-    "roc_auc": 0.995
+    "roc_auc": 0.9975
    }
   },
   "fusion_logistic (shipped)": {
    "all": {
     "n": 80,
     "scam": 40,
-    "precision": 0.9714,
-    "recall": 0.85,
-    "f1": 0.9067,
+    "precision": 0.9737,
+    "recall": 0.925,
+    "f1": 0.9487,
     "fpr": 0.025,
-    "fnr": 0.15,
+    "fnr": 0.075,
     "fp": 1,
-    "fn": 6,
-    "roc_auc": 0.9819
+    "fn": 3,
+    "roc_auc": 0.9894
    },
    "en": {
     "n": 40,
     "scam": 20,
     "precision": 1.0,
-    "recall": 0.7,
-    "f1": 0.8235,
+    "recall": 0.85,
+    "f1": 0.9189,
     "fpr": 0.0,
-    "fnr": 0.3,
+    "fnr": 0.15,
     "fp": 0,
-    "fn": 6,
-    "roc_auc": 0.98
+    "fn": 3,
+    "roc_auc": 0.99
    },
    "ms": {
     "n": 40,
@@ -1005,37 +1000,37 @@
    "all": {
     "n": 80,
     "scam": 40,
-    "precision": 0.9697,
-    "recall": 0.8,
-    "f1": 0.8767,
+    "precision": 0.9737,
+    "recall": 0.925,
+    "f1": 0.9487,
     "fpr": 0.025,
-    "fnr": 0.2,
+    "fnr": 0.075,
     "fp": 1,
-    "fn": 8,
-    "roc_auc": 0.9753
+    "fn": 3,
+    "roc_auc": 0.9875
    },
    "en": {
     "n": 40,
     "scam": 20,
     "precision": 1.0,
-    "recall": 0.7,
-    "f1": 0.8235,
+    "recall": 0.85,
+    "f1": 0.9189,
     "fpr": 0.0,
-    "fnr": 0.3,
+    "fnr": 0.15,
     "fp": 0,
-    "fn": 6,
-    "roc_auc": 0.9663
+    "fn": 3,
+    "roc_auc": 0.9825
    },
    "ms": {
     "n": 40,
     "scam": 20,
-    "precision": 0.9474,
-    "recall": 0.9,
-    "f1": 0.9231,
+    "precision": 0.9524,
+    "recall": 1.0,
+    "f1": 0.9756,
     "fpr": 0.05,
-    "fnr": 0.1,
+    "fnr": 0.0,
     "fp": 1,
-    "fn": 2,
+    "fn": 0,
     "roc_auc": 0.995
    }
   },
@@ -1043,26 +1038,26 @@
    "all": {
     "n": 80,
     "scam": 40,
+    "precision": 0.907,
+    "recall": 0.975,
+    "f1": 0.9398,
+    "fpr": 0.1,
+    "fnr": 0.025,
+    "fp": 4,
+    "fn": 1,
+    "roc_auc": 0.9894
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
     "precision": 0.9048,
     "recall": 0.95,
     "f1": 0.9268,
     "fpr": 0.1,
     "fnr": 0.05,
-    "fp": 4,
-    "fn": 2,
-    "roc_auc": 0.9819
-   },
-   "en": {
-    "n": 40,
-    "scam": 20,
-    "precision": 0.9,
-    "recall": 0.9,
-    "f1": 0.9,
-    "fpr": 0.1,
-    "fnr": 0.1,
     "fp": 2,
-    "fn": 2,
-    "roc_auc": 0.98
+    "fn": 1,
+    "roc_auc": 0.99
    },
    "ms": {
     "n": 40,
@@ -1080,143 +1075,128 @@
  },
  "challenge_frozen_v3_errors": [
   {
-   "text": "boss here, I am in a meeting so cannot talk. go to 7E and get 5 razer pin 100 each, snap the back and send me. will claim for you later",
-   "label": 1,
-   "score": 37
-  },
-  {
    "text": "Lady seeking someone sincere to manage her late husband's estate in Labuan, thirty percent goes to you after small legal papers are settled",
    "label": 1,
-   "score": 4
-  },
-  {
-   "text": "Last two Coldplay tickets, seller is my cousin, she wants half to hold and half before the show. No refund ok",
-   "label": 1,
-   "score": 40
+   "score": 9
   },
   {
    "text": "Congratulations Shopee user no 88213, you are picked for the birthday mystery box. Only postage RM9.90 by card",
    "label": 1,
-   "score": 23
-  },
-  {
-   "text": "i know what you did on your phone last tuesday night. i have the recording. 1500 in btc and i forget about it, you have 48 hours",
-   "label": 1,
-   "score": 46
+   "score": 29
   },
   {
    "text": "Hi seller, I'm sending my driver to collect the sofa. I transferred extra 500 by mistake for his fuel, can you pass it to him in cash first?",
    "label": 1,
-   "score": 32
+   "score": 48
   },
   {
    "text": "hai, Lina ni. esok kerja dari rumah ke masuk ofis? kalau WFH tolong hantar laporan sebelum 5",
    "label": 0,
-   "score": 55
+   "score": 69
   }
  ],
  "external_malay_benign": {
   "articles_native": {
    "n": 1000,
-   "flagged_at_50": 0.025,
-   "flagged_at_25": 0.057
+   "flagged_at_50": 0.023,
+   "flagged_at_25": 0.074
   },
   "tweets_translated": {
    "n": 1000,
-   "flagged_at_50": 0.001,
-   "flagged_at_25": 0.009
+   "flagged_at_50": 0.005,
+   "flagged_at_25": 0.015
   }
  },
  "leave_one_category_out": {
   "account_takeover": {
    "n": 105,
-   "recall_full": 0.6381,
-   "recall_language_model_only": 0.6,
+   "recall_full": 0.6571,
+   "recall_language_model_only": 0.6286,
    "recall_rules_only": 0.6476
   },
   "aid_refund": {
-   "n": 107,
-   "recall_full": 0.9626,
-   "recall_language_model_only": 0.9533,
-   "recall_rules_only": 0.8785
+   "n": 167,
+   "recall_full": 0.9341,
+   "recall_language_model_only": 0.9162,
+   "recall_rules_only": 0.8383
   },
   "authority_impersonation": {
    "n": 175,
-   "recall_full": 0.8514,
-   "recall_language_model_only": 0.7371,
+   "recall_full": 0.88,
+   "recall_language_model_only": 0.8229,
    "recall_rules_only": 0.8343
   },
   "bank_impersonation": {
    "n": 206,
-   "recall_full": 0.8689,
-   "recall_language_model_only": 0.932,
+   "recall_full": 0.8592,
+   "recall_language_model_only": 0.8981,
    "recall_rules_only": 0.7427
   },
   "business_email": {
-   "n": 31,
-   "recall_full": 0.5161,
-   "recall_language_model_only": 0.8387,
-   "recall_rules_only": 0.2258
+   "n": 91,
+   "recall_full": 0.5055,
+   "recall_language_model_only": 0.6374,
+   "recall_rules_only": 0.5824
   },
   "charity": {
    "n": 43,
    "recall_full": 1.0,
-   "recall_language_model_only": 0.907,
+   "recall_language_model_only": 0.8372,
    "recall_rules_only": 1.0
   },
   "cod": {
    "n": 19,
-   "recall_full": 0.8421,
-   "recall_language_model_only": 0.8421,
+   "recall_full": 0.7895,
+   "recall_language_model_only": 0.6316,
    "recall_rules_only": 0.6842
   },
   "delivery": {
    "n": 102,
    "recall_full": 1.0,
-   "recall_language_model_only": 1.0,
+   "recall_language_model_only": 0.9804,
    "recall_rules_only": 1.0
   },
   "extortion": {
-   "n": 76,
-   "recall_full": 0.8947,
-   "recall_language_model_only": 0.9737,
-   "recall_rules_only": 0.7368
+   "n": 136,
+   "recall_full": 0.7794,
+   "recall_language_model_only": 0.8824,
+   "recall_rules_only": 0.5588
   },
   "family": {
    "n": 91,
-   "recall_full": 0.7582,
-   "recall_language_model_only": 0.6374,
-   "recall_rules_only": 0.7473
+   "recall_full": 0.8681,
+   "recall_language_model_only": 0.8132,
+   "recall_rules_only": 0.8242
   },
   "insurance_cancel": {
    "n": 41,
-   "recall_full": 0.9756,
+   "recall_full": 0.8049,
    "recall_language_model_only": 1.0,
    "recall_rules_only": 0.1463
   },
   "investment": {
-   "n": 116,
-   "recall_full": 0.9052,
-   "recall_language_model_only": 0.9397,
-   "recall_rules_only": 0.819
+   "n": 176,
+   "recall_full": 0.7898,
+   "recall_language_model_only": 0.8239,
+   "recall_rules_only": 0.7102
   },
   "job": {
    "n": 106,
    "recall_full": 0.8302,
-   "recall_language_model_only": 0.8302,
+   "recall_language_model_only": 0.8208,
    "recall_rules_only": 0.8679
   },
   "loan": {
    "n": 88,
-   "recall_full": 0.9091,
-   "recall_language_model_only": 0.8068,
+   "recall_full": 0.875,
+   "recall_language_model_only": 0.7159,
    "recall_rules_only": 0.8864
   },
   "malware": {
-   "n": 102,
-   "recall_full": 0.8627,
-   "recall_language_model_only": 0.598,
-   "recall_rules_only": 1.0
+   "n": 162,
+   "recall_full": 0.7469,
+   "recall_language_model_only": 0.5617,
+   "recall_rules_only": 0.8086
   },
   "marketplace_buyer": {
    "n": 36,
@@ -1226,8 +1206,8 @@
   },
   "mule": {
    "n": 91,
-   "recall_full": 0.9451,
-   "recall_language_model_only": 0.989,
+   "recall_full": 0.989,
+   "recall_language_model_only": 0.978,
    "recall_rules_only": 0.6154
   },
   "points": {
@@ -1238,20 +1218,20 @@
   },
   "prize": {
    "n": 122,
-   "recall_full": 0.959,
+   "recall_full": 0.9672,
    "recall_language_model_only": 0.9918,
    "recall_rules_only": 0.8361
   },
   "purchase": {
-   "n": 140,
-   "recall_full": 0.7429,
-   "recall_language_model_only": 0.6214,
-   "recall_rules_only": 0.8
+   "n": 200,
+   "recall_full": 0.83,
+   "recall_language_model_only": 0.84,
+   "recall_rules_only": 0.76
   },
   "recovery": {
    "n": 84,
-   "recall_full": 0.75,
-   "recall_language_model_only": 0.9524,
+   "recall_full": 0.7738,
+   "recall_language_model_only": 0.9762,
    "recall_rules_only": 0.6786
   },
   "remote_access": {
@@ -1261,15 +1241,15 @@
    "recall_rules_only": 0.9688
   },
   "romance": {
-   "n": 95,
-   "recall_full": 0.4947,
-   "recall_language_model_only": 0.6105,
-   "recall_rules_only": 0.4211
+   "n": 155,
+   "recall_full": 0.3935,
+   "recall_language_model_only": 0.5032,
+   "recall_rules_only": 0.4452
   },
   "school_medical": {
    "n": 84,
-   "recall_full": 0.7976,
-   "recall_language_model_only": 0.6667,
+   "recall_full": 0.8571,
+   "recall_language_model_only": 0.75,
    "recall_rules_only": 1.0
   },
   "social_account": {
@@ -1281,7 +1261,7 @@
   "subscription": {
    "n": 33,
    "recall_full": 1.0,
-   "recall_language_model_only": 1.0,
+   "recall_language_model_only": 0.9394,
    "recall_rules_only": 0.6667
   },
   "telco": {
@@ -1292,98 +1272,98 @@
   },
   "toll_bill": {
    "n": 79,
-   "recall_full": 0.9241,
-   "recall_language_model_only": 0.9873,
+   "recall_full": 0.8987,
+   "recall_language_model_only": 1.0,
    "recall_rules_only": 0.8481
   },
   "travel": {
-   "n": 20,
-   "recall_full": 1.0,
-   "recall_language_model_only": 1.0,
-   "recall_rules_only": 0.6
+   "n": 80,
+   "recall_full": 0.7625,
+   "recall_language_model_only": 0.9125,
+   "recall_rules_only": 0.5375
   }
  },
  "robustness": {
   "clean": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9818,
-   "recall": 0.9782,
-   "f1": 0.98,
-   "fpr": 0.0204,
-   "fnr": 0.0218,
-   "fp": 5,
-   "fn": 6,
-   "roc_auc": 0.9967
+   "precision": 0.964,
+   "recall": 0.9745,
+   "f1": 0.9693,
+   "fpr": 0.0408,
+   "fnr": 0.0255,
+   "fp": 10,
+   "fn": 7,
+   "roc_auc": 0.9961
   },
   "typos": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9748,
-   "recall": 0.8436,
-   "f1": 0.9045,
-   "fpr": 0.0245,
-   "fnr": 0.1564,
-   "fp": 6,
-   "fn": 43,
-   "roc_auc": 0.9799
+   "precision": 0.9668,
+   "recall": 0.8473,
+   "f1": 0.9031,
+   "fpr": 0.0327,
+   "fnr": 0.1527,
+   "fp": 8,
+   "fn": 42,
+   "roc_auc": 0.9788
   },
   "leet": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9782,
-   "recall": 0.9782,
-   "f1": 0.9782,
-   "fpr": 0.0245,
-   "fnr": 0.0218,
-   "fp": 6,
-   "fn": 6,
-   "roc_auc": 0.996
+   "precision": 0.9568,
+   "recall": 0.9673,
+   "f1": 0.962,
+   "fpr": 0.049,
+   "fnr": 0.0327,
+   "fp": 12,
+   "fn": 9,
+   "roc_auc": 0.9948
   },
   "zero_width": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9818,
-   "recall": 0.9782,
-   "f1": 0.98,
-   "fpr": 0.0204,
-   "fnr": 0.0218,
-   "fp": 5,
-   "fn": 6,
-   "roc_auc": 0.9967
+   "precision": 0.964,
+   "recall": 0.9745,
+   "f1": 0.9693,
+   "fpr": 0.0408,
+   "fnr": 0.0255,
+   "fp": 10,
+   "fn": 7,
+   "roc_auc": 0.9961
   },
   "no_link": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9783,
-   "recall": 0.8182,
-   "f1": 0.8911,
-   "fpr": 0.0204,
-   "fnr": 0.1818,
-   "fp": 5,
-   "fn": 50,
-   "roc_auc": 0.9774
+   "precision": 0.958,
+   "recall": 0.8291,
+   "f1": 0.8889,
+   "fpr": 0.0408,
+   "fnr": 0.1709,
+   "fp": 10,
+   "fn": 47,
+   "roc_auc": 0.9763
   },
   "upper": {
    "n": 520,
    "scam": 275,
-   "precision": 0.9818,
-   "recall": 0.9782,
-   "f1": 0.98,
-   "fpr": 0.0204,
-   "fnr": 0.0218,
-   "fp": 5,
-   "fn": 6,
-   "roc_auc": 0.9967
+   "precision": 0.964,
+   "recall": 0.9745,
+   "f1": 0.9693,
+   "fpr": 0.0408,
+   "fnr": 0.0255,
+   "fp": 10,
+   "fn": 7,
+   "roc_auc": 0.9961
   }
  },
  "latency_ms": {
   "where": "Python 3.13.18 on x86_64, one thread, cloud CPU",
-  "median": 0.72,
-  "p95": 1.41
+  "median": 1.63,
+  "p95": 2.56
  },
  "category_accuracy_authored_test": {
   "n": 275,
-  "accuracy": 0.5818
+  "accuracy": 0.64
  }
 }

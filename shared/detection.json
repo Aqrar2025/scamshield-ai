@@ -1,5 +1,7 @@
 {
- "version": "2.0.0",
+ "version": "3.0.0",
+ "engine": 3,
+ "revision": 2026123001,
  "countries": {
   "AC": {
    "en": "Ascension Island",
@@ -778,7 +780,7 @@
    "ms": "Singapura"
   },
   "SH": {
-   "en": "St. Helena",
+   "en": "St. Helena, Ascension & Tristan da Cunha",
    "ms": "Saint Helena"
   },
   "SI": {
@@ -981,6 +983,88 @@
    "en": "Zimbabwe",
    "ms": "Zimbabwe"
   }
+ },
+ "commonWords": "about access account ada adalah added address after again agak agar agent ah ahad aid air akan akaun akhir akhirnya aktifkan alamat all already also always am amat ambil amp an anak and anda aneh another antara any anyone anything apa apabila apk aplikasi app apply approved are around as ask asked at atas atau atm available avoid awak ayah babe baby back badan bagaimana bagi bahagian baharu bahawa baik baki balance balas balik bangun bank banking bantuan banyak bapa barang baru bawa bayar bayaran bayi be beberapa because been before begitu behind being bekerja belajar belakang beli beliau belum benar benci berada berasa berbahaya bercakap berdaya berfikir bergerak berhenti beri beritahu berjalan berjaya berkata berlaku bermula berpuas bersalah bersemangat bersimpati bersyukur bertanya best better betul biasa bil bilik bill bimbang bit blh bodoh boleh box bring buat buka bukan buku bulan bungkusan buruk but butiran buy by call called calling came camera can cant cantik car cara card care case cash cemas cemburu centre cepat changed charged chat check choose cinta claim class cod code collect come comes coming company confirm congratulations contact cool cos cost could counter courier court cs cuba cukai cukup customer da dad daftar dah dahsyat dahulu dalam dan dana dapat dari daripada datang date day days dear dekat delivery dengan dengannya depan deposit details dewan dgn di dia dibayar diberkati dibuat did didn diluluskan dinner diperlukan dipulangkan diri diseksa diterima do doctor does doing dompet don done dont down draw dua duduk due duit dulu dun dunia early earn eat ejen else emosi end ends enjoy enter epf esok even ever every everyone family fee feel few fikir file find fine finish first fixed for found free friday friend friends from full funds gagal gaji gambar ganas ganjaran gelisah gembira get getting gift give go goes going gonna good got goyah great group gt guaranteed gud guess guna had hadiah haha hai half hampir hantar hanya happy harga hari harus has hati have having he hear heart hebat hello help hendaklah her here hey hi hidup hilang him hingga his holiday home hope horny hospital hour hours house how hr href http hubungan hubungi ia iaitu ialah ibu ic if ikut ill im in ingat ingin ini install insurance into invited is islam isnin it items its itu jadi jalan jam jan jangan januari jatuh je jijik jika job join juga jumaat jumpa just kad kadang kagum kah kali kami kasih kasihan kastam kata katanya kaunter kawan kawasan ke keadaan kecewa kecil kecuali kedai keep kehidupan kelas kelihatan keliru keluar keluarga keluarkan kemas kembali kemudian kepada kepadanya kerajaan kerana kereta kerja kes ketakutan ketika kini kita know kod kongsi kuat kurang kurier kwsp lagi lah lain lakukan laluan lama last late later lawyer layak lazada leave lebih left lelaki lembut lepas let liao life lihat like line little live ll loan log login lol long lor lost love lt luar lucu lulus lunch luv maaf mac mahkamah mahu majlis mak makan make malah malam malu mana manakala mangsa manis many marah march masa masih masuk masukkan mata may maybank maybe me meet meeting melakukan melakukannya melalui melihat membaca membantu memberi memberitahu membuat membuatkan memerlukan meminta mempunyai mendapat mendapati mendengar menerima mengakui mengambil mengapa mengatakan mengenai mengenainya menggunakan meninggalkan menjadi menulis menurut menyokong merasa merasakan mereka message mesti min mind minggu minit mins minutes miss mobile monday money month more morning move msg much mudah mula mulai mum mungkin murah must my naik nak nakal nama name namun nanti need needed needs negara never new next ni nice night nilai no nokia nombor not nothing notice notis now number nya of off offer office officer official oh ok olah old oleh on once one online only open or orang order other others our out over pada pagi pahit paid paling panas para paranoid parcel parents parking parkir part party pasang pass password pasti pasukan pay payment pegawai pejabat pelajar pelanggan pelik pemandu penting penuh people per perasaan percaya percubaan percuma pergi peribadi perjalanan perkara perlu perlukan pernah person pesanan petang phone photo photos pick pindahkan pinjaman place plan play please pls pm police polis portal pos post ppm price princess prize problem puas public pukul pula pun put quite ragu rakan rakyat ramai rasa rasmi rate re reach read ready real really receive refund registration renew rent reply report rhb right rm road romantis room rumah sabar sahaja sahkan said sakit salah salam sama saman same sampai sana sangat satu say saya sayang says scam school sebab sebagai sebelum sebenarnya sebuah secara sedang sediakan sedih sedikit see segera sehari sehingga sejak sejuk sekali sekarang sekeliling sekolah selain selalu selama selamat selepas selesa selesai semak semakin semalam semasa semua semula senarai send sendiri sent sentiasa seolah seorang sepanjang seperti serta service seseorang sesiapa sesuatu setia setiap settle shall share she shit shop shopee shopping should show siapa sihat sila simpanan since sini sir sleep sms so some someone something soon sorry special start starts station stay still stop stuff sudah suka sunday supaya sure syarikat tac tadi tahu tahun tak take takut talian talk tamat tambah tanpa tapi tarikh tax team telah telefon tell tempat tenang tengok tentang terakhir terancam terasa terganggu terhadap terharu terima terkejut terlalu tersebut tertekan teruja teruk terus test tetap tetapi text than thank thanks that thats the them then there they thing things think this thk thought through tiada tiba tickets tidak tidur tiga tiket tiktok time times tinggal tnb to today told tolong tomorrow tonight too top touch transfer trip try tu tuan tuhan tunai tunggu turun turut tutup two txt uk under unpaid until untuk up update ur urgent us use used utk ve very victims video visit voucher wait waiting waktu walaupun wan wang wanita wanna want ward was wat watch watching water way we wedding week weekend well went were what whatsapp when where which while who why will win wish with within won work would xxx ya yakin yang yeah year years yes yet yg yo you your yours yourself",
+ "verdicts": {
+  "unread": {
+   "title": {
+    "en": "We cannot check this language",
+    "ms": "Kami tidak dapat menyemak bahasa ini"
+   },
+   "body": {
+    "en": "ScamShield reads English and Malay. We did not score this message, and that does not mean it is safe.",
+    "ms": "ScamShield memahami bahasa Inggeris dan Melayu. Kami tidak memberi skor untuk mesej ini, dan itu tidak bermakna ia selamat."
+   },
+   "actions": [
+    "ask_reader",
+    "no_money_no_code"
+   ]
+  },
+  "no_record": {
+   "title": {
+    "en": "No record found",
+    "ms": "Tiada rekod ditemui"
+   },
+   "body": {
+    "en": "This number is not on the lists we have. That does not make it safe or unsafe.",
+    "ms": "Nombor ini tiada dalam senarai yang kami ada. Itu tidak bermakna ia selamat atau tidak selamat."
+   },
+   "actions": [
+    "semak_mule",
+    "hang_up_if"
+   ]
+  },
+  "official": {
+   "title": {
+    "en": "Published official line",
+    "ms": "Talian rasmi yang diterbitkan"
+   },
+   "body": {
+    "en": "A caller can fake this number on your screen, so call it yourself.",
+    "ms": "Pemanggil boleh memalsukan nombor ini di skrin anda, jadi hubungi sendiri."
+   },
+   "actions": [
+    "dial_yourself"
+   ]
+  }
+ },
+ "eased": {
+  "sender": [
+   "delivery",
+   "click_link",
+   "urgency",
+   "bank_name",
+   "authority_name",
+   "payment_request",
+   "account_threat",
+   "billing_problem",
+   "points_expiry",
+   "utility_cutoff",
+   "aid_refund",
+   "case_reference",
+   "fine_grows"
+  ],
+  "store": [
+   "app_install",
+   "click_link",
+   "urgency"
+  ],
+  "own": [
+   "delivery",
+   "click_link",
+   "urgency",
+   "bank_name",
+   "authority_name",
+   "payment_request",
+   "account_threat",
+   "billing_problem",
+   "points_expiry",
+   "utility_cutoff",
+   "aid_refund",
+   "case_reference",
+   "fine_grows",
+   "app_install"
+  ]
  },
  "thresholds": {
   "caution": 25,
@@ -2271,6 +2355,33 @@
     "en": "Whoever holds your card and PIN controls your account, and you are responsible for what passes through it. Police treat it as a crime.",
     "ms": "Sesiapa yang memegang kad dan PIN menguasai akaun anda, dan anda bertanggungjawab atas wang yang melaluinya. Polis menganggapnya satu kesalahan."
    }
+  },
+  {
+   "id": "stranger_opening",
+   "contextOnly": false,
+   "weight": 0.9,
+   "categories": {
+    "romance": 1.0
+   },
+   "patterns": [
+    "^(?:oh )?(?:hi|hello|hey|helo|hai|good (?:morning|afternoon|evening))\\b[ ,.!]*(?:there[ ,.!]*)?(?:is (?:this|that)|are you|am i (?:speaking|talking|chatting) (?:to|with)) (?!(?:the|a|an|my|your|our|his|her|their|it|still|available|correct|right|ok|okay|true|real|legit|for|in|on|at|from|about|how|what|where|when|why|who|good|fine|working|open|enough|possible|because|yours|mine|new|old|same|number|one|price|item|seat|place|taken|free|now|not|too|so|all|new|scam)\\b)(?:dr|doctor|mr|mrs|ms|miss|prof|datuk|coach|uncle|aunty|auntie)?\\.? ?[a-z]+(?: [a-z]+)?\\??$",
+    "\\b(?:do you (?:still )?remember me|remember me\\b|long time no (?:see|chat|talk)|it'?s been (?:a while|ages|so long))\\b(?!.{0,30}\\b(?:reunion|class|school)\\b)",
+    "\\b(?:we (?:met|spoke|chatted) (?:at|in|on|during|last|before)|(?:you gave me|i got|i have|i found) your (?:number|contact|card))\\b",
+    "\\b(?:sorry|oops|oh|ops|my bad)\\b.{0,30}\\b(?:wrong (?:number|person)|saved (?:the|your|a) wrong|dialled the wrong)\\b.{0,80}\\b(?:friends?|fate|kind|nice|polite|where are you from|get to know)\\b|\\b(?:maybe|perhaps) (?:it is|it's|this is) fate\\b",
+    "^(?:hai|hi|helo|hello|salam|assalamualaikum)\\b[ ,.!]*(?:ini|awak ni|adakah ini|betul ke ini|betulkah ini) (?:dr|doktor|encik|en|puan|pn|cik|datuk|prof|abang|kak)\\.? [a-z]+(?: [a-z]+)?(?: ke| kan)?\\??$",
+    "\\b(?:ingat (?:saya|aku) lagi|masih ingat (?:saya|aku)|lama tak (?:jumpa|dengar khabar|berbual))\\b|\\bkita (?:pernah )?(?:jumpa|berjumpa|berbual) (?:di|masa|semasa|dulu|bulan)\\b|\\b(?:saya|aku) (?:dapat|jumpa|simpan) nombor (?:awak|anda|kau) (?:dari|daripada|dalam)\\b"
+   ],
+   "suppress": [
+    "\\b(?:parcel|bungkusan|delivery|penghantaran|rider|lobby|guardhouse|outside your|at your (?:gate|door|house)|appointment|temujanji|clinic|klinik|your (?:order|booking)|pesanan anda|tempahan)\\b"
+   ],
+   "title": {
+    "en": "Someone you may not know acts as if you do",
+    "ms": "Orang yang mungkin tidak dikenali berlagak seperti kenalan"
+   },
+   "why": {
+    "en": "Many friendship and investment scams open with a friendly mistake or a shared memory, and ask for money weeks later. Before you chat, ask something only the real person would know.",
+    "ms": "Banyak penipuan persahabatan dan pelaburan bermula dengan kesilapan mesra atau kenangan bersama, dan meminta wang beberapa minggu kemudian. Sebelum berbual, tanya perkara yang hanya orang sebenar tahu."
+   }
   }
  ],
  "categories": {
@@ -2763,6 +2874,22 @@
   }
  },
  "intelText": {
+  "language_part": {
+   "en": "Part of this is in a language we cannot read",
+   "ms": "Sebahagian mesej ini dalam bahasa yang tidak dapat kami baca"
+  },
+  "language_part_why": {
+   "en": "The score uses only the parts we could read, such as the link.",
+   "ms": "Skor ini hanya berdasarkan bahagian yang dapat dibaca, seperti pautan."
+  },
+  "official_sender": {
+   "en": "Every link goes to {brand}'s real address",
+   "ms": "Semua pautan menuju ke alamat sebenar {brand}"
+  },
+  "official_sender_why": {
+   "en": "That lowers the score, because the usual trick is a copied address. Still open the app or type the address yourself.",
+   "ms": "Ini menurunkan skor kerana helah biasa ialah alamat tiruan. Tetap buka aplikasinya atau taip sendiri alamat itu."
+  },
   "confirmed_match": {
    "en": "On a verified alert list",
    "ms": "Dalam senarai amaran yang disahkan"
@@ -2790,6 +2917,47 @@
  },
  "brands": [
   {
+   "name": "ScamShield AI",
+   "tokens": [
+    "scamshieldai"
+   ],
+   "domains": [
+    "scamshield-ai-seven-sable.vercel.app",
+    "scamshield-download-drab.vercel.app"
+   ],
+   "trust": "own"
+  },
+  {
+   "name": "Google Play",
+   "tokens": [
+    "googleplaystore"
+   ],
+   "domains": [
+    "play.google.com"
+   ],
+   "trust": "store"
+  },
+  {
+   "name": "Apple App Store",
+   "tokens": [
+    "appleappstore"
+   ],
+   "domains": [
+    "apps.apple.com"
+   ],
+   "trust": "store"
+  },
+  {
+   "name": "Huawei AppGallery",
+   "tokens": [
+    "appgallery"
+   ],
+   "domains": [
+    "appgallery.huawei.com"
+   ],
+   "trust": "store"
+  },
+  {
    "name": "Maybank",
    "tokens": [
     "maybank",
@@ -2800,7 +2968,8 @@
     "maybank.com",
     "maybank2u.com.my",
     "maybank.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "CIMB",
@@ -2812,7 +2981,8 @@
     "cimb.com",
     "cimb.com.my",
     "cimbclicks.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Public Bank",
@@ -2824,7 +2994,8 @@
     "publicbank.com.my",
     "pbebank.com",
     "publicbankgroup.com"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "RHB",
@@ -2834,7 +3005,8 @@
    ],
    "domains": [
     "rhbgroup.com"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Hong Leong Bank",
@@ -2845,7 +3017,8 @@
    "domains": [
     "hlb.com.my",
     "hongleongconnect.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "AmBank",
@@ -2856,7 +3029,8 @@
    "domains": [
     "ambank.com.my",
     "ambankgroup.com"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Bank Islam",
@@ -2867,7 +3041,8 @@
     "bankislam.com",
     "bankislam.com.my",
     "bankislam.biz"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "BSN",
@@ -2877,7 +3052,8 @@
    "domains": [
     "bsn.com.my",
     "mybsn.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Bank Rakyat",
@@ -2888,7 +3064,8 @@
    "domains": [
     "bankrakyat.com.my",
     "irakyat.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Bank Negara Malaysia",
@@ -2898,7 +3075,8 @@
    ],
    "domains": [
     "bnm.gov.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Touch 'n Go",
@@ -2910,7 +3088,8 @@
    "domains": [
     "touchngo.com.my",
     "tngdigital.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Pos Malaysia",
@@ -2921,7 +3100,8 @@
    "domains": [
     "pos.com.my",
     "poslaju.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "J&T Express",
@@ -2931,7 +3111,8 @@
    "domains": [
     "jtexpress.my",
     "jtexpress.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "LHDN",
@@ -2942,7 +3123,8 @@
    ],
    "domains": [
     "hasil.gov.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "KWSP",
@@ -2951,7 +3133,8 @@
    ],
    "domains": [
     "kwsp.gov.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "PDRM",
@@ -2961,7 +3144,8 @@
    ],
    "domains": [
     "rmp.gov.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "MySejahtera",
@@ -2971,7 +3155,8 @@
    "domains": [
     "mysejahtera.malaysia.gov.my",
     "malaysia.gov.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Tenaga Nasional",
@@ -2982,7 +3167,8 @@
    "domains": [
     "tnb.com.my",
     "mytnb.com.my"
-   ]
+   ],
+   "trust": "sender"
   },
   {
    "name": "Shopee",
@@ -3316,6 +3502,26 @@
    "en": "Nothing here stood out, but a low score is not proof of safety. If it asks for money or codes later, scan again.",
    "ms": "Tiada apa-apa yang mencurigakan dikesan, tetapi skor rendah bukan bukti bahawa ia selamat. Jika ia meminta wang atau kod nanti, imbas semula."
   },
+  "ask_reader": {
+   "en": "Ask someone you trust who reads that language, or paste a translation here in English or Malay.",
+   "ms": "Tanya orang yang anda percayai yang memahami bahasa itu, atau tampal terjemahannya di sini dalam bahasa Inggeris atau Melayu."
+  },
+  "no_money_no_code": {
+   "en": "Whatever the language: never send money, a code or your IC because a message tells you to.",
+   "ms": "Dalam apa-apa bahasa pun: jangan hantar wang, kod atau IC anda kerana disuruh oleh sesuatu mesej."
+  },
+  "ask_stranger": {
+   "en": "Do not say who you are. Ask how they know you, and stop if they talk about money or investing.",
+   "ms": "Jangan beritahu siapa anda. Tanya bagaimana mereka mengenali anda, dan berhenti jika mereka bercakap tentang wang atau pelaburan."
+  },
+  "hang_up_if": {
+   "en": "If the caller asks for money, a code or your IC number, hang up.",
+   "ms": "Jika pemanggil meminta wang, kod atau nombor IC anda, letak telefon."
+  },
+  "dial_yourself": {
+   "en": "Hang up and dial this number yourself. Caller ID can be faked.",
+   "ms": "Letak telefon dan dail sendiri nombor ini. ID pemanggil boleh dipalsukan."
+  },
   "confirm_payee": {
    "en": "Read the recipient name on the payment screen before you approve.",
    "ms": "Baca nama penerima di skrin pembayaran sebelum meluluskan."
@@ -3387,9 +3593,9 @@
    "ask_someone"
   ],
   "romance": [
+   "ask_stranger",
    "no_pay",
-   "ask_someone",
-   "block_report"
+   "ask_someone"
   ],
   "malware": [
    "no_install",

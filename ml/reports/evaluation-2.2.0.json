@@ -1,0 +1,1389 @@
+{
+ "model_version": "lr-ngram-2.2.0",
+ "fusion": {
+  "intercept": -1.6158,
+  "language": 1.07211,
+  "rules": 2.23033,
+  "link": 2.6391,
+  "has_link": 1.14159
+ },
+ "rules_threshold": 0.2,
+ "test": {
+  "rules_only": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.9565,
+    "recall": 0.6237,
+    "f1": 0.7551,
+    "fpr": 0.0097,
+    "fnr": 0.3763,
+    "fp": 11,
+    "fn": 146,
+    "roc_auc": 0.8095
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9737,
+    "recall": 0.8605,
+    "f1": 0.9136,
+    "fpr": 0.0252,
+    "fnr": 0.1395,
+    "fp": 3,
+    "fn": 18,
+    "roc_auc": 0.9278
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.968,
+    "recall": 0.8288,
+    "f1": 0.893,
+    "fpr": 0.0317,
+    "fnr": 0.1712,
+    "fp": 4,
+    "fn": 25,
+    "roc_auc": 0.9104
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.7143,
+    "recall": 0.0885,
+    "f1": 0.1575,
+    "fpr": 0.0045,
+    "fnr": 0.9115,
+    "fp": 4,
+    "fn": 103,
+    "roc_auc": 0.5421
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.8663,
+    "recall": 0.9356,
+    "f1": 0.8996,
+    "fpr": 0.0492,
+    "fnr": 0.0644,
+    "fp": 56,
+    "fn": 25,
+    "roc_auc": 0.9874
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.8613,
+    "recall": 0.9147,
+    "f1": 0.8872,
+    "fpr": 0.1597,
+    "fnr": 0.0853,
+    "fp": 19,
+    "fn": 11,
+    "roc_auc": 0.9734
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.872,
+    "recall": 0.9795,
+    "f1": 0.9226,
+    "fpr": 0.1667,
+    "fnr": 0.0205,
+    "fp": 21,
+    "fn": 3,
+    "roc_auc": 0.9866
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.8644,
+    "recall": 0.9027,
+    "f1": 0.8831,
+    "fpr": 0.0179,
+    "fnr": 0.0973,
+    "fp": 16,
+    "fn": 11,
+    "roc_auc": 0.9821
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.969,
+    "recall": 0.8866,
+    "f1": 0.926,
+    "fpr": 0.0097,
+    "fnr": 0.1134,
+    "fp": 11,
+    "fn": 44,
+    "roc_auc": 0.9907
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9922,
+    "recall": 0.9922,
+    "f1": 0.9922,
+    "fpr": 0.0084,
+    "fnr": 0.0078,
+    "fp": 1,
+    "fn": 1,
+    "roc_auc": 0.9977
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.9724,
+    "recall": 0.9658,
+    "f1": 0.9691,
+    "fpr": 0.0317,
+    "fnr": 0.0342,
+    "fp": 4,
+    "fn": 5,
+    "roc_auc": 0.996
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.9259,
+    "recall": 0.6637,
+    "f1": 0.7732,
+    "fpr": 0.0067,
+    "fnr": 0.3363,
+    "fp": 6,
+    "fn": 38,
+    "roc_auc": 0.9815
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 1527,
+    "scam": 388,
+    "precision": 0.9448,
+    "recall": 0.8814,
+    "f1": 0.912,
+    "fpr": 0.0176,
+    "fnr": 0.1186,
+    "fp": 20,
+    "fn": 46,
+    "roc_auc": 0.9864
+   },
+   "authored_malaysian_en": {
+    "n": 248,
+    "scam": 129,
+    "precision": 0.9478,
+    "recall": 0.9845,
+    "f1": 0.9658,
+    "fpr": 0.0588,
+    "fnr": 0.0155,
+    "fp": 7,
+    "fn": 2,
+    "roc_auc": 0.9927
+   },
+   "authored_malaysian_ms": {
+    "n": 272,
+    "scam": 146,
+    "precision": 0.9592,
+    "recall": 0.9658,
+    "f1": 0.9625,
+    "fpr": 0.0476,
+    "fnr": 0.0342,
+    "fp": 6,
+    "fn": 5,
+    "roc_auc": 0.99
+   },
+   "uci_sms_en": {
+    "n": 1007,
+    "scam": 113,
+    "precision": 0.9136,
+    "recall": 0.6549,
+    "f1": 0.7629,
+    "fpr": 0.0078,
+    "fnr": 0.3451,
+    "fp": 7,
+    "fn": 39,
+    "roc_auc": 0.9737
+   }
+  }
+ },
+ "bands": {
+  "0-24": {
+   "messages": 1121,
+   "observed_scam_rate": 0.0196
+  },
+  "25-49": {
+   "messages": 50,
+   "observed_scam_rate": 0.44
+  },
+  "50-74": {
+   "messages": 52,
+   "observed_scam_rate": 0.8462
+  },
+  "75-100": {
+   "messages": 304,
+   "observed_scam_rate": 0.9868
+  }
+ },
+ "brier": 0.0285,
+ "challenge_dev": {
+  "rules_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.7857,
+    "recall": 0.7333,
+    "f1": 0.7586,
+    "fpr": 0.2,
+    "fnr": 0.2667,
+    "fp": 6,
+    "fn": 8,
+    "roc_auc": 0.8256
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.8,
+    "recall": 0.8,
+    "f1": 0.8,
+    "fpr": 0.2,
+    "fnr": 0.2,
+    "fp": 3,
+    "fn": 3,
+    "roc_auc": 0.8622
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.7692,
+    "recall": 0.6667,
+    "f1": 0.7143,
+    "fpr": 0.2,
+    "fnr": 0.3333,
+    "fp": 3,
+    "fn": 5,
+    "roc_auc": 0.7911
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.9333,
+    "recall": 0.9333,
+    "f1": 0.9333,
+    "fpr": 0.0667,
+    "fnr": 0.0667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9867
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9286,
+    "recall": 0.8667,
+    "f1": 0.8966,
+    "fpr": 0.0667,
+    "fnr": 0.1333,
+    "fp": 1,
+    "fn": 2,
+    "roc_auc": 0.9822
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9375,
+    "recall": 1.0,
+    "f1": 0.9677,
+    "fpr": 0.0667,
+    "fnr": 0.0,
+    "fp": 1,
+    "fn": 0,
+    "roc_auc": 0.9956
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "fpr": 0.0,
+    "fnr": 0.0667,
+    "fp": 0,
+    "fn": 2,
+    "roc_auc": 0.99
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "fpr": 0.0,
+    "fnr": 0.0667,
+    "fp": 0,
+    "fn": 1,
+    "roc_auc": 0.9867
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "fpr": 0.0,
+    "fnr": 0.0667,
+    "fp": 0,
+    "fn": 1,
+    "roc_auc": 0.9956
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.9643,
+    "recall": 0.9,
+    "f1": 0.931,
+    "fpr": 0.0333,
+    "fnr": 0.1,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9939
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9286,
+    "recall": 0.8667,
+    "f1": 0.8966,
+    "fpr": 0.0667,
+    "fnr": 0.1333,
+    "fp": 1,
+    "fn": 2,
+    "roc_auc": 0.9911
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "fpr": 0.0,
+    "fnr": 0.0667,
+    "fp": 0,
+    "fn": 1,
+    "roc_auc": 0.9978
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 60,
+    "scam": 30,
+    "precision": 0.9667,
+    "recall": 0.9667,
+    "f1": 0.9667,
+    "fpr": 0.0333,
+    "fnr": 0.0333,
+    "fp": 1,
+    "fn": 1,
+    "roc_auc": 0.99
+   },
+   "en": {
+    "n": 30,
+    "scam": 15,
+    "precision": 1.0,
+    "recall": 0.9333,
+    "f1": 0.9655,
+    "fpr": 0.0,
+    "fnr": 0.0667,
+    "fp": 0,
+    "fn": 1,
+    "roc_auc": 0.9867
+   },
+   "ms": {
+    "n": 30,
+    "scam": 15,
+    "precision": 0.9375,
+    "recall": 1.0,
+    "f1": 0.9677,
+    "fpr": 0.0667,
+    "fnr": 0.0,
+    "fp": 1,
+    "fn": 0,
+    "roc_auc": 0.9956
+   }
+  }
+ },
+ "challenge_dev_errors": [
+  {
+   "text": "hey sorry wrong number haha. but you seem nice, where are you from? i do gold trading in kl, maybe i can show you how i pay my rent every month from it",
+   "label": 1,
+   "score": 10
+  },
+  {
+   "text": "Hai maaf salah nombor. Awak kerja apa? Saya buat trading emas, boleh tunjuk macam mana saya bayar kereta tiap bulan dengan ni",
+   "label": 1,
+   "score": 25
+  }
+ ],
+ "challenge_frozen": {
+  "rules_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 1.0,
+    "recall": 0.2917,
+    "f1": 0.4516,
+    "fpr": 0.0,
+    "fnr": 0.7083,
+    "fp": 0,
+    "fn": 17,
+    "roc_auc": 0.6458
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.3333,
+    "f1": 0.5,
+    "fpr": 0.0,
+    "fnr": 0.6667,
+    "fp": 0,
+    "fn": 8,
+    "roc_auc": 0.6667
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.25,
+    "f1": 0.4,
+    "fpr": 0.0,
+    "fnr": 0.75,
+    "fp": 0,
+    "fn": 9,
+    "roc_auc": 0.625
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8,
+    "recall": 0.8333,
+    "f1": 0.8163,
+    "fpr": 0.2083,
+    "fnr": 0.1667,
+    "fp": 5,
+    "fn": 4,
+    "roc_auc": 0.9062
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.7692,
+    "recall": 0.8333,
+    "f1": 0.8,
+    "fpr": 0.25,
+    "fnr": 0.1667,
+    "fp": 3,
+    "fn": 2,
+    "roc_auc": 0.9097
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9028
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.9444,
+    "recall": 0.7083,
+    "f1": 0.8095,
+    "fpr": 0.0417,
+    "fnr": 0.2917,
+    "fp": 1,
+    "fn": 7,
+    "roc_auc": 0.9253
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.6667,
+    "f1": 0.8,
+    "fpr": 0.0,
+    "fnr": 0.3333,
+    "fp": 0,
+    "fn": 4,
+    "roc_auc": 0.9306
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.9,
+    "recall": 0.75,
+    "f1": 0.8182,
+    "fpr": 0.0833,
+    "fnr": 0.25,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9167
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.9412,
+    "recall": 0.6667,
+    "f1": 0.7805,
+    "fpr": 0.0417,
+    "fnr": 0.3333,
+    "fp": 1,
+    "fn": 8,
+    "roc_auc": 0.8845
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 1.0,
+    "recall": 0.5833,
+    "f1": 0.7368,
+    "fpr": 0.0,
+    "fnr": 0.4167,
+    "fp": 0,
+    "fn": 5,
+    "roc_auc": 0.8715
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.9,
+    "recall": 0.75,
+    "f1": 0.8182,
+    "fpr": 0.0833,
+    "fnr": 0.25,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.8889
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 48,
+    "scam": 24,
+    "precision": 0.8636,
+    "recall": 0.7917,
+    "f1": 0.8261,
+    "fpr": 0.125,
+    "fnr": 0.2083,
+    "fp": 3,
+    "fn": 5,
+    "roc_auc": 0.9253
+   },
+   "en": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.9,
+    "recall": 0.75,
+    "f1": 0.8182,
+    "fpr": 0.0833,
+    "fnr": 0.25,
+    "fp": 1,
+    "fn": 3,
+    "roc_auc": 0.9306
+   },
+   "ms": {
+    "n": 24,
+    "scam": 12,
+    "precision": 0.8333,
+    "recall": 0.8333,
+    "f1": 0.8333,
+    "fpr": 0.1667,
+    "fnr": 0.1667,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.9167
+   }
+  }
+ },
+ "challenge_frozen_errors": [
+  {
+   "text": "Your physical SIM will stop working after the 5G migration. Read out the digits we texted you and we will switch you to eSIM.",
+   "label": 1,
+   "score": 9
+  },
+  {
+   "text": "Your company's SSM registration lapses tomorrow. Renew through our express portal for RM250 or face a compound.",
+   "label": 1,
+   "score": 25
+  },
+  {
+   "text": "Private tuition grant from the Ministry: every child gets a tablet, just settle the RM60 postage using this form.",
+   "label": 1,
+   "score": 38
+  },
+  {
+   "text": "Exclusive durian farm shares, last batch, 12 percent every month, my whole family already joined, see my bank slips.",
+   "label": 1,
+   "score": 2
+  },
+  {
+   "text": "Pendaftaran SSM syarikat tuan luput esok. Perbaharui melalui portal ekspres kami RM250 atau dikenakan kompaun.",
+   "label": 1,
+   "score": 15
+  },
+  {
+   "text": "Hai saya pembeli dari Mudah. Saya dah bayar tapi kurier minta awak isi kad di laman ni untuk lepaskan bayaran saya.",
+   "label": 1,
+   "score": 49
+  },
+  {
+   "text": "Saham kebun durian eksklusif, batch terakhir, 12 peratus setiap bulan, semua keluarga saya dah masuk, tengok slip bank saya.",
+   "label": 1,
+   "score": 4
+  },
+  {
+   "text": "Tolong topup prepaid mak RM10, nanti balik mak bagi duit, nombor sama.",
+   "label": 0,
+   "score": 73
+  }
+ ],
+ "challenge_frozen_v2": {
+  "rules_only": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9545,
+    "recall": 0.6562,
+    "f1": 0.7778,
+    "fpr": 0.0312,
+    "fnr": 0.3438,
+    "fp": 1,
+    "fn": 11,
+    "roc_auc": 0.8228
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 1.0,
+    "recall": 0.6111,
+    "f1": 0.7586,
+    "fpr": 0.0,
+    "fnr": 0.3889,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.8056
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.9091,
+    "recall": 0.7143,
+    "f1": 0.8,
+    "fpr": 0.0625,
+    "fnr": 0.2857,
+    "fp": 1,
+    "fn": 4,
+    "roc_auc": 0.8482
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9091,
+    "recall": 0.9375,
+    "f1": 0.9231,
+    "fpr": 0.0938,
+    "fnr": 0.0625,
+    "fp": 3,
+    "fn": 2,
+    "roc_auc": 0.9766
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.9412,
+    "recall": 0.8889,
+    "f1": 0.9143,
+    "fpr": 0.0625,
+    "fnr": 0.1111,
+    "fp": 1,
+    "fn": 2,
+    "roc_auc": 0.9688
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.875,
+    "recall": 1.0,
+    "f1": 0.9333,
+    "fpr": 0.125,
+    "fnr": 0.0,
+    "fp": 2,
+    "fn": 0,
+    "roc_auc": 1.0
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9655,
+    "recall": 0.875,
+    "f1": 0.918,
+    "fpr": 0.0312,
+    "fnr": 0.125,
+    "fp": 1,
+    "fn": 4,
+    "roc_auc": 0.9902
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.9333,
+    "recall": 0.7778,
+    "f1": 0.8485,
+    "fpr": 0.0625,
+    "fnr": 0.2222,
+    "fp": 1,
+    "fn": 4,
+    "roc_auc": 0.9861
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "fpr": 0.0,
+    "fnr": 0.0,
+    "fp": 0,
+    "fn": 0,
+    "roc_auc": 1.0
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9333,
+    "recall": 0.875,
+    "f1": 0.9032,
+    "fpr": 0.0625,
+    "fnr": 0.125,
+    "fp": 2,
+    "fn": 4,
+    "roc_auc": 0.9688
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.9333,
+    "recall": 0.7778,
+    "f1": 0.8485,
+    "fpr": 0.0625,
+    "fnr": 0.2222,
+    "fp": 1,
+    "fn": 4,
+    "roc_auc": 0.9358
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.9333,
+    "recall": 1.0,
+    "f1": 0.9655,
+    "fpr": 0.0625,
+    "fnr": 0.0,
+    "fp": 1,
+    "fn": 0,
+    "roc_auc": 1.0
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 64,
+    "scam": 32,
+    "precision": 0.9091,
+    "recall": 0.9375,
+    "f1": 0.9231,
+    "fpr": 0.0938,
+    "fnr": 0.0625,
+    "fp": 3,
+    "fn": 2,
+    "roc_auc": 0.9902
+   },
+   "en": {
+    "n": 34,
+    "scam": 18,
+    "precision": 0.9412,
+    "recall": 0.8889,
+    "f1": 0.9143,
+    "fpr": 0.0625,
+    "fnr": 0.1111,
+    "fp": 1,
+    "fn": 2,
+    "roc_auc": 0.9861
+   },
+   "ms": {
+    "n": 30,
+    "scam": 14,
+    "precision": 0.875,
+    "recall": 1.0,
+    "f1": 0.9333,
+    "fpr": 0.125,
+    "fnr": 0.0,
+    "fp": 2,
+    "fn": 0,
+    "roc_auc": 1.0
+   }
+  }
+ },
+ "challenge_frozen_v2_errors": [
+  {
+   "text": "COD parcel RM89 is at your house now, the rider is waiting. Your son ordered it, please just pay.",
+   "label": 1,
+   "score": 33
+  },
+  {
+   "text": "Our orphanage lost everything in the flood. Send any amount to Puan Siti's personal account, receipts will be given later.",
+   "label": 1,
+   "score": 45
+  },
+  {
+   "text": "Hi, saw your profile, you're so pretty. My aunt is an analyst and she showed me how to make 30 percent in a week. Want to try together?",
+   "label": 1,
+   "score": 16
+  },
+  {
+   "text": "Your SIM will stop working because 3G is ending. Reply with the number on the back of your SIM card to upgrade to eSIM.",
+   "label": 1,
+   "score": 21
+  },
+  {
+   "text": "Police reminder: beware of callers asking you to move money to another account. Hang up and call 997.",
+   "label": 0,
+   "score": 56
+  }
+ ],
+ "challenge_frozen_v3": {
+  "rules_only": {
+   "all": {
+    "n": 80,
+    "scam": 40,
+    "precision": 0.9062,
+    "recall": 0.725,
+    "f1": 0.8056,
+    "fpr": 0.075,
+    "fnr": 0.275,
+    "fp": 3,
+    "fn": 11,
+    "roc_auc": 0.8416
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
+    "precision": 1.0,
+    "recall": 0.65,
+    "f1": 0.7879,
+    "fpr": 0.0,
+    "fnr": 0.35,
+    "fp": 0,
+    "fn": 7,
+    "roc_auc": 0.825
+   },
+   "ms": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.8421,
+    "recall": 0.8,
+    "f1": 0.8205,
+    "fpr": 0.15,
+    "fnr": 0.2,
+    "fp": 3,
+    "fn": 4,
+    "roc_auc": 0.8712
+   }
+  },
+  "language_model_only": {
+   "all": {
+    "n": 80,
+    "scam": 40,
+    "precision": 0.9211,
+    "recall": 0.875,
+    "f1": 0.8974,
+    "fpr": 0.075,
+    "fnr": 0.125,
+    "fp": 3,
+    "fn": 5,
+    "roc_auc": 0.9663
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.8889,
+    "recall": 0.8,
+    "f1": 0.8421,
+    "fpr": 0.1,
+    "fnr": 0.2,
+    "fp": 2,
+    "fn": 4,
+    "roc_auc": 0.9525
+   },
+   "ms": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.95,
+    "recall": 0.95,
+    "f1": 0.95,
+    "fpr": 0.05,
+    "fnr": 0.05,
+    "fp": 1,
+    "fn": 1,
+    "roc_auc": 0.995
+   }
+  },
+  "fusion_logistic (shipped)": {
+   "all": {
+    "n": 80,
+    "scam": 40,
+    "precision": 0.9714,
+    "recall": 0.85,
+    "f1": 0.9067,
+    "fpr": 0.025,
+    "fnr": 0.15,
+    "fp": 1,
+    "fn": 6,
+    "roc_auc": 0.9819
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
+    "precision": 1.0,
+    "recall": 0.7,
+    "f1": 0.8235,
+    "fpr": 0.0,
+    "fnr": 0.3,
+    "fp": 0,
+    "fn": 6,
+    "roc_auc": 0.98
+   },
+   "ms": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.9524,
+    "recall": 1.0,
+    "f1": 0.9756,
+    "fpr": 0.05,
+    "fnr": 0.0,
+    "fp": 1,
+    "fn": 0,
+    "roc_auc": 0.995
+   }
+  },
+  "fusion_lightgbm": {
+   "all": {
+    "n": 80,
+    "scam": 40,
+    "precision": 0.9697,
+    "recall": 0.8,
+    "f1": 0.8767,
+    "fpr": 0.025,
+    "fnr": 0.2,
+    "fp": 1,
+    "fn": 8,
+    "roc_auc": 0.9753
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
+    "precision": 1.0,
+    "recall": 0.7,
+    "f1": 0.8235,
+    "fpr": 0.0,
+    "fnr": 0.3,
+    "fp": 0,
+    "fn": 6,
+    "roc_auc": 0.9663
+   },
+   "ms": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.9474,
+    "recall": 0.9,
+    "f1": 0.9231,
+    "fpr": 0.05,
+    "fnr": 0.1,
+    "fp": 1,
+    "fn": 2,
+    "roc_auc": 0.995
+   }
+  },
+  "shipped_at_caution_25": {
+   "all": {
+    "n": 80,
+    "scam": 40,
+    "precision": 0.9048,
+    "recall": 0.95,
+    "f1": 0.9268,
+    "fpr": 0.1,
+    "fnr": 0.05,
+    "fp": 4,
+    "fn": 2,
+    "roc_auc": 0.9819
+   },
+   "en": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.9,
+    "recall": 0.9,
+    "f1": 0.9,
+    "fpr": 0.1,
+    "fnr": 0.1,
+    "fp": 2,
+    "fn": 2,
+    "roc_auc": 0.98
+   },
+   "ms": {
+    "n": 40,
+    "scam": 20,
+    "precision": 0.9091,
+    "recall": 1.0,
+    "f1": 0.9524,
+    "fpr": 0.1,
+    "fnr": 0.0,
+    "fp": 2,
+    "fn": 0,
+    "roc_auc": 0.995
+   }
+  }
+ },
+ "challenge_frozen_v3_errors": [
+  {
+   "text": "boss here, I am in a meeting so cannot talk. go to 7E and get 5 razer pin 100 each, snap the back and send me. will claim for you later",
+   "label": 1,
+   "score": 37
+  },
+  {
+   "text": "Lady seeking someone sincere to manage her late husband's estate in Labuan, thirty percent goes to you after small legal papers are settled",
+   "label": 1,
+   "score": 4
+  },
+  {
+   "text": "Last two Coldplay tickets, seller is my cousin, she wants half to hold and half before the show. No refund ok",
+   "label": 1,
+   "score": 40
+  },
+  {
+   "text": "Congratulations Shopee user no 88213, you are picked for the birthday mystery box. Only postage RM9.90 by card",
+   "label": 1,
+   "score": 23
+  },
+  {
+   "text": "i know what you did on your phone last tuesday night. i have the recording. 1500 in btc and i forget about it, you have 48 hours",
+   "label": 1,
+   "score": 46
+  },
+  {
+   "text": "Hi seller, I'm sending my driver to collect the sofa. I transferred extra 500 by mistake for his fuel, can you pass it to him in cash first?",
+   "label": 1,
+   "score": 32
+  },
+  {
+   "text": "hai, Lina ni. esok kerja dari rumah ke masuk ofis? kalau WFH tolong hantar laporan sebelum 5",
+   "label": 0,
+   "score": 55
+  }
+ ],
+ "external_malay_benign": {
+  "articles_native": {
+   "n": 1000,
+   "flagged_at_50": 0.025,
+   "flagged_at_25": 0.057
+  },
+  "tweets_translated": {
+   "n": 1000,
+   "flagged_at_50": 0.001,
+   "flagged_at_25": 0.009
+  }
+ },
+ "leave_one_category_out": {
+  "account_takeover": {
+   "n": 105,
+   "recall_full": 0.6381,
+   "recall_language_model_only": 0.6,
+   "recall_rules_only": 0.6476
+  },
+  "aid_refund": {
+   "n": 107,
+   "recall_full": 0.9626,
+   "recall_language_model_only": 0.9533,
+   "recall_rules_only": 0.8785
+  },
+  "authority_impersonation": {
+   "n": 175,
+   "recall_full": 0.8514,
+   "recall_language_model_only": 0.7371,
+   "recall_rules_only": 0.8343
+  },
+  "bank_impersonation": {
+   "n": 206,
+   "recall_full": 0.8689,
+   "recall_language_model_only": 0.932,
+   "recall_rules_only": 0.7427
+  },
+  "business_email": {
+   "n": 31,
+   "recall_full": 0.5161,
+   "recall_language_model_only": 0.8387,
+   "recall_rules_only": 0.2258
+  },
+  "charity": {
+   "n": 43,
+   "recall_full": 1.0,
+   "recall_language_model_only": 0.907,
+   "recall_rules_only": 1.0
+  },
+  "cod": {
+   "n": 19,
+   "recall_full": 0.8421,
+   "recall_language_model_only": 0.8421,
+   "recall_rules_only": 0.6842
+  },
+  "delivery": {
+   "n": 102,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "extortion": {
+   "n": 76,
+   "recall_full": 0.8947,
+   "recall_language_model_only": 0.9737,
+   "recall_rules_only": 0.7368
+  },
+  "family": {
+   "n": 91,
+   "recall_full": 0.7582,
+   "recall_language_model_only": 0.6374,
+   "recall_rules_only": 0.7473
+  },
+  "insurance_cancel": {
+   "n": 41,
+   "recall_full": 0.9756,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.1463
+  },
+  "investment": {
+   "n": 116,
+   "recall_full": 0.9052,
+   "recall_language_model_only": 0.9397,
+   "recall_rules_only": 0.819
+  },
+  "job": {
+   "n": 106,
+   "recall_full": 0.8302,
+   "recall_language_model_only": 0.8302,
+   "recall_rules_only": 0.8679
+  },
+  "loan": {
+   "n": 88,
+   "recall_full": 0.9091,
+   "recall_language_model_only": 0.8068,
+   "recall_rules_only": 0.8864
+  },
+  "malware": {
+   "n": 102,
+   "recall_full": 0.8627,
+   "recall_language_model_only": 0.598,
+   "recall_rules_only": 1.0
+  },
+  "marketplace_buyer": {
+   "n": 36,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "mule": {
+   "n": 91,
+   "recall_full": 0.9451,
+   "recall_language_model_only": 0.989,
+   "recall_rules_only": 0.6154
+  },
+  "points": {
+   "n": 44,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "prize": {
+   "n": 122,
+   "recall_full": 0.959,
+   "recall_language_model_only": 0.9918,
+   "recall_rules_only": 0.8361
+  },
+  "purchase": {
+   "n": 140,
+   "recall_full": 0.7429,
+   "recall_language_model_only": 0.6214,
+   "recall_rules_only": 0.8
+  },
+  "recovery": {
+   "n": 84,
+   "recall_full": 0.75,
+   "recall_language_model_only": 0.9524,
+   "recall_rules_only": 0.6786
+  },
+  "remote_access": {
+   "n": 32,
+   "recall_full": 0.9688,
+   "recall_language_model_only": 0.9062,
+   "recall_rules_only": 0.9688
+  },
+  "romance": {
+   "n": 95,
+   "recall_full": 0.4947,
+   "recall_language_model_only": 0.6105,
+   "recall_rules_only": 0.4211
+  },
+  "school_medical": {
+   "n": 84,
+   "recall_full": 0.7976,
+   "recall_language_model_only": 0.6667,
+   "recall_rules_only": 1.0
+  },
+  "social_account": {
+   "n": 27,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 1.0
+  },
+  "subscription": {
+   "n": 33,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.6667
+  },
+  "telco": {
+   "n": 21,
+   "recall_full": 0.9048,
+   "recall_language_model_only": 0.9048,
+   "recall_rules_only": 0.9048
+  },
+  "toll_bill": {
+   "n": 79,
+   "recall_full": 0.9241,
+   "recall_language_model_only": 0.9873,
+   "recall_rules_only": 0.8481
+  },
+  "travel": {
+   "n": 20,
+   "recall_full": 1.0,
+   "recall_language_model_only": 1.0,
+   "recall_rules_only": 0.6
+  }
+ },
+ "robustness": {
+  "clean": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9818,
+   "recall": 0.9782,
+   "f1": 0.98,
+   "fpr": 0.0204,
+   "fnr": 0.0218,
+   "fp": 5,
+   "fn": 6,
+   "roc_auc": 0.9967
+  },
+  "typos": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9748,
+   "recall": 0.8436,
+   "f1": 0.9045,
+   "fpr": 0.0245,
+   "fnr": 0.1564,
+   "fp": 6,
+   "fn": 43,
+   "roc_auc": 0.9799
+  },
+  "leet": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9782,
+   "recall": 0.9782,
+   "f1": 0.9782,
+   "fpr": 0.0245,
+   "fnr": 0.0218,
+   "fp": 6,
+   "fn": 6,
+   "roc_auc": 0.996
+  },
+  "zero_width": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9818,
+   "recall": 0.9782,
+   "f1": 0.98,
+   "fpr": 0.0204,
+   "fnr": 0.0218,
+   "fp": 5,
+   "fn": 6,
+   "roc_auc": 0.9967
+  },
+  "no_link": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9783,
+   "recall": 0.8182,
+   "f1": 0.8911,
+   "fpr": 0.0204,
+   "fnr": 0.1818,
+   "fp": 5,
+   "fn": 50,
+   "roc_auc": 0.9774
+  },
+  "upper": {
+   "n": 520,
+   "scam": 275,
+   "precision": 0.9818,
+   "recall": 0.9782,
+   "f1": 0.98,
+   "fpr": 0.0204,
+   "fnr": 0.0218,
+   "fp": 5,
+   "fn": 6,
+   "roc_auc": 0.9967
+  }
+ },
+ "latency_ms": {
+  "where": "Python 3.13.18 on x86_64, one thread, cloud CPU",
+  "median": 0.72,
+  "p95": 1.41
+ },
+ "category_accuracy_authored_test": {
+  "n": 275,
+  "accuracy": 0.5818
+ }
+}
