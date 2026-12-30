@@ -2,7 +2,7 @@
 // from this project's releases page, and uses it only when its fingerprint is right. While it is not there, the small model answers.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { brotliDecompressSync } from "node:zlib";
+import { gunzipSync } from "node:zlib";
 import * as ort from "onnxruntime-web/wasm";
 import table from "../../../shared/mmbert/pieces.txt";
 import type { Big, Kind } from "./engine.ts";
@@ -28,10 +28,10 @@ async function fetchModel(): Promise<Uint8Array> {
   return all;
 }
 export async function load(): Promise<Run> {
-  // The same runtime as in the browser. Neon runs no machine code that is not part of the function, and the native runtime is too large to upload.
-  const [file, code] = await Promise.all([fetchModel(), readFile(new URL("./ort.wasm.br", import.meta.url))]);
-  if (createHash("sha256").update(file).digest("hex") !== BIG.sha256) throw new Error("The model is damaged");
-  ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = brotliDecompressSync(code) as unknown as ArrayBuffer;
+  // The same runtime as in the browser, WebAssembly. An upload to Neon may not be large enough to hold it, so it is fetched like the model.
+  const [file, code] = await Promise.all([fetchModel(), fetch(BIG.runtime.file, { signal: AbortSignal.timeout(30_000) }).then(async (r) => { if (!r.ok) throw new Error(`The runtime answered ${r.status}`); return gunzipSync(new Uint8Array(await r.arrayBuffer()), { maxOutputLength: 40_000_000 }); })]);
+  for (const [name, bytes, right] of [["model", file, BIG.sha256], ["runtime", code, BIG.runtime.sha256]] as const) if (createHash("sha256").update(bytes).digest("hex") !== right) throw new Error(`The ${name} is damaged`);
+  ort.env.wasm.numThreads = 1; ort.env.wasm.wasmBinary = code as unknown as ArrayBuffer;
   const s = await ort.InferenceSession.create(file, { executionProviders: ["wasm"], enableCpuMemArena: false, enableMemPattern: false });
   // One at a time: two at once would only make both slower.
   let last: Promise<unknown> = Promise.resolve();
