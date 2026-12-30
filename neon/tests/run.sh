@@ -7,4 +7,4 @@ export DATABASE_URL="${ADMIN_URL%/*}/scamshield_neon"
 for f in migrations/*.sql; do psql -q "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 psql -q "$DATABASE_URL" -f tests/app_sign_in.sql > /dev/null && echo "app sign-in: all checks passed"
 node build.mjs tests
-node --test --test-force-exit ../out/neon/tests/parity.mjs ../out/neon/tests/api.mjs
+node --test --test-force-exit ../out/neon/tests/parity.mjs ../out/neon/tests/mmbert.mjs ../out/neon/tests/api.mjs
