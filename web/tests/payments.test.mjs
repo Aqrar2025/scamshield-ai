@@ -44,12 +44,14 @@ const event = async (type, object, x = {}) => (await site.hook(new Request("http
 const paying = (plan = "pro") => { W.members[ME] = { plan, customer: "cus_me" }; W.customers.cus_me = { id: "cus_me" }; W.subs.sub_1 = sub("sub_1", plan); W.paid.pi_1 = [{ invoice: "in_sub_1" }]; W.invoices.in_sub_1 = { id: "in_sub_1", parent: { subscription_details: { subscription: "sub_1" } } }; };
 beforeEach(() => { globalThis.W = { me: ME, take: () => true, members: {}, customers: {}, subs: {}, pages: [], charges: {}, invoices: {}, paid: {}, mails: [], owner: [], gone: [], seen: new Set(), asked: [], setups: {}, changed: [], ended: 0, password: "the old password" }; Object.assign(process.env, { STRIPE_SECRET_KEY: "rk_test_x", STRIPE_WEBHOOK_SECRET: "x", STRIPE_TESTERS: "user_zzzzzzzzzzzz, " + ME, SITE_URL: "https://s.test" }); });
 
-test("test keys only sell to the testers, live keys to everyone", async () => {
+test("test keys only sell to the testers, live keys to everyone once the list of testers is gone", async () => {
   const may = async () => (await (await site.canBuy()).json()).open; assert.equal(await may(), true);
   assert.equal((await buy("pro"))[0], 200);
   W.me = "user_bbbbbbbbbbbb"; assert.equal(await may(), false); assert.equal((await buy("pro"))[0], 503);
   process.env.STRIPE_TESTERS = ""; W.me = ME; assert.equal((await buy("pro"))[0], 503);
   process.env.STRIPE_SECRET_KEY = "rk_live_x"; assert.equal((await buy("pro"))[0], 200);
+  process.env.STRIPE_TESTERS = ME; assert.equal((await buy("pro"))[0], 200); W.me = "user_bbbbbbbbbbbb"; assert.equal(await may(), false); assert.equal((await buy("pro"))[0], 503);
+  process.env.STRIPE_TESTERS = ""; assert.equal((await buy("pro"))[0], 200); W.me = ME;
   process.env.STRIPE_WEBHOOK_SECRET = ""; assert.equal((await buy("pro"))[0], 503); assert.equal(await event("invoice.paid", { customer: "cus_me" }), 503);
 });
 test("buying, from the page to the plan", async () => {
