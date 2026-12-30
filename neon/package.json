@@ -10,7 +10,7 @@
   "dependencies": {
     "google-libphonenumber": "3.2.49",
     "postgres": "3.4.7",
-    "onnxruntime-node": "1.31.1"
+    "onnxruntime-web": "1.31.1"
   },
   "devDependencies": {
     "@types/google-libphonenumber": "7.4.30",
