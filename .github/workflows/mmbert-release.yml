@@ -1,0 +1,17 @@
+name: mmBERT release
+# Puts the shrunken model on the releases page, where the app fetches it. The run is the one that made it.
+on: { push: { branches: [mmsmall], paths: [".github/workflows/mmbert-release.yml"] } }
+permissions: { contents: write, actions: read }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", RUN: "52745411163", TAG: mmbert-1 }
+    steps:
+      - run: |
+          gh run download "$RUN" -n mmbert-small -D m && cp m/checkpoints/mmbert-small/q8.onnx "$TAG.onnx" && sha256sum "$TAG.onnx" && stat -c '%s bytes' "$TAG.onnx"
+          cat > notes.md <<'E'
+          The larger language model that ScamShield AI 3.7 can fetch for checks without internet. It is not an app: do not install it. The app downloads it by itself from its Offline page and uses it only when its fingerprint is right.
+
+          Made from [mmBERT-base](https://huggingface.co/jhu-clsp/mmBERT-base) by Marc Marone, Orion Weller and others (MIT licence), trained further on this repository's examples, cut down to 40,000 word pieces and stored in 8 bits. Data: UCI SMS Spam Collection (CC BY 4.0), Malaya-Dataset (Apache 2.0) and messages we wrote.
+          E
+          gh release create "$TAG" "$TAG.onnx" --title "Language model for ScamShield AI 3.7 (mmBERT)" --notes-file notes.md --prerelease --target main
