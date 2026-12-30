@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 from app.engine import features  # noqa: E402
 
-WEIGHT = {"authored": 4.0, "uci_sms": 1.0, "malaya_emotion": .5}
+WEIGHT = {"authored": 4.0, "uci_sms": 1.0, "malaya_emotion": 1.0}
 MAX_FEATURES, MIN_DF = 18000, 3
 
 
@@ -122,7 +122,7 @@ def main():
         f = (f1_score(y, p > 0) + f1_score(y[au], p[au] > 0)) / 2
         print(f"C={C} val F1(all+authored)/2={f:.4f} features={len(lm['vocab'])}")
         if best is None or f > best[0]: best = (f, C, lm)
-    model = {"version": "lr-ngram-2.2.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
+    model = {"version": "lr-ngram-2.3.0", "language": best[2], "fusion": {"intercept": -2.5, "language": .8, "rules": 1.0, "link": 1.0, "has_link": .2}}
     model["fusion"] = fit_fusion_oof(train + val, best[1], model)
     model["category"] = fit_category(train + val)
     model["meta"] = {"C": best[1], "train_messages": len(train), "val_messages": len(val), "seed": 2027, "val_f1_mean": round(best[0], 4)}

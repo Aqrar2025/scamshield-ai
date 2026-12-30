@@ -237,7 +237,7 @@ HAM = {
 }
 
 
-def build(rng, fill, noise, scams=26, honest=34):
+def build(rng, fill, noise, scams=26, honest=34, source=None):
     """About the same number of messages for every theme and language. Some have only one part, as real messages often do."""
     rows = []
     def mix(parts, n):
@@ -247,7 +247,7 @@ def build(rng, fill, noise, scams=26, honest=34):
             k = rng.random(); x, y, z = rng.choice(a), rng.choice(b), rng.choice(c)
             out.add(" ".join(p for p in ((x, y, z) if k < .55 else (x, y) if k < .8 else (y, x) if k < .9 else (y, z)) if p))
         return sorted(out)
-    for y, src, n in ((1, SCAM, scams), (0, HAM, honest)):
+    for y, src, n in ((1, source.SCAM if source else SCAM, scams), (0, source.HAM if source else HAM, honest)):
         for theme, v in src.items():
             cat, langs = v if y else ("none", v)
             for lang, parts in langs.items():
