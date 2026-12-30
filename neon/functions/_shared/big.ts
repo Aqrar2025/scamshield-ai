@@ -54,5 +54,7 @@ const within = <X>(p: Promise<X>, ms: number) => { let t: NodeJS.Timeout; return
 export async function big(kind: Kind, content: string): Promise<Big | null> {
   const words = wordsOf(kind, content), run = warm();
   if (words === null || !run) return null;
-  try { return await within(run.then((r) => ask(pieces ??= new Pieces(table), r, words)), Number(process.env.MMBERT_WAIT_MS ?? 25_000)); } catch (e) { console.error("The small model answered instead:", (e as Error).message); return null; }
+  // Neon's machines need about 1.6 seconds for a short message and 5 for each part of a long one. Nobody waits for more than this.
+  let over = false;
+  try { return await within(run.then((r) => ask(pieces ??= new Pieces(table), async (ids) => { if (over) throw new Error("no longer needed"); return r(ids); }, words)), Number(process.env.MMBERT_WAIT_MS ?? 25_000)); } catch (e) { console.error("The small model answered instead:", (e as Error).message); return null; } finally { over = true; }
 }
