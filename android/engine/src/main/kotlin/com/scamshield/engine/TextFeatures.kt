@@ -62,6 +62,10 @@ object TextFeatures {
         return words.size >= WORDS_LEAST && words.count { it in common } < KNOWN_SHARE * words.size
     }
 
+    private val SPACE = rx("\\s+")
+    /** The text as mmBERT reads it: cleaned, with every address replaced, because links have their own part of the engine. */
+    fun reading(text: String): String = SPACE.replace(URL.replace(clean(text).text, " [link] "), " ").trim().ifEmpty { "." }
+
     fun tokens(text: String): List<String> {
         var t = clean(text).text
         t = URL.replace(t, " xxurl ")
