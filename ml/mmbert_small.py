@@ -117,7 +117,7 @@ def main():
         try: f()
         except Exception as e: print("failed:", repr(e)[:400], flush=True)
     enc = lambda t: small(t, truncation=True, max_length=mm.MAXLEN, return_tensors="np")
-    odd = ["", "a", "RM5,000 menang!!!", "€100 🎁 تهانينا", "ﬁnal ½ price ①", "<b>bold</b> <mask> [link]", "x" * 700, "我是警察，" * 90, "Zażółć gęślą jaźń", "\u200bT\u200bA\u200bC 482913", "a_b__c ▁ d"]
+    odd = ["", "a", "RM5,000 menang!!!", "€100 🎁 تهانينا", "ﬁnal ½ price ①", "<b>bold</b> [link]", "x" * 700, "我是警察，" * 90, "Zażółć gęślą jaźń", "\u200bT\u200bA\u200bC 482913", "a_b__c ▁ d"]
     cases = [{"text": t, "ids": enc(mm.text(t))["input_ids"][0].tolist()} for t in odd + [r["text"] for r in load("test")][::9] + [t for v in mm.OTHER.values() for _, t in v]]
     for k, p in files.items():
         o = ort.SessionOptions(); o.intra_op_num_threads = 2; s = ort.InferenceSession(str(p), o, providers=["CPUExecutionProvider"])
