@@ -91,6 +91,8 @@ The products, prices and customer portal exist in the Stripe sandbox, made in De
 
 The portal lets members see receipts, change their card, cancel at the end of the month, and switch between the two prices. Moving up is charged for the difference at once. Moving down happens at the end of the month.
 
+A plan can be paid by the year, with `/checkout?plan=plus&every=year` or in the app: RM149 for Plus and RM299 for Pro. The lookup keys are `scamshield_plus_yearly` and `scamshield_pro_yearly`, and `neon/migrations/010_yearly.sql` adds the column. From monthly to yearly starts at once, and what is left of the month is taken off. From yearly to monthly, or to a smaller plan, waits until the paid time is over. Stripe's portal has the same rules (`schedule_at_period_end`: `decreasing_item_amount` and `shortening_interval`). The webhook also needs the event `invoice.upcoming`, so that people are told before a year renews.
+
 A single month can be bought too, with `/checkout?plan=plus&once=1`. That is an ordinary payment, so GrabPay is offered next to cards, Google Pay and Apple Pay. GrabPay cannot pay for a plan that renews. The prices have the lookup keys `scamshield_plus_once` and `scamshield_pro_once`. The month is a row in `scamshield_web.months` (`neon/migrations/009_months.sql`) and ends by its own date. GrabPay leaves the site and comes back to `/checkout/back`, which asks Stripe whether it was paid. Apply the migration before deploying the site.
 
 What ends a plan early: a full refund of the newest payment, a dispute, or a fraud warning from the bank. The last two also email `CONTACT_EMAIL`. A partial refund, or one for an old month, leaves the plan on. Nothing is ever refunded by the site itself.
