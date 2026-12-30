@@ -105,11 +105,12 @@ export default function Home() {
         <table>
           <thead><tr><th scope="col"><T en="Test" ms="Ujian" /></th><th scope="col"><T en="Scams caught" ms="Penipuan dikesan" /></th><th scope="col"><T en="False alarms" ms="Amaran palsu" /></th></tr></thead>
           <tbody>
-            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="18 of 24" ms="18 / 24" /></b></td><td><b><T en="1 of 24" ms="1 / 24" /></b></td></tr>
-            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>88.1%</b></td><td><b>1.6%</b></td></tr>
+            <tr><th scope="row"><T en="Hard test" ms="Ujian sukar" /><span><T en="48 messages we wrote about scams in Malaysia" ms="48 mesej yang kami tulis tentang penipuan di Malaysia" /></span></th><td><b><T en="24 of 24" ms="24 / 24" /></b></td><td><b><T en="2 of 24" ms="2 / 24" /></b></td></tr>
+            <tr><th scope="row"><T en="Familiar messages" ms="Mesej lazim" /><span><T en="1,527 messages like the ones it learned from" ms="1,527 mesej seperti yang digunakan untuk melatihnya" /></span></th><td><b>96%</b></td><td><b>1.0%</b></td></tr>
           </tbody>
         </table>
-        <p className="fine"><T en={`Version ${about.model} with ${about.signs} written rules, without scam.ai. Real messages will differ.`} ms={`Versi ${about.model} dengan ${about.signs} peraturan bertulis, tanpa scam.ai. Mesej sebenar akan berbeza.`} /></p>
+        <p className="fine"><T en={`This is mmBERT, the larger language model, with ${about.signs} written rules and without scam.ai. We wrote the hard test ourselves, so expect real messages to be harder.`} ms={`Ini mmBERT, model bahasa yang lebih besar, dengan ${about.signs} peraturan bertulis dan tanpa scam.ai. Kami menulis ujian sukar itu sendiri, jadi jangkakan mesej sebenar lebih sukar.`} /></p>
+        <p className="fine"><T en="A small model answers while mmBERT loads, and on devices that cannot run it. It caught 18 of 24 with 1 false alarm on the hard test, and 88.1% with 1.6% on familiar messages." ms="Model kecil menjawab sementara mmBERT dimuatkan, dan pada peranti yang tidak dapat menjalankannya. Ia mengesan 18 / 24 dengan 1 amaran palsu dalam ujian sukar, dan 88.1% dengan 1.6% bagi mesej lazim." /></p>
         </div>
       </div></section>
 

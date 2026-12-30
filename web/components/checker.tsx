@@ -1,11 +1,12 @@
 "use client";
 import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Lang, useLang } from "@/components/lang";
 import { Shield } from "@/components/frame";
 import { Detailed } from "@/components/detailed";
 import { change, SaveOffer } from "@/components/save-offer";
+import { Stronger, useStronger } from "@/components/stronger";
 import type { View } from "@/lib/view";
 
 type Say = { en: string; ms: string };
@@ -54,7 +55,7 @@ function Marked({ view }: { view: View }) {
   return <p className="said" dir="auto" lang="und" tabIndex={0}>{out}</p>;
 }
 
-function Result({ view, lang, children }: { view: View; lang: Lang; children?: React.ReactNode }) {
+function Result({ view, lang, top, children }: { view: View; lang: Lang; top?: React.ReactNode; children?: React.ReactNode }) {
   const { result: r } = view, score = Math.round(r.score);
   const parts = Object.entries(r.contributions).filter(([, v]) => v >= .5);
   const signs = r.indicators.filter((i) => i.status !== "info" || r.level === "low"), first = signs.slice(0, 4), rest = signs.slice(4);
@@ -69,6 +70,7 @@ function Result({ view, lang, children }: { view: View; lang: Lang; children?: R
         <div className="bar" aria-hidden="true"><div style={{ width: `${Math.max(score, 1)}%` }}>{parts.map(([k, v]) => <i key={k} className={k} style={{ flexGrow: v }} />)}</div></div>
         <ul className="parts">{parts.map(([k, v]) => <li key={k} className={k}>{PARTS[k]?.[lang] ?? k} <b>{Math.round(v)}</b></li>)}</ul>
       </>}
+      {top}
       <Marked view={view} />
       {view.actions.length > 0 && <><h2>{T.todo[lang]}</h2><ul className="todo">{view.actions.slice(0, 4).map((a) => <li key={a.en}>{a[lang]}</li>)}</ul></>}
       {(r.level === "critical" || r.level === "high") && <p className="urgent"><a href="tel:997" data-track="call 997">{T.sent[lang]}</a></p>}
@@ -81,12 +83,13 @@ function Result({ view, lang, children }: { view: View; lang: Lang; children?: R
 }
 
 /** For what we cannot judge: another language, or a number nobody has listed. Words in place of a number that would look like good news. */
-function Told({ view, lang, children }: { view: View; lang: Lang; children?: React.ReactNode }) {
+function Told({ view, lang, top, children }: { view: View; lang: Lang; top?: React.ReactNode; children?: React.ReactNode }) {
   const v = view.verdict!, d = view.result.details, home = ["MY", "", undefined].includes(d.region), signs = view.result.indicators.filter((i) => i.id !== "unknown_number" && i.id !== "official_line");
   return (
     <div className="result told">
       <div className="named"><LevelIcon level="low" /><div><p className="level">{v.title[lang]}</p><p>{v.body[lang]}</p></div></div>
       {v.id === "no_record" && (home ? <p className="mule"><a className="button main" href="https://semakmule.rmp.gov.my" target="_blank" rel="noreferrer" data-track="semak mule">{T.mule[lang]}</a><span>{T.muleNote[lang]}</span></p> : <p>{T.abroad[lang]}</p>)}
+      {top}
       <Marked view={view} />
       <h2>{T.todo[lang]}</h2><ul className="todo">{view.actions.map((a) => <li key={a.en}>{a[lang]}</li>)}</ul>
       {signs.length > 0 && <><h2>{T.why[lang]}</h2><ul className="signs">{signs.map((i) => <li key={i.id}><strong>{i.title[lang]}</strong><span>{i.why[lang]}</span></li>)}</ul></>}
@@ -141,13 +144,16 @@ export function Checker({ blank, children, art }: { blank: View; children: React
   const worker = useRef<Worker | null>(null), turn = useRef(0), box = useRef<HTMLTextAreaElement>(null), out = useRef<HTMLDivElement>(null);
   useEffect(() => { setCanPaste(!!navigator.clipboard?.readText); return () => worker.current?.terminate(); }, []);
 
-  const engine = () => (worker.current ??= new Worker("/engine.js", { type: "module" }));
+  const engine = useCallback(() => (worker.current ??= new Worker("/engine.js", { type: "module" })), []);
+  // Once mmBERT can read, the message on the screen is read again, unless scam.ai has already had its say on it.
+  const [was, setWas] = useState<number | null>(null);
+  const strong = useStronger(engine, () => { if (mine && view.kind === "message" && !view.result.indicators.some((i) => i.source === "scamai")) void run({ content: view.content }).then((a) => { if (a.view) { const now = Math.round(a.view.result.score), old = Math.round(view.result.score); setWas(now !== old && !view.verdict ? old : null); setView(a.view); void keep(a.view, false); } }).catch(() => {}); });
   const run = (message: Record<string, unknown>) => new Promise<{ view: View; unknown?: "wallet" | "email" }>((ok, no) => {
     const id = ++turn.current, w = engine();
     const done = () => { clearTimeout(t); w.removeEventListener("message", hear); w.removeEventListener("error", bad); };
-    const bad = () => { done(); worker.current = null; w.terminate(); no(new Error("engine")); };
+    const bad = () => { done(); worker.current = null; w.terminate(); if (strong.stage === "ready" || strong.stage === "loading") strong.lost(); no(new Error("engine")); };
     const hear = (e: MessageEvent) => { if (e.data.id !== id) return; done(); if (e.data.failed) no(new Error("engine")); else ok(e.data); };
-    const t = setTimeout(bad, 30_000);
+    const t = setTimeout(bad, 60_000);
     w.addEventListener("message", hear); w.addEventListener("error", bad); w.postMessage({ id, ...message });
   });
   /** For members: adds the outcome to their account, if they have said yes to that. Until then only the question is asked, and nothing about the check is sent. */
@@ -165,19 +171,19 @@ export function Checker({ blank, children, art }: { blank: View; children: React
   async function check(content: string) {
     if (busy) return;
     if (!content.trim()) { setNote(T.empty); box.current?.focus(); return; }
-    setBusy("check"); setNote(null); setOpinion(null);
+    setBusy("check"); setNote(null); setOpinion(null); setWas(null);
     try {
       const a = await run({ content });
       if (a.unknown) setNote(T[a.unknown]);
       else {
-        setView(a.view); setMine((n) => n + 1); void keep(a.view, true);
+        setView(a.view); setMine((n) => n + 1); void keep(a.view, true); if (a.view.kind === "message") strong.wanted();
         requestAnimationFrame(() => { if (out.current && out.current.getBoundingClientRect().top > innerHeight * .6) out.current.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
       }
     } catch { setNote(T.broken); }
     setBusy("");
   }
   async function paste() {
-    engine();
+    strong.near();
     try { const t = (await navigator.clipboard.readText()).slice(0, 10_000); setText(t); setNote(t.trim() ? null : T.empty); box.current?.focus(); } catch { setNote(T.blocked); }
   }
   async function second() {
@@ -196,7 +202,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
         <form onSubmit={(e) => { e.preventDefault(); check(text); }}>
           <div className="over"><label htmlFor="paste">{T.label[lang]}</label>
             {text ? <button type="button" onClick={() => { setText(""); setNote(null); box.current?.focus(); }} data-track="clear">{T.clear[lang]}</button> : canPaste && <button type="button" onClick={paste} data-track="paste">{T.paste[lang]}</button>}</div>
-          <textarea id="paste" ref={box} value={text} maxLength={10_000} rows={5} placeholder={T.here[lang]} aria-describedby="paste-note paste-private" onFocus={engine} onChange={(e) => { setText(e.target.value); setNote(null); }} />
+          <textarea id="paste" ref={box} value={text} maxLength={10_000} rows={5} placeholder={T.here[lang]} aria-describedby="paste-note paste-private" onFocus={strong.near} onChange={(e) => { setText(e.target.value); setNote(null); }} />
           <p id="paste-note" className="problem" aria-live="polite">{note?.[lang]}</p>
           <button className="button main" data-track="check">{busy === "check" ? T.checking[lang] : T.check[lang]}</button>
           <p id="paste-private" className="fine">{T.local[lang]}</p>
@@ -204,7 +210,7 @@ export function Checker({ blank, children, art }: { blank: View; children: React
         </form></div>
       <div ref={out} className="show">{!mine ? art : <div className="sheet" aria-busy={busy === "check"}>
         <p className="which" aria-live="polite">{T.yours[lang]}<span className="hidden">: {view.verdict ? `${view.verdict.title[lang]}. ${T.noScore[lang]}` : `${view.level[lang]}, ${Math.round(view.result.score)} ${T.of[lang]}`}</span></p>
-        <Card view={view} lang={lang}>
+        <Card view={view} lang={lang} top={view.kind === "message" && !asked && <Stronger s={strong} lang={lang} was={was} used={!view.verdict && view.result.model_version.startsWith("mmbert")} />}>
           {isSignedIn && detailed && !view.verdict && <Detailed key={`d${mine}`} view={view} />}
           <After key={mine} view={view} lang={lang} />
           {view.kind !== "qr" && !asked && <div className="second">
