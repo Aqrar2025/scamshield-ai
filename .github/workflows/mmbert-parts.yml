@@ -11,6 +11,8 @@ jobs:
       - run: |
           N=$(jq -r .name shared/mmbert/mmbert.json); curl -sSfL --retry 4 -o "$RUNNER_TEMP/m" "$(jq -r .file shared/mmbert/mmbert.json)"; echo "$(jq -r .sha256 shared/mmbert/mmbert.json)  $RUNNER_TEMP/m" | sha256sum -c
           mkdir "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b" && split -b 40000000 -d -a 1 "$RUNNER_TEMP/m" "$N." && ls -la
-          printf '%s\n' "The parts of $N, for the checker on the website. See .github/workflows/mmbert-parts.yml on the main branch. Based on mmBERT-base (MIT licence)." > README.md
+          P=$(jq -r .runtime.package "$GITHUB_WORKSPACE/shared/mmbert/mmbert.json"); (cd "$RUNNER_TEMP" && tar xzf "$(npm pack --silent "$P")"); W="$RUNNER_TEMP/package/dist/ort-wasm-simd-threaded.wasm"
+          echo "$(jq -r .runtime.sha256 "$GITHUB_WORKSPACE/shared/mmbert/mmbert.json")  $W" | sha256sum -c; gzip -9nc "$W" > "$(basename "$(jq -r .runtime.file "$GITHUB_WORKSPACE/shared/mmbert/mmbert.json")")"
+          printf '%s\n' "The parts of $N, for the checker on the website, and the runtime of ONNX Runtime Web (MIT licence, by Microsoft) for our server. See .github/workflows/mmbert-parts.yml on the main branch. Based on mmBERT-base (MIT licence)." > README.md
           git init -q -b model && git add . && git -c user.name="ScamShield build" -c user.email="noreply@users.noreply.github.com" commit -qm "Parts of $N"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" model && git rev-parse HEAD
