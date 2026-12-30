@@ -92,6 +92,7 @@ mark { background: var(--mark); color: var(--mark-text); font-weight: 650; borde
 .todo { padding-left: 1.2rem; } .todo ::marker { color: var(--link); }
 .urgent { margin: 1.3rem 0 .9rem; } .urgent a { display: block; background: var(--redwash); border: 1px solid var(--redline); color: var(--text); font-weight: 700; padding: .9rem 1.1rem; border-radius: 16px; }
 .result > .fine { margin-top: .9rem; }
+.stronger { margin-top: 1.1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; } .stronger p { flex: 1 1 16rem; } .stronger progress { flex: 1 1 100%; height: 8px; accent-color: var(--blue); order: 3; } .stronger button:not(.button) { background: none; border: 0; padding: .55rem 0; min-height: 44px; color: var(--link); text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .second { margin-top: 1.4rem; padding-top: 1.3rem; border-top: 1px solid var(--line); display: grid; gap: .9rem; justify-items: start; }
 
 main > section:not(.hero):not(.page) { padding: clamp(3.4rem, 7vw, 6.4rem) 0; }
