@@ -21,7 +21,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = "3.7.0"
+        versionName = "3.7.1"
         // For the file on the website: phones use ARM chips, and the x86 parts are only for emulators. Without them the download is half the size.
         if (System.getenv("PHONES_ONLY") == "1") ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -55,7 +55,11 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }
     androidResources { localeFilters += listOf("en", "ms") }
-    packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") }
+    packaging {
+        resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES")
+        // The larger model runs on 64-bit phones only (Strong.kt), so its engine is left out for the others. Compressed, all of them make the download less than half the size.
+        jniLibs { useLegacyPackaging = true; excludes += setOf("lib/armeabi-v7a/libonnxruntime*.so", "lib/x86/libonnxruntime*.so") }
+    }
     // The engine tests also run on a device, because Android uses a different regular expression engine from the JVM.
     sourceSets.getByName("androidTest") { java.srcDir("../engine/src/test/kotlin"); resources.srcDirs("../../shared", "../../shared/mmbert") }
     testOptions { unitTests.isReturnDefaultValues = true; animationsDisabled = true }
