@@ -21,6 +21,11 @@ test("mmBERT's answer is used, and cannot cancel clear evidence", () => {
   ok(analyze("message", "Check this out http://maybank2u-login.xyz", undefined, "MY", as(-5)).score >= 90, "a false address stays one"); ok(analyze("message", "Send me the 6 digit code you just received", undefined, "MY", as(-5)).score >= 50, "so does a request for a code");
   ok(analyze("message", "Hi, is this Dr Tan? I'm Emily, we met at the conference in Penang last month.", undefined, "MY", as(-5)).level === "caution", "and a friendly stranger"); ok(analyze("message", "See you at 8", undefined, "MY", as(-5)).score < 5, "ordinary words are ordinary");
 });
+test("a slow machine reads the beginning and the end of a long message", async () => {
+  const long = "word ".repeat(600), many = pieces.parts(long.trim()).length; let n = 0;
+  const run = (v: number) => async () => { n++; return v; };
+  await ask(pieces, run(1), long); ok(many > 4 && n === many, "all of it when there is time"); n = 0; await ask(pieces, run(1), long, 0); ok(n === 2, "two parts when there is none");
+});
 test("the answers are the ones the model gave when it was made", { skip: !process.env.MMBERT_FILE && !process.env.MMBERT_TEST }, async () => {
   let t = performance.now(); const run = await load(); console.log("loaded in ms", (performance.now() - t) | 0); t = performance.now(); let off = 0, n = 0;
   for (const c of cases.filter((_, i) => i % 3 === 0)) { const d = Math.abs((await ask(pieces, run, c.text)).logit - c.logit); off = Math.max(off, d); ok(d < .8, `${c.text.slice(0, 80)}: off by ${d}`); }

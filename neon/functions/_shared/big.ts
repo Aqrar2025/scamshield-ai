@@ -36,7 +36,7 @@ export async function load(): Promise<Run> {
   // One at a time: two at once would only make both slower.
   let last: Promise<unknown> = Promise.resolve();
   return (ids) => {
-    const now = last.then(async () => { const shape = [1, ids.length], o = await s.run({ input_ids: new ort.Tensor("int64", ids, shape), attention_mask: new ort.Tensor("int64", new BigInt64Array(ids.length).fill(1n), shape) }); return Number(o.logit.data[0]); });
+    const now = last.then(async () => { const shape = [1, ids.length], o = await s.run({ input_ids: new ort.Tensor("int64", ids, shape), attention_mask: new ort.Tensor("int64", new BigInt64Array(ids.length).fill(1n), shape) }); await new Promise(setImmediate); return Number(o.logit.data[0]); });   // the arithmetic holds up everything else, so let other visitors in between
     last = now.catch(() => {});
     return now;
   };
@@ -56,5 +56,5 @@ export async function big(kind: Kind, content: string): Promise<Big | null> {
   if (words === null || !run) return null;
   // Neon's machines need about 1.6 seconds for a short message and 5 for each part of a long one. Nobody waits for more than this.
   let over = false;
-  try { return await within(run.then((r) => ask(pieces ??= new Pieces(table), async (ids) => { if (over) throw new Error("no longer needed"); return r(ids); }, words)), Number(process.env.MMBERT_WAIT_MS ?? 25_000)); } catch (e) { console.error("The small model answered instead:", (e as Error).message); return null; } finally { over = true; }
+  try { return await within(run.then((r) => ask(pieces ??= new Pieces(table), async (ids) => { if (over) throw new Error("no longer needed"); return r(ids); }, words, Date.now() + 9_000)), Number(process.env.MMBERT_WAIT_MS ?? 25_000)); } catch (e) { console.error("The small model answered instead:", (e as Error).message); return null; } finally { over = true; }
 }

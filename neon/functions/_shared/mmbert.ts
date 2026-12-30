@@ -57,10 +57,14 @@ export class Pieces {
     return out;
   }
 }
-/** What mmBERT says about a text. The strongest part counts, so that nothing at the end of a long message is lost. */
-export async function ask(pieces: Pieces, run: (ids: BigInt64Array) => Promise<number>, text: string): Promise<Big> {
+/**
+ * What mmBERT says about a text. The strongest part counts, so that nothing at the end of a long message is lost. A slow machine gives a
+ * time in [until]: the beginning and the end are always read, and the parts between them while there is time. The rules read everything.
+ */
+export async function ask(pieces: Pieces, run: (ids: BigInt64Array) => Promise<number>, text: string, until = Infinity): Promise<Big> {
+  const all = pieces.parts(reading(text)), order = all.length > 2 ? [all[0], all[all.length - 1], ...all.slice(1, -1)] : all;
   let top = -Infinity;
-  for (const p of pieces.parts(reading(text))) top = Math.max(top, await run(p));
+  for (const [i, p] of order.entries()) { if (i > 1 && Date.now() > until) break; top = Math.max(top, await run(p)); }
   if (!Number.isFinite(top)) throw new Error("mmBERT gave no number");
   return { name: BIG.name, fusion: BIG.fusion, logit: top };
 }
