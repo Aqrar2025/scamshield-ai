@@ -1,0 +1,18 @@
+name: mmBERT
+# Fine-tunes mmBERT-base on our data and measures it against the shipped model. Takes hours on a free machine, so it only runs from
+# its own branch or by hand.
+on: { workflow_dispatch: , push: { branches: [mmbert], paths: [".github/workflows/mmbert.yml"] } }
+permissions: { contents: read }
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q transformers scikit-learn scipy phonenumbers babel
+      - run: python shared/build_shared.py && python ml/prepare_data.py | head -4 && python -u ml/mmbert.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mmbert, path: "ml/checkpoints/mmbert\nml/reports/mmbert.json", retention-days: 30, compression-level: 0 }
