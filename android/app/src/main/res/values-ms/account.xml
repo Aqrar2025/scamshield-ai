@@ -4,19 +4,19 @@
     <string name="m_plan">Pelan anda</string>
     <string name="m_admin">Semua yang ada dalam Pro, tanpa had bulanan dan tanpa bayaran.</string>
     <string name="m_free">%1$d pendapat kedua sebulan. Semakan pada telefon ini tanpa had.</string>
-    <string name="m_renews">Anda membayar untuk %1$s, %2$s sebulan. Ia diperbaharui pada %3$s.</string>
+    <string name="m_renews">Anda membayar untuk %1$s, %2$s. Ia diperbaharui pada %3$s.</string>
     <string name="m_ending">Anda telah membatalkan. %1$s kekal aktif sehingga %2$s, dan anda tidak akan dicaj lagi.</string>
-    <string name="m_next">%1$s kekal aktif sehingga %2$s. Selepas itu anda beralih ke %3$s dengan harga %4$s sebulan.</string>
+    <string name="m_next">%1$s kekal aktif sehingga %2$s. Selepas itu anda beralih ke %3$s dengan harga %4$s.</string>
     <string name="m_late">Pembayaran terakhir anda tidak berjaya. Tukar kad anda di bawah untuk mengekalkan %1$s.</string>
-    <string name="m_month_end">akhir bulan yang telah dibayar</string>
-    <string name="m_not_on_sale">Plus (%1$s sebulan) dan Pro (%2$s sebulan) belum dijual.</string>
+    <string name="m_month_end">akhir tempoh yang telah dibayar</string>
+    <string name="m_not_on_sale">Plus (%1$s) dan Pro (%2$s) belum dijual.</string>
     <string name="m_test">Mod ujian. Tiada wang sebenar terlibat. Gunakan kad 4242 4242 4242 4242, sebarang tarikh akan datang dan sebarang tiga digit.</string>
     <string name="m_no_stripe">Stripe tidak menjawab, jadi pelan anda tidak boleh ditukar sekarang. Cuba lagi sebentar nanti.</string>
-    <string name="m_offer">%1$s, %2$s sebulan</string>
+    <string name="m_offer">%1$s, %2$s</string>
     <string name="m_plus_b">%1$d pendapat kedua sebulan, analisis penipuan terperinci dan sejarah semakan anda.</string>
     <string name="m_pro_b">%1$d pendapat kedua sebulan, keutamaan pertama, laporan bulanan dan semua yang ada dalam Plus.</string>
     <string name="m_get">Dapatkan %1$s</string>
-    <string name="m_buy_c">%1$s berharga %2$s sebulan. Ia diperbaharui setiap bulan sehingga anda membatalkannya, dan anda boleh berbuat demikian di halaman ini pada bila-bila masa. Stripe mengambil kad anda di skrin seterusnya. ScamShield tidak pernah melihat nombornya. Terma laman web terpakai.</string>
+    <string name="m_buy_c">%1$s berharga %2$s. Ia diperbaharui setiap bulan sehingga anda membatalkannya, dan anda boleh berbuat demikian di halaman ini pada bila-bila masa. Stripe mengambil kad anda di skrin seterusnya. ScamShield tidak pernah melihat nombornya. Terma laman web terpakai.</string>
     <string name="m_go_pay">Teruskan ke pembayaran</string>
     <string name="m_card">Kad anda</string>
     <string name="m_card_is">%1$s berakhir dengan %2$s</string>
@@ -25,10 +25,10 @@
     <string name="m_change">Tukar</string>
     <string name="m_up">Naik ke Pro</string>
     <string name="m_down">Turun ke Plus</string>
-    <string name="m_up_c">Anda membayar %1$s sekarang, untuk baki bulan ini. Selepas itu Pro berharga %2$s sebulan. Kad anda yang disimpan akan dicaj.</string>
-    <string name="m_up_c2">Anda membayar perbezaan harga untuk baki bulan ini sekarang. Selepas itu Pro berharga %1$s sebulan. Kad anda yang disimpan akan dicaj.</string>
+    <string name="m_up_c">Anda membayar %1$s sekarang, untuk baki tempoh yang telah dibayar. Selepas itu Pro berharga %2$s. Kad anda yang disimpan akan dicaj.</string>
+    <string name="m_up_c2">Anda membayar perbezaan harga untuk baki tempoh yang telah dibayar sekarang. Selepas itu Pro berharga %1$s. Kad anda yang disimpan akan dicaj.</string>
     <string name="m_up_yes">Bayar dan naik</string>
-    <string name="m_down_c">Anda mengekalkan Pro sehingga %1$s, kerana ia telah dibayar. Selepas itu Plus bermula dengan harga %2$s sebulan.</string>
+    <string name="m_down_c">Anda mengekalkan Pro sehingga %1$s, kerana ia telah dibayar. Selepas itu Plus bermula dengan harga %2$s.</string>
     <string name="m_cancel">Batalkan pelan</string>
     <string name="m_cancel_t">Batalkan %1$s?</string>
     <string name="m_cancel_c">%1$s kekal aktif sehingga %2$s dan anda tidak akan dicaj lagi. Anda boleh mengubah fikiran sebelum tarikh itu.</string>
@@ -74,4 +74,15 @@
     <plurals name="m_end_others"><item quantity="other">Log keluar %1$d telefon yang lain</item></plurals>
     <string name="m_device_b">Peribadi dan berfungsi tanpa internet. Semakan pautan membaca alamat sahaja.</string>
     <string name="m_server_b">Menambah laporan pengguna, usia laman web, dan scam.ai apabila ia dihidupkan. Memerlukan internet. Tiada apa perlu ditetapkan.</string>
+    <string name="m_a_month">%1$s sebulan</string>
+    <string name="m_a_year">%1$s setahun</string>
+    <string name="m_monthly">Bulanan</string>
+    <string name="m_yearly">Tahunan, dua bulan percuma</string>
+    <string name="m_buy_c_year">%1$s berharga %2$s. Ia diperbaharui setiap tahun sehingga anda membatalkannya, dan anda boleh berbuat demikian di halaman ini pada bila-bila masa. Stripe mengambil kad anda di skrin seterusnya. ScamShield tidak pernah melihat nombornya. Terma laman web terpakai.</string>
+    <string name="m_to_year">Bayar secara tahunan</string>
+    <string name="m_to_month">Bayar secara bulanan</string>
+    <string name="m_year_c">Anda membayar %1$s sekarang. Baki bulan ini telah ditolak. Tahun baharu %3$s bermula hari ini dan berharga %2$s selepas itu. Kad anda yang disimpan akan dicaj.</string>
+    <string name="m_year_c2">Tahun baharu %2$s bermula hari ini, dengan harga %1$s. Baki bulan ini ditolak. Kad anda yang disimpan dicaj sekarang.</string>
+    <string name="m_year_yes">Bayar dan tukar</string>
+    <string name="m_month_c">%1$s kekal aktif sehingga %2$s, kerana ia telah dibayar. Selepas itu anda membayar %3$s.</string>
 </resources>

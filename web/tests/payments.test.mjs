@@ -6,7 +6,7 @@ import { build } from "esbuild";
 const FAKE = {
   "server-only": "", "next/server": "export const NextResponse = Response;",
   "@clerk/nextjs/server": "export const auth = async () => ({ userId: globalThis.W.me }); export const clerkClient = async () => ({ users: { getUser: async () => ({ primaryEmailAddress: { emailAddress: 'a@example.com' } }), verifyPassword: async ({ password }) => { if (password !== globalThis.W.password) throw Object.assign(new Error('no'), { status: 422, errors: [{ code: 'incorrect_password' }] }); }, updateUser: async (u, x) => { if (x.username === 'taken') throw Object.assign(new Error('no'), { status: 422, errors: [{ code: 'form_identifier_exists' }] }); globalThis.W.changed.push(x); }, deleteUser: async (u) => { globalThis.W.gone.push(u); } } });",
-  "@/lib/mail": "export const mailMember = async (u, what, once, to, plan) => { globalThis.W.mails.push(what + ':' + (plan ?? '')); }; export const mailOwner = async (what) => { globalThis.W.owner.push(what); };",
+  "@/lib/mail": "export const mailMember = async (u, what, once, to, plan, yearly) => { globalThis.W.mails.push(what + ':' + (plan ?? '') + (yearly ? ' yearly' : '')); }; export const mailOwner = async (what) => { globalThis.W.owner.push(what); };",
   "@/lib/phone": "export const whoIs = async () => globalThis.W.me && { userId: globalThis.W.me, name: 'Aina', email: 'a@example.com', username: 'aina', password: !!globalThis.W.password, google: false }; export const keyHash = () => 'hash';",
   "@/lib/db": `const W = () => globalThis.W; export const appPhones = async () => [{ since: "2026-12-28T00:00:00.000Z", this: true }]; export const appEndOthers = async () => { W().ended++; return 1; };
     export const member = async (u) => W().members[u] ??= { plan: "free", customer: null }; export const take = async (k) => W().take(k);
@@ -19,7 +19,7 @@ const FAKE = {
     async function* each(l) { yield* l; } const list = (f) => (p) => { const l = f(p); return Object.assign(Promise.resolve({ data: structuredClone(l) }), { [Symbol.asyncIterator]: () => each(l) }); };
     export default class { constructor(k) { if (!k) throw new Error("no key"); }
       customers = { retrieve: async (id) => ({ invoice_settings: { default_payment_method: null }, ...(await get("customers")(id)) }), update: async (id, p) => { Object.assign(W().customers[id], p); }, create: async (p, o) => { const id = "cus_" + o.idempotencyKey.replace(/[^a-z0-9]/gi, "").slice(-20); W().customers[id] = { id, ...p }; return { id }; } };
-      prices = { list: async ({ lookup_keys: [k] }) => ({ data: [{ id: "price_" + k }] }) };
+      prices = { list: async ({ lookup_keys: [k] }) => ({ data: [{ id: "price_" + k }] }), retrieve: async (id) => ({ id, lookup_key: id.slice(6) }) };
       subscriptions = { retrieve: get("subs"), list: list(({ customer, status }) => Object.values(W().subs).filter((s) => s.customer === customer && (status === "all" || (status ? s.status === status : s.status !== "canceled"))).reverse()), cancel: async (id) => { W().subs[id].status = "canceled"; },
         create: async (p) => { const id = "sub_" + (Object.keys(W().subs).length + 1); W().subs[id] = { id, customer: p.customer, status: "incomplete", cancel_at_period_end: false, cancel_at: null, schedule: null, asked: p, items: { data: [{ id: "si_1", price: { id: p.items[0].price, lookup_key: p.items[0].price.slice(6) }, current_period_end: 1801242346 }] }, latest_invoice: { confirmation_secret: { client_secret: "pi_1_secret_x" } } }; return structuredClone(W().subs[id]); },
         update: async (id, p) => { const s = W().subs[id]; if (s.schedule && ("cancel_at_period_end" in p || "cancel_at" in p)) throw new Error("managed by the schedule"); W().asked.push(p); if (p.items && W().bankAsks) return { ...structuredClone(s), pending_update: {}, latest_invoice: { confirmation_secret: { client_secret: "pi_up_secret_x" } } };
@@ -39,7 +39,7 @@ const site = await import("data:text/javascript;base64," + Buffer.from(out).toSt
 
 const ME = "user_aaaaaaaaaaaa", sub = (id, plan, x = {}) => ({ id, customer: "cus_me", status: "active", cancel_at_period_end: false, cancel_at: null, latest_invoice: "in_" + id, items: { data: [{ price: { lookup_key: `scamshield_${plan}_monthly` }, current_period_end: 1801242346 }] }, ...x });
 const ask = (b) => new Request("https://s.test/x", { method: "POST", headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" }, body: JSON.stringify(b) });
-const buy = async (plan, once) => { const r = await site.buy(ask({ plan, once })); return [r.status, await r.json()]; };
+const buy = async (plan, every) => { const r = await site.buy(ask({ plan, every })); return [r.status, await r.json()]; };
 let n = 0;
 const event = async (type, object, x = {}) => (await site.hook(new Request("https://s.test/h", { method: "POST", headers: { "stripe-signature": x.sig ?? "good" }, body: JSON.stringify({ id: x.id ?? "evt_" + ++n, type, data: { object, previous_attributes: x.was } }) }))).status;
 /** A member with one working plan and one bill for it, as the sandbox showed it. */
@@ -84,7 +84,7 @@ test("a dispute or a fraud warning ends the plan and tells the owner", async () 
   paying(); await event("radar.early_fraud_warning.created", { payment_intent: "pi_1", charge: "ch_1" }); assert.equal(W.members[ME].plan, "free"); assert.deepEqual(W.owner, ["dispute", "fraud"]);
 });
 test("one month, paid once, as with GrabPay", async () => {
-  const [st, a] = await buy("plus", true); assert.equal(st, 200); assert.equal(a.client_secret, "cs_0_secret_x"); const p = W.pages[0], customer = p.customer;
+  const [st, a] = await buy("plus", "once"); assert.equal(st, 200); assert.equal(a.client_secret, "cs_0_secret_x"); const p = W.pages[0], customer = p.customer;
   assert.equal(p.mode, "payment"); assert.equal(p.line_items[0].price, "price_scamshield_plus_once"); assert.equal(p.payment_method_types, undefined); assert.equal(p.subscription_data, undefined); assert.deepEqual(p.payment_intent_data.metadata, { month: "plus" }); assert.equal(p.payment_intent_data.receipt_email, "a@example.com"); assert.equal(p.return_url, "https://s.test/checkout/back?s={CHECKOUT_SESSION_ID}");
   const back = async (id) => (await site.back(new Request("https://s.test/checkout/back?s=" + id))).headers.get("location"); p.id = "cs_test_1234567890";
   assert.equal(await back(p.id), "https://s.test/checkout?plan=plus&once=1&again=1", "gave up at Grab"); assert.equal(W.members[ME].month, undefined);
@@ -92,12 +92,12 @@ test("one month, paid once, as with GrabPay", async () => {
   assert.equal(await event("checkout.session.completed", { ...paid, payment_status: "unpaid" }), 200); assert.equal(W.members[ME].month, undefined, "nothing before the money");
   Object.assign(p, paid); assert.equal(await back(p.id), "https://s.test/account?paid=1"); assert.equal(await event("checkout.session.completed", paid), 200); assert.equal(await back(p.id), "https://s.test/account?paid=1");
   assert.equal(W.members[ME].month.plan, "plus"); assert.deepEqual(W.mails, ["month:plus"]); assert.equal(Object.keys(W.months).length, 1);
-  assert.equal((await buy("plus"))[0], 409, "a renewing plan would overlap"); assert.equal((await buy("pro", true))[0], 409); assert.equal((await buy("plus", true))[0], 200, "another month may be added");
-  W.members[ME].month.until = new Date(Date.now() + 55 * 864e5).toISOString(); assert.equal((await buy("plus", true))[0], 409, "but not many");
+  assert.equal((await buy("plus"))[0], 409, "a renewing plan would overlap"); assert.equal((await buy("pro", "once"))[0], 409); assert.equal((await buy("plus", "once"))[0], 200, "another month may be added");
+  W.members[ME].month.until = new Date(Date.now() + 55 * 864e5).toISOString(); assert.equal((await buy("plus", "once"))[0], 409, "but not many");
   assert.equal(await event("charge.refunded", { payment_intent: "pi_month", refunded: false }), 200); assert.ok(W.members[ME].month); assert.equal(await event("charge.refunded", { payment_intent: "pi_month", refunded: true }), 200); assert.equal(W.members[ME].month, null); assert.deepEqual(W.mails, ["month:plus", "ended:plus"]);
   W.me = "user_bbbbbbbbbbbb"; W.members[W.me] = { plan: "free", customer: "cus_other" }; assert.equal(await back(p.id), "https://s.test/account", "someone else's payment"); W.me = null; assert.equal(await back(p.id), "https://s.test/account");
 });
-test("a plan that renews cannot be doubled with a month", async () => { paying("plus"); assert.equal((await buy("plus", true))[0], 409); assert.equal((await buy("pro", true))[0], 409); });
+test("a plan that renews cannot be doubled with a month", async () => { paying("plus"); assert.equal((await buy("plus", "once"))[0], 409); assert.equal((await buy("pro", "once"))[0], 409); });
 test("late news about an old plan cannot end the new one", async () => {
   paying("plus"); W.subs.sub_1.status = "canceled"; W.subs.sub_2 = sub("sub_2", "pro"); await event("customer.subscription.created", { customer: "cus_me" }); assert.equal(W.members[ME].plan, "pro");
   await event("customer.subscription.deleted", { customer: "cus_me", id: "sub_1" }); assert.equal(W.members[ME].plan, "pro"); assert.deepEqual(W.mails, ["started:pro"]);
@@ -146,6 +146,20 @@ test("moving up charges the difference, moving down waits for the month to end",
   W.members[ME].paid = "pro"; assert.equal((await plan({ do: "keep" }))[0], 200); assert.equal(W.subs.sub_1.schedule, null);
   await plan({ do: "change", plan: "plus" }); assert.equal((await plan({ do: "cancel" }))[0], 200); assert.equal(W.subs.sub_1.schedule, null); assert.equal(W.subs.sub_1.cancel_at_period_end, true); await plan({ do: "keep" }); assert.equal(W.subs.sub_1.cancel_at_period_end, false);
   W.subs.sub_1.status = "past_due"; assert.equal((await plan({ do: "change", plan: "plus" }))[0], 409); assert.equal((await plan({ do: "nonsense" }))[0], 400);
+});
+test("a year: buying it, being told before it renews, and changing to and from it", async () => {
+  assert.equal((await buy("pro", "year"))[0], 200); const page = W.pages[0], customer = page.customer; assert.equal(page.mode, "subscription"); assert.equal(page.line_items[0].price, "price_scamshield_pro_yearly"); assert.equal((await buy("plus", "nonsense"))[0], 200); assert.equal(W.pages.at(-1).line_items[0].price, "price_scamshield_plus_monthly");
+  const price = (plan, every) => ({ id: `price_scamshield_${plan}_${every}`, lookup_key: `scamshield_${plan}_${every}` }), s = (W.subs.sub_1 = sub("sub_1", "pro", { customer })), now = () => s.items.data[0].price.lookup_key; s.items.data[0].price = price("pro", "yearly"); s.items.data[0].id = "si_1";
+  await event("customer.subscription.created", { customer }); assert.equal(W.members[ME].plan, "pro"); assert.equal(W.members[ME].yearly, true); assert.deepEqual(W.mails, ["started:pro yearly"]);
+  await event("invoice.upcoming", { customer }); assert.equal(W.mails.at(-1), "renewing:pro"); s.cancel_at_period_end = true; await event("invoice.upcoming", { customer }); assert.equal(W.mails.length, 2, "not to someone who has cancelled"); s.cancel_at_period_end = false;
+  W.members[ME].paid = "pro"; let p = (await mine()).plan; assert.equal(p.yearly, true); assert.deepEqual(p.prices_year, { plus: "RM149", pro: "RM299" });
+  // An app that does not know about years: down to Plus stays yearly, and waits.
+  assert.equal((await plan({ do: "change", plan: "plus" }))[0], 200); W.members[ME].paid = "pro"; p = (await mine()).plan; assert.deepEqual([p.next, p.next_yearly, now()], ["plus", true, "scamshield_pro_yearly"]); assert.equal(s.schedule.phases[1].duration.interval, "year"); await plan({ do: "keep" });
+  assert.equal((await plan({ do: "change", plan: "pro", every: "month" }))[0], 200); W.members[ME].paid = "pro"; p = (await mine()).plan; assert.deepEqual([p.next, p.next_yearly, now()], ["pro", false, "scamshield_pro_yearly"]); assert.equal(s.schedule.phases[1].duration.interval, "month"); await plan({ do: "keep" });
+  assert.equal((await plan({ do: "change", plan: "pro", every: "year" }))[0], 409);
+  s.items.data[0].price = price("plus", "monthly"); assert.equal((await plan({ do: "price", plan: "plus", every: "year" }))[0], 200); assert.equal((await plan({ do: "price", plan: "plus", every: "month" }))[0], 400); assert.equal((await plan({ do: "change", plan: "plus", every: "year" }))[0], 200); assert.equal(now(), "scamshield_plus_yearly", "a longer time starts at once"); assert.equal(s.schedule, null);
+  s.items.data[0].price = price("pro", "monthly"); await event("invoice.paid", { customer }); W.mails = []; await event("invoice.upcoming", { customer }); assert.deepEqual(W.mails, [], "a month is not announced");
+  assert.equal((await plan({ do: "change", plan: "plus", every: "year" }))[0], 200); assert.equal(now(), "scamshield_pro_monthly", "a smaller plan waits, also when it is longer");
 });
 test("a new card is only used once Stripe has saved it, and only for its owner", async () => {
   paying("plus"); W.members[ME].paid = "plus"; W.subs.sub_1.schedule = { id: "sub_sched_1", phases: [] };
