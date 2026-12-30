@@ -2,7 +2,20 @@
   "name": "scamshield-neon",
   "private": true,
   "type": "module",
-  "scripts": { "check": "tsc -p .", "build": "node build.mjs", "test": "bash tests/run.sh" },
-  "dependencies": { "google-libphonenumber": "3.2.49", "postgres": "3.4.7" },
-  "devDependencies": { "@types/google-libphonenumber": "7.4.30", "@types/node": "24.10.1", "esbuild": "0.25.12", "typescript": "5.9.3" }
+  "scripts": {
+    "check": "tsc -p .",
+    "build": "node build.mjs",
+    "test": "bash tests/run.sh"
+  },
+  "dependencies": {
+    "google-libphonenumber": "3.2.49",
+    "postgres": "3.4.7",
+    "onnxruntime-node": "1.31.1"
+  },
+  "devDependencies": {
+    "@types/google-libphonenumber": "7.4.30",
+    "@types/node": "24.10.1",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
 }
