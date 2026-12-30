@@ -4,8 +4,10 @@ import { useState } from "react";
 import type { Overview, Person } from "@/lib/admin";
 import { NAME, type Plan } from "@/lib/plans";
 
-const zone = { timeZone: "Asia/Kuala_Lumpur" } as const;
-const day = (d: string) => new Date(d).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric", ...zone }), when = (d: string) => new Date(d).toLocaleString("en-MY", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", ...zone });
+// Written by hand in Malaysian time, so the server and every browser give exactly the same text.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], here = (d: string) => new Date(new Date(d).getTime() + 8 * 3_600_000);
+const day = (d: string) => { const x = here(d); return `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+const when = (d: string) => { const x = here(d), h = x.getUTCHours(); return `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]}, ${h % 12 || 12}:${String(x.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
 const SCAMAI: Record<string, string> = { active: "Working", limit: "Daily limit reached", no_credit: "Out of credit", failed: "Not answering", not_set_up: "Not set up" };
 const DID: Record<string, string> = { gift: "Gave a plan", gift_end: "Took back a gift", block: "Blocked", unblock: "Unblocked", notice: "Put up a notice", notice_end: "Took the notice down" };
 type People = { total: number; list: Person[] };
@@ -18,7 +20,10 @@ export function AdminView({ first, list }: { first: Overview; list: People }) {
   async function load(q = find) {
     const [a, b] = await Promise.all([fetch("/api/admin", { cache: "no-store" }), fetch(`/api/admin?find=${encodeURIComponent(q)}`, { cache: "no-store" })]);
     if (!a.ok || !b.ok) throw 0;
-    setO(await a.json()); setP(await b.json());
+    const n: Overview = await a.json(), l: People = await b.json();
+    // A reply that is not what this page expects is an error to show, never something to draw.
+    if (!n?.server || !n.feedback || !Array.isArray(n.log) || !Array.isArray(l?.list)) throw 0;
+    setO(n); setP(l);
   }
   async function run(id: string, what: () => Promise<string>) {
     setBusy(id); setNote(null);
