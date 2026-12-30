@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "ml"))
 from app.engine.features import tokens  # noqa: E402
 import corpus_fifth as Y  # noqa: E402
 import corpus_mix as X  # noqa: E402
+import corpus_sixth as Z  # noqa: E402
 import corpus_templates as C  # noqa: E402
 
 SEED = 2027
@@ -125,12 +126,17 @@ def main():
     for r in X.build(random.Random(SEED + 6), fill, noise, 30, 40, Y):
         k = " ".join(tokens(r["text"]))
         if k not in known: known.add(k); clean.append(r)
+    C.SLOTS.update(Z.SLOTS)
+    for r in X.build(random.Random(SEED + 7), fill, noise, 90, 110, Z):
+        k = r["text"].lower() if "." in r["text"] else " ".join(tokens(r["text"]))   # the same words with another address are another example here
+        if k not in known and " ".join(tokens(r["text"])) not in held: known.add(k); clean.append(r)
+    clean += [dict(text=t, label=y, lang="en", category="phishing" if y else "none", source="authored", group="C:weights", split="calib") for y, t in Z.CALIB]
     stats["after_mix"] = len(clean); assert not any(" ".join(tokens(r["text"])) in held for r in clean if r["group"].startswith("M:"))
     gs = defaultdict(set)
     for r in clean: gs[r["split"]].add(r["group"])
     assert not (gs["train"] & gs["test"] or gs["train"] & gs["val"] or gs["val"] & gs["test"]), "leakage"
     tr = {" ".join(tokens(r["text"])) for r in clean if r["split"] == "train"}
-    assert not any(" ".join(tokens(r["text"])) in tr for r in clean if r["split"] != "train"), "leakage"
+    assert not any(" ".join(tokens(r["text"])) in tr for r in clean if r["split"] in ("val", "test")), "leakage"   # not "calib": it is there to hold plain words
     out = ROOT / "ml/data/dataset.jsonl"
     out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in clean))
     # Never trained on: measures false alarms. Tweets are machine-translated; articles are crawled native Malay prose.
