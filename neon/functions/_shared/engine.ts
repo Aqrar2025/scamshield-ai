@@ -458,10 +458,14 @@ function unscored(r: Analysis, verdict: string): Analysis {
   return r;
 }
 
-function message(text: string, intel: Intel): Analysis {
-  const all = signals(text), f = M.fusion, from = sender(text, all), s = from ? { ...all, hits: [], ruleSum: 0, logit: Math.min(all.logit, 0) } : all;
+/** A larger language model's answer for one text, and how much it counts next to the rules and links. Without one, the small model answers. */
+export type Big = { name: string; fusion: Any; logit: number };
+
+function message(text: string, intel: Intel, big?: Big | null): Analysis {
+  const all = big ? { ...signals(text), logit: big.logit } : signals(text), f = big ? big.fusion : M.fusion, from = sender(text, all), s = from ? { ...all, hits: [], ruleSum: 0, logit: Math.min(all.logit, 0) } : all;
   // Clear evidence, such as a request for a code or a false address, cannot be talked away by words that sound ordinary.
-  const clear = s.url >= .6 || s.hits.some((h) => h.r.weight >= 1.5);
+  // The larger model has read few friendly strangers, so there that sign keeps its place too.
+  const clear = s.url >= .6 || s.hits.some((h) => h.r.weight >= 1.5 || (!!big && h.r.id === "stranger_opening"));
   const parts = { language: f.language * Math.max(clear ? -1 : -6, Math.min(6, s.logit)), rules: f.rules * Math.min(s.ruleSum, 5), link: f.link * s.url + f.has_link * s.hasUrl };
   const p = sigmoid(f.intercept + (parts.language + parts.rules + parts.link)), out: Indicator[] = [], cat: Record<string, number> = {};
   const add = (c: string, v: number) => cat[c] = (cat[c] ?? 0) + v;
@@ -478,8 +482,10 @@ function message(text: string, intel: Intel): Analysis {
     if (u.score >= 50) add("phishing", u.score / 200);
   }
   const mp = sigmoid(s.logit), T = D.intelText;
-  if (mp >= .6 && s.words.length) {
-    const top = s.words.filter(([w]) => w.length > 2 && !w.startsWith("xx")).slice(0, 4).filter(([, v]) => v > 0).map(([w]) => w).join(", ");
+  const top = s.words.filter(([w]) => w.length > 2 && !w.startsWith("xx")).slice(0, 4).filter(([, v]) => v > 0).map(([w]) => w).join(", ");
+  // The larger model reads whole sentences. When no single word stands out, that is what is said.
+  if (big && mp >= .6 && !top && T.model_reading) out.push(ind("model_reading", "model", "suspicion", T.model_reading, T.model_reading_why, "", round(mp, 2)));
+  else if (mp >= .6 && s.words.length) {
     out.push(ind("model_language", "model", "suspicion", T.model_language, fill(T.model_language_why, { words: top }), top, round(mp, 2)));
   }
   const score = round(100 * p);
@@ -487,11 +493,11 @@ function message(text: string, intel: Intel): Analysis {
   const names = Object.keys(cat).sort();
   const category = score < 25 ? "none" : names.length ? names.reduce((a, b) => cat[b] > cat[a] ? b : a) : "general";
   const agree = Math.abs(mp - (1 - Math.exp(-s.ruleSum))) < .4;
-  const conf = s.n < 5 || (!agree && p > .25 && p < .75) ? "low" : agree && Math.abs(p - .5) > .3 ? "high" : "medium";
+  const conf = s.n < 5 || (big && unreadable(text)) || (!agree && p > .25 && p < .75) ? "low" : agree && Math.abs(p - .5) > .3 ? "high" : "medium";
   if (from) out.push(ind("official_sender", "model", "info", fill(T.official_sender, { brand: from }), T.official_sender_why, "", 0));
   if (unreadable(text)) {
     if (score < D.thresholds.caution && !intel.confirmed.length && !intel.reports) return unscored(result("message", 0, "none", "low", [], [], { language: 0, rules: 0, link: 0 }, NOTHING), "unread");
-    out.push(ind("language_part", "model", "info", T.language_part, T.language_part_why, "", 0));
+    if (big && T.language_big) out.push(ind("language_big", "model", "info", T.language_big, T.language_big_why, "", 0)); else out.push(ind("language_part", "model", "info", T.language_part, T.language_part_why, "", 0));
   }
   return result("message", score, category, conf, out, s.hits.flatMap((h) => h.spans.map(([start, end]) => ({ start, end, indicator: h.r.id }))), parts, intel);
 }
@@ -514,11 +520,11 @@ function phone(raw: string, intel: Intel, home: string): Analysis {
   return localActions(a.level === "low" ? unscored(a, r.kind === "short_code" ? "official" : "no_record") : a);
 }
 
-function qr(payload: string, intel: Intel): Analysis {
+function qr(payload: string, intel: Intel, big?: Big | null): Analysis {
   const [kind, info] = classifyQr(payload), Q = D.qrIndicators, items: Found[] = [];
   if (kind === "url") { const r = url(payload.trim(), intel); r.type = "qr"; r.details.qr = "url"; return r; }
   if (kind === "text") {
-    const r = message(payload, intel);
+    const r = message(payload, intel, big);
     r.type = "qr"; r.details = { qr: "text", ...r.details };
     r.indicators.push(ind("qr_text", "qr", "info", Q.qr_text.title, Q.qr_text.why, "", 0));
     return r;
@@ -579,6 +585,7 @@ function result(type: string, score: number, category: string, conf: string, out
 }
 
 export type Kind = "message" | "url" | "phone" | "qr";
-export function analyze(kind: Kind, content: string, intel: Intel = NOTHING, home = "MY"): Analysis {
-  return kind === "phone" ? phone(content, intel, home) : { message, url, qr }[kind](content, intel);
+export function analyze(kind: Kind, content: string, intel: Intel = NOTHING, home = "MY", big?: Big | null): Analysis {
+  const r = kind === "phone" ? phone(content, intel, home) : kind === "url" ? url(content, intel) : (kind === "qr" ? qr : message)(content, intel, big);
+  return big && (kind === "message" || r.details.qr === "text") ? { ...r, model_version: big.name } : r;
 }
