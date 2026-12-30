@@ -14,5 +14,5 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const { userId } = await auth.protect();
   const m = await member(userId), first = await dashboard(userId);
   if (m.isNew) after(() => mailMember(userId, "welcome", `welcome-${userId}`));
-  return <AccountView first={first} b={{ pastDue: m.status === "past_due", justPaid: (await searchParams).paid === "1", ending: m.ends_at_period, until: m.paid_until && new Date(m.paid_until).toISOString(), hasCustomer: !!m.customer, open: paymentsOn(userId), test: isTest()}}><UserButton showName /></AccountView>;
+  return <AccountView first={first} b={{ pastDue: m.status === "past_due", justPaid: (await searchParams).paid === "1", ending: m.ends_at_period, yearly: !!m.yearly, until: m.paid_until && new Date(m.paid_until).toISOString(), hasCustomer: !!m.customer, open: paymentsOn(userId), test: isTest()}}><UserButton showName /></AccountView>;
 }
