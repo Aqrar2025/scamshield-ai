@@ -137,7 +137,8 @@ class AppTest {
             for (x in cases) { val d = Math.abs(r.read(com.scamshield.engine.TextFeatures.reading(x.text)) - x.logit); assertTrue("${x.text.take(60)}: off by $d", d < .6); off = maxOf(off, d) }
             android.util.Log.i("scamshield", "mmBERT: ${cases.size} messages, ${(System.nanoTime() - t0) / 1_000_000 / cases.size} ms each, largest difference $off")
             quick("我是警察，你的银行账户涉及洗钱案。请立即把钱转到安全账户，不要告诉任何人。"); shot("69_strong_chinese"); back()
-            await(hasTestTag("scan_now")); quick("Check this out http://maybank2u-login.xyz"); c.onNodeWithTag("level").assertTextEquals("Critical risk")
+            await(hasTestTag("scan_now")); quick("Check this out http://maybank2u-login.xyz"); c.onNodeWithTag("level").assertTextEquals("Critical risk"); back()
+            await(hasTestTag("scan_now")); quick("Hi, is this Dr Tan? I'm Emily, we met at the conference in Penang last month."); c.onNodeWithTag("level").assertTextEquals("Caution")
         } finally { shell("settings delete global captive_portal_mode"); shell("svc wifi enable"); shell("svc data enable"); kotlinx.coroutines.runBlocking { st.remove() } }
         assertEquals(phases["NONE"], st.state.value.phase); assertNull(kotlinx.coroutines.runBlocking { st.reader() })
     }
