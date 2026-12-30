@@ -20,7 +20,7 @@ object DataModule {
     @Provides fun alerts(d: AppDatabase) = d.alerts()
     @Provides fun reports(d: AppDatabase) = d.reports()
     @Provides fun events(d: AppDatabase) = d.events()
-    @Provides @Singleton fun engine() = Analyzer()
+    @Provides @Singleton fun engine(rules: Rules): Analyzer = rules.engine()
 }
 
 @Module
@@ -28,6 +28,7 @@ object DataModule {
 interface BindModule {
     @Binds fun crypto(b: KeystoreCryptoBox): CryptoBox
     @Binds fun settings(b: DataStoreSettings): SettingsStore
+    @Binds fun waiting(b: DataStoreWaiting): WaitingStore
     @Binds fun account(b: SealedAccountStore): AccountStore
     @Binds fun remote(b: RetrofitAnalyzer): RemoteAnalyzer
 }
