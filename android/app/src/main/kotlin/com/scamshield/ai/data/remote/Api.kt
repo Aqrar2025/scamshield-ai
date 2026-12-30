@@ -36,13 +36,13 @@ import retrofit2.http.Url
 /** The page for managing the account (web/app/api/app/account). Kept in memory only. */
 @Serializable data class MyAccount(val username: String = "", val email: String = "", /** False for someone who signs in with Google only. */ val password: Boolean = false, val google: Boolean = false, val phones: List<SignedInPhone> = emptyList(), val plan: MyPlan = MyPlan())
 @Serializable data class SignedInPhone(val since: String, @SerialName("this") val current: Boolean = false)
-/** [open]: this person can buy. [live]: Stripe itself answered, and not only the website's own copy. [next]: the plan that starts when the paid month ends. */
-@Serializable data class MyPlan(val open: Boolean = false, val test: Boolean = false, val paid: String = "free", val until: String? = null, val ending: Boolean = false, val late: Boolean = false, val receipts: Boolean = false, val next: String? = null, val card: PayCard? = null, val live: Boolean = true,
-    val prices: Map<String, String> = emptyMap(), val opinions: Map<String, Int> = emptyMap())
+/** [yearly]: the plan is paid by the year. [open]: this person can buy. [live]: Stripe itself answered, and not only the website's own copy. [next]: the plan that starts when the paid month ends. */
+@Serializable data class MyPlan(val open: Boolean = false, val test: Boolean = false, val paid: String = "free", val until: String? = null, val ending: Boolean = false, val late: Boolean = false, val receipts: Boolean = false, val yearly: Boolean = false, val next: String? = null, @SerialName("next_yearly") val nextYearly: Boolean = false, val card: PayCard? = null, val live: Boolean = true,
+    val prices: Map<String, String> = emptyMap(), @SerialName("prices_year") val pricesYear: Map<String, String> = emptyMap(), val opinions: Map<String, Int> = emptyMap())
 /** What Stripe lets us show of a card. The app never sees its number. */
 @Serializable data class PayCard(val brand: String = "", val last4: String = "", val until: String = "")
 @Serializable data class AccountChange(@SerialName("do") val what: String, val username: String? = null, val now: String? = null, val next: String? = null, val confirm: String? = null) { /** Holds passwords, so it never prints them. */ override fun toString() = "AccountChange($what)" }
-@Serializable data class PlanRequest(@SerialName("do") val what: String, val plan: String? = null, val id: String? = null)
+@Serializable data class PlanRequest(@SerialName("do") val what: String, val plan: String? = null, val id: String? = null, /** month or year */ val every: String? = null)
 /** [secret], [kind] and [key] open Stripe's card form. [sen] is a price in sen. */
 @Serializable data class PlanAnswer(val secret: String? = null, val kind: String = "", val key: String? = null, val test: Boolean = false, val sen: Int? = null, val plan: String? = null, val receipts: List<Receipt> = emptyList())
 @Serializable data class Receipt(val number: String = "", val at: String? = null, val sen: Int = 0)
