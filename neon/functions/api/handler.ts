@@ -1,7 +1,9 @@
 // The ScamShield API, on the same addresses as the FastAPI server, so the app works with either one.
 // Nothing sent here for a check is stored or logged. There are no accounts.
+import { big, bigState, warm } from "../_shared/big.ts";
 import { analyze, type Analysis, D, ENGINE_VERSION, type Kind, M } from "../_shared/engine.ts";
 import { domainAge, gather, LISTS, matchValues } from "../_shared/intel.ts";
+import { BIG } from "../_shared/mmbert.ts";
 import { check, fuse, state } from "../_shared/scamai.ts";
 import { APP_VERSION, as, env, guarded, json, keyedHash, Refused, RELEASE_URL, seal } from "../_shared/server.ts";
 
@@ -52,8 +54,8 @@ async function checkAll(kind: Kind, items: string[], language: string, home: str
   let next = 0;
   const work = async () => {
     for (let i = next++; i < items.length; i = next++) {
-      const [second, age] = await Promise.all([check(kind, items[i], language, home), domainAge(kind, items[i])]);
-      out[i] = fuse(analyze(kind, items[i], { ...known[i], ageDays: age }, home), second);
+      const [second, age, read] = await Promise.all([check(kind, items[i], language, home), domainAge(kind, items[i]), big(kind, items[i])]);
+      out[i] = fuse(analyze(kind, items[i], { ...known[i], ageDays: age }, home, read), second);
     }
   };
   await Promise.all(Array.from({ length: 5 }, work));
@@ -74,7 +76,7 @@ async function status() {
   } catch { /* said in the answer */ }
   const manual = (id: string, name: string, note: string) => ({ id, name, access: "manual_only", status: "manual", records: 0, note });
   return {
-    status: db === "ok" ? "ok" : "degraded", database: db, engine_version: ENGINE_VERSION, model_version: M.version, rules_version: D.version, uptime_seconds: Math.floor((Date.now() - STARTED) / 1000), median_latency_ms: null, scamai, llm: "none",
+    status: db === "ok" ? "ok" : "degraded", database: db, engine_version: ENGINE_VERSION, model_version: bigState() === "ready" ? BIG.name : M.version, mmbert: bigState(), rules_version: D.version, uptime_seconds: Math.floor((Date.now() - STARTED) / 1000), median_latency_ms: null, scamai, llm: "none",
     adapters: [
       ...LISTS.map((l) => ({ id: l.id, name: `${l.source} ${l.title}`, access: "open_data", status: n[l.source] ? "active" : "empty", records: n[l.source] ?? 0, note: "Official list, copy republished daily by OpenSanctions (CC BY-NC 4.0)" })),
       { id: "community", name: "User reports (anonymous, unverified)", access: "internal", status: reports ? "active" : "empty", records: reports, note: "" },
@@ -98,7 +100,7 @@ export const handle = guarded(async (r) => {
   const u = new URL(r.url), path = u.pathname.replace(/\/+$/, "");
   if (r.method === "GET") {
     if (path === "/api/health") return json({ status: "ok" });
-    if (path === "/api/v1/system/status") { await allow(r, "o", 1, 60).catch((e) => { if (e instanceof Refused) throw e; }); return json(await status()); }
+    if (path === "/api/v1/system/status") { warm(); await allow(r, "o", 1, 60).catch((e) => { if (e instanceof Refused) throw e; }); return json(await status()); }
     if (path === "/api/v1/guidance/emergency") return json(D.emergency);
     if (path === "/api/v1/official/search") return json(await officialSearch(r, u));
     if (path === "/api/v1/official") {

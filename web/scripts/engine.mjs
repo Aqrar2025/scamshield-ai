@@ -2,7 +2,7 @@
 // front page with the same engine, so the example is always a real result.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -14,11 +14,16 @@ const text = { name: "text", setup(b) {
 const common = { absWorkingDir: web, bundle: true, minify: true, charset: "utf8", format: "esm", nodePaths: [resolve(web, "node_modules")], plugins: [text], logLevel: "warning" };
 await mkdir(resolve(web, "generated"), { recursive: true });
 await build({ ...common, entryPoints: ["engine/worker.ts"], outfile: "public/engine.js", platform: "browser", target: "es2022" });
+// mmBERT's part is a file of its own, with its runtime and table beside it. All three come from this site.
+await mkdir(resolve(web, "public/mm"), { recursive: true });
+await build({ ...common, entryPoints: ["engine/reader.ts"], outfile: "public/mm/reader.js", platform: "browser", target: "es2022" });
+await copyFile(resolve(web, "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm"), resolve(web, "public/mm/ort.wasm"));
+await copyFile(resolve(web, "../shared/mmbert/pieces.txt"), resolve(web, "public/mm/pieces.txt"));
 await build({ ...common, entryPoints: ["engine/check.ts"], outfile: "generated/check.mjs", platform: "node", target: "node22" });
 
 const { check } = await import(pathToFileURL(resolve(web, "generated/check.mjs")).href);
 const EXAMPLE = "Tahniah! Anda memenangi RM8,888 dalam cabutan bertuah Shopee. Bayar RM250 duti proses dalam masa 24 jam di http://shopee-hadiah.top/tuntut";
-await writeFile(resolve(web, "generated/example.json"), JSON.stringify(check(EXAMPLE)));
+await writeFile(resolve(web, "generated/example.json"), JSON.stringify(await check(EXAMPLE)));
 // Facts the pages show, taken from the engine itself so that they can never be out of date.
 const shared = async (f) => JSON.parse(await readFile(resolve(web, "../shared", f), "utf8"));
 await writeFile(resolve(web, "generated/about.json"), JSON.stringify({ signs: (await shared("detection.json")).rules.length, model: (await shared("model.json")).version }));
