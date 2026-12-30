@@ -17,7 +17,8 @@ function plan(): "auto" | "ask" | "small" {
   const n = navigator as Navigator & { connection?: { saveData?: boolean; type?: string }; deviceMemory?: number }, c = n.connection, apple = /iPhone|iPad|iPod/.test(n.userAgent) || (/Macintosh/.test(n.userAgent) && n.maxTouchPoints > 1);
   if (apple || (n.deviceMemory ?? 8) < 4) return "small";   // iPhones and iPads close a page that takes this much memory
   if (store.get() || c?.saveData || c?.type === "cellular") return "ask";   // the last try never ended, so the page may have been closed by it
-  return !/Android|Mobile/.test(n.userAgent) || c?.type === "wifi" || c?.type === "ethernet" ? "auto" : "ask";
+  const hand = /Android|Mobile/.test(n.userAgent) || matchMedia("(pointer: coarse)").matches;   // a phone that asks for the desktop site calls itself a computer
+  return !hand || c?.type === "wifi" || c?.type === "ethernet" ? "auto" : "ask";
 }
 /** [engine] gives the worker that checks. [again] is called once mmBERT can read, to look at the shown message again. */
 export function useStronger(engine: () => Worker, again: () => void) {
