@@ -88,6 +88,25 @@ select scamshield_web.admin_notice(null, null, 1);
 select pg_temp.is('no notice', (select count(*) from scamshield_web.notice_now()), 0);
 select set_config('scamshield.user', 'user_aaaaaaaaaaaa', false);
 
+-- A month that is paid once: only through its function, once for each payment, one after the other, and the owner of the payment is found.
+select set_config('scamshield.user', 'user_cccccccccccc', false);
+select pg_temp.refused($q$insert into scamshield_web.months values ('pi_aaaaaaaa', 'user_cccccccccccc', 'pro', now(), now() + interval '9 years')$q$);
+select pg_temp.refused($q$update scamshield_web.months set ends_at = now() + interval '9 years'$q$);
+select pg_temp.is('month added', scamshield_web.add_month('pi_aaaaaaaa', 'plus', now())::int, 1);
+select pg_temp.is('same payment again', scamshield_web.add_month('pi_aaaaaaaa', 'plus', now())::int, 0);
+select pg_temp.is('second month', scamshield_web.add_month('pi_bbbbbbbb', 'plus', now())::int, 1);
+select pg_temp.is('ends after two months', (select count(*) from scamshield_web.months b join scamshield_web.months a on a.payment = 'pi_aaaaaaaa' where b.payment = 'pi_bbbbbbbb' and b.starts_at = a.ends_at and b.ends_at = b.starts_at + interval '1 month'), 1);
+select pg_temp.is('seen by the admin', (select count(*) from scamshield_web.admin_months() where plan = 'plus'), 1);
+select set_config('scamshield.user', 'user_bbbbbbbbbbbb', false);
+select pg_temp.is('hidden from others', (select count(*) from scamshield_web.months), 0);
+select pg_temp.refused($q$select * from scamshield_web.admin_months()$q$);
+select set_config('scamshield.user', '', false);
+select pg_temp.refused($q$select scamshield_web.add_month('pi_cccccccc', 'pro', now())$q$);
+select pg_temp.is('given back', (select count(*) from scamshield_web.end_month('pi_aaaaaaaa') where user_id = 'user_cccccccccccc' and plan = 'plus'), 1);
+select pg_temp.is('given back once', (select count(*) from scamshield_web.end_month('pi_aaaaaaaa')) + (select count(*) from scamshield_web.end_month('pi_unknown1')), 0);
+select set_config('scamshield.user', 'user_cccccccccccc', false);
+select pg_temp.is('the next one moves forward', (select count(*) from scamshield_web.months where payment = 'pi_bbbbbbbb' and starts_at <= now() and ends_at between now() + interval '27 days' and now() + interval '33 days'), 1);
+
 -- Phones: a key sees its own member's phones and ends the others, and an unknown one does nothing.
 select set_config('scamshield.user', 'user_cccccccccccc', false);
 select scamshield_web.app_code(repeat('a', 64), repeat('c', 43)); select scamshield_web.app_start(repeat('a', 64), repeat('c', 43), repeat('1', 64));
