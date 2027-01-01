@@ -89,7 +89,7 @@ The products, prices and customer portal exist in the Stripe sandbox, made in De
 | Plus | `scamshield_plus` | RM14.90 a month | `scamshield_plus_monthly` |
 | Pro | `scamshield_pro` | RM29.90 a month | `scamshield_pro_monthly` |
 
-The portal lets members see receipts, change their card, cancel at the end of the month, and switch between the two prices. Moving up is charged for the difference at once. Moving down happens at the end of the month.
+The portal lets members see receipts, change their card, cancel at the end of the time they paid for, and switch between the four prices. Moving up is charged for the difference at once. Moving down happens at the end of the paid time.
 
 A plan can be paid by the year, with `/checkout?plan=plus&every=year` or in the app: RM149 for Plus and RM299 for Pro. The lookup keys are `scamshield_plus_yearly` and `scamshield_pro_yearly`, and `neon/migrations/010_yearly.sql` adds the column. From monthly to yearly starts at once, and what is left of the month is taken off. From yearly to monthly, or to a smaller plan, waits until the paid time is over. Stripe's portal has the same rules (`schedule_at_period_end`: `decreasing_item_amount` and `shortening_interval`). The webhook also needs the event `invoice.upcoming`, so that people are told before a year renews.
 
@@ -100,7 +100,7 @@ What ends a plan early: a full refund of the newest payment, a dispute, or a fra
 ### Testing with the sandbox
 
 1. Apply `neon/migrations/006_payments.sql` and `008_app_account.sql`.
-2. In the sandbox, add a webhook to `https://<the site>/api/stripe/webhook` for these ten events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
+2. In the sandbox, add a webhook to `https://<the site>/api/stripe/webhook` for these eleven events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`, `invoice.upcoming`.
 3. Create a key that can only do what the site needs. Write: Customers, Checkout Sessions, Subscriptions, Customer portal, Setup Intents. Read: Prices, Invoices, Charges, Payment Methods. The two that end each list are for the app: they let it save a new card and show its last four digits. `/api/health` says `"cards": true` when the key has both.
 4. In Vercel set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, both as sensitive, `STRIPE_PUBLISHABLE_KEY` from the same account, and `STRIPE_TESTERS` to the Clerk user IDs that may buy. Redeploy.
 
